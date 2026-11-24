@@ -1,0 +1,7 @@
+target
+.tmp
+.git
+data/icons
+vendor/buccanet/target
+vendor/buccanet/.git
+vendor/buccanet/design/logo/renders

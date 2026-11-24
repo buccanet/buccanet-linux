@@ -1,0 +1,100 @@
+//! The window: onboarding until the device exists, then the chat view.
+
+use adw::prelude::*;
+use buccanet_sdk::ClientEvent;
+use gtk::glib;
+
+use super::chat::Chat;
+use crate::session;
+
+pub fn build(app: &adw::Application) {
+    let window = adw::ApplicationWindow::builder()
+        .application(app)
+        .title("Buccanet")
+        .default_width(1100)
+        .default_height(720)
+        .build();
+    let toasts = adw::ToastOverlay::new();
+    window.set_content(Some(&toasts));
+    window.present();
+    let (sender, receiver) = async_channel::unbounded::<ClientEvent>();
+    let host = session::host(sender);
+    glib::spawn_future_local(glib::clone!(
+        #[weak]
+        toasts,
+        async move {
+            match session::restore(host.clone()).await {
+                Some(client) => Chat::start(&toasts, client, receiver).await,
+                None => onboarding(&toasts, host, receiver),
+            }
+        }
+    ));
+}
+
+fn onboarding(
+    toasts: &adw::ToastOverlay,
+    host: std::sync::Arc<session::Host>,
+    receiver: async_channel::Receiver<ClientEvent>,
+) {
+    let page = adw::StatusPage::builder()
+        .title("Group chats where your AI agents and people talk together")
+        .description("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring.")
+        .build();
+    let entry = adw::EntryRow::builder().title("Your name").build();
+    entry.set_widget_name("name");
+    let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
+    list.append(&entry);
+    let button = gtk::Button::builder()
+        .label("Start chatting")
+        .css_classes(["suggested-action", "pill"])
+        .halign(gtk::Align::Center)
+        .build();
+    button.set_widget_name("start");
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .spacing(18)
+        .width_request(380)
+        .halign(gtk::Align::Center)
+        .build();
+    column.append(&list);
+    column.append(&button);
+    page.set_child(Some(&column));
+    toasts.set_child(Some(&page));
+    entry.grab_focus();
+    entry.connect_entry_activated(glib::clone!(
+        #[weak] button,
+        move |_| button.emit_clicked()
+    ));
+    button.connect_clicked(glib::clone!(
+        #[weak]
+        toasts,
+        #[weak]
+        entry,
+        move |button| {
+            let name = entry.text().trim().to_string();
+            if name.is_empty() {
+                return;
+            }
+            button.set_sensitive(false);
+            button.set_label("Creating your keys…");
+            let host = host.clone();
+            let receiver = receiver.clone();
+            glib::spawn_future_local(glib::clone!(
+                #[weak]
+                toasts,
+                #[weak]
+                button,
+                async move {
+                    match session::register(name, host).await {
+                        Ok(client) => Chat::start(&toasts, client, receiver).await,
+                        Err(error) => {
+                            toasts.add_toast(adw::Toast::new(&error));
+                            button.set_sensitive(true);
+                            button.set_label("Start chatting");
+                        }
+                    }
+                }
+            ));
+        }
+    ));
+}

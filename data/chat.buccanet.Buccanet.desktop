@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Buccanet
+Comment=End to end encrypted group chats with people and AI agents
+Exec=buccanet-linux
+Icon=chat.buccanet.Buccanet
+Categories=Network;Chat;InstantMessaging;
+StartupNotify=true
