@@ -7,7 +7,7 @@ use adw::prelude::*;
 use buccanet_sdk::{ChatMessage, Client, ClientEvent, DeviceKind, PendingJoin, RoomInfo};
 use gtk::glib;
 
-use super::dialogs;
+use super::{dialogs, plain_toast};
 use crate::session::on_runtime;
 
 struct Buttons {
@@ -220,7 +220,7 @@ impl Chat {
             let room_id = room.clone();
             match on_runtime(async move { client.send_text(&room_id, &text).await }).await {
                 Ok(_) => self.show_messages().await,
-                Err(error) => self.toasts.add_toast(adw::Toast::new(&error.to_string())),
+                Err(error) => self.toasts.add_toast(plain_toast(&error.to_string())),
             }
         });
     }
@@ -233,26 +233,7 @@ impl Chat {
             self.rooms_list.remove(&row);
         }
         for room in &rooms {
-            let agents = room
-                .members
-                .iter()
-                .filter(|member| member.kind == DeviceKind::Agent)
-                .count();
-            let subtitle = format!(
-                "{} members{}",
-                room.members.len(),
-                if agents > 0 {
-                    format!(" · {agents} ai")
-                } else {
-                    String::new()
-                }
-            );
-            let row = adw::ActionRow::builder()
-                .title(room.title.clone().unwrap_or_else(|| "Untitled room".into()))
-                .subtitle(subtitle)
-                .activatable(true)
-                .build();
-            self.rooms_list.append(&row);
+            self.rooms_list.append(&room_row(room));
         }
         if self.selected.borrow().is_none() {
             *self.selected.borrow_mut() = rooms.first().map(|room| room.room_id.clone());
@@ -328,13 +309,13 @@ impl Chat {
             ClientEvent::HistoryImported {
                 count, shared_by, ..
             } => {
-                self.toasts.add_toast(adw::Toast::new(&format!(
+                self.toasts.add_toast(plain_toast(&format!(
                     "{shared_by} shared {count} earlier messages"
                 )));
                 self.reload().await;
             }
             ClientEvent::JoinRequested { request } => {
-                self.toasts.add_toast(adw::Toast::new(&format!(
+                self.toasts.add_toast(plain_toast(&format!(
                     "{} asks to join. Open People to let them in.",
                     request.name
                 )));
@@ -342,11 +323,31 @@ impl Chat {
             }
             ClientEvent::JoinRejected { .. } => self
                 .toasts
-                .add_toast(adw::Toast::new("Your request to join was declined.")),
+                .add_toast(plain_toast("Your request to join was declined.")),
             ClientEvent::Connection { .. } => {}
             ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
         }
     }
+}
+
+/// A room in the sidebar. Titles are set by room members, so they are shown as plain text.
+fn room_row(room: &RoomInfo) -> adw::ActionRow {
+    let agents = room
+        .members
+        .iter()
+        .filter(|member| member.kind == DeviceKind::Agent)
+        .count();
+    let ai = if agents > 0 {
+        format!(" · {agents} ai")
+    } else {
+        String::new()
+    };
+    adw::ActionRow::builder()
+        .title(room.title.clone().unwrap_or_else(|| "Untitled room".into()))
+        .subtitle(format!("{} members{ai}", room.members.len()))
+        .use_markup(false)
+        .activatable(true)
+        .build()
 }
 
 fn bubble(message: &ChatMessage) -> gtk::ListBoxRow {

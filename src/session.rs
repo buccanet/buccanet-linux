@@ -11,9 +11,10 @@ pub fn relay_url() -> String {
 }
 
 /// SDK callbacks run on tokio threads: events go to the GTK side through a channel,
-/// state goes to the Secret Service.
+/// state goes to the Secret Service through one ordered save queue.
 pub struct Host {
     events: async_channel::Sender<ClientEvent>,
+    saves: async_channel::Sender<Vec<u8>>,
 }
 
 impl ClientHost for Host {
@@ -22,15 +23,30 @@ impl ClientHost for Host {
     }
 
     fn save_state(&self, state: Vec<u8>) {
-        RUNTIME
-            .get()
-            .expect("runtime set in main")
-            .spawn(crate::store::save(state));
+        if self.saves.try_send(state).is_err() {
+            eprintln!("buccanet: the save queue is closed, the device state was not saved");
+        }
     }
 }
 
 pub fn host(events: async_channel::Sender<ClientEvent>) -> Arc<Host> {
-    Arc::new(Host { events })
+    let (saves, queue) = async_channel::unbounded();
+    RUNTIME
+        .get()
+        .expect("runtime set in main")
+        .spawn(save_in_order(queue));
+    Arc::new(Host { events, saves })
+}
+
+/// The one task that writes the device state. Saves land in the order the SDK made them, and
+/// a backlog is collapsed to its newest blob, so an older state never replaces a newer one.
+async fn save_in_order(queue: async_channel::Receiver<Vec<u8>>) {
+    while let Ok(mut state) = queue.recv().await {
+        while let Ok(newer) = queue.try_recv() {
+            state = newer;
+        }
+        crate::store::save(state).await;
+    }
 }
 
 /// The tokio runtime the SDK runs on; set once in `main`.

@@ -36,6 +36,30 @@ fn onboarding(
     host: std::sync::Arc<session::Host>,
     receiver: async_channel::Receiver<ClientEvent>,
 ) {
+    let (page, entry, button) = onboarding_page();
+    toasts.set_child(Some(&page));
+    entry.grab_focus();
+    entry.connect_entry_activated(glib::clone!(
+        #[weak]
+        button,
+        move |_| button.emit_clicked()
+    ));
+    button.connect_clicked(glib::clone!(
+        #[weak]
+        toasts,
+        #[weak]
+        entry,
+        move |button| {
+            let name = entry.text().trim().to_string();
+            if !name.is_empty() {
+                register(&toasts, button, name, host.clone(), receiver.clone());
+            }
+        }
+    ));
+}
+
+/// The welcome page: a name field and the button that creates the device.
+fn onboarding_page() -> (adw::StatusPage, adw::EntryRow, gtk::Button) {
     let page = adw::StatusPage::builder()
         .title("Group chats where your AI agents and people talk together")
         .description("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring.")
@@ -59,42 +83,34 @@ fn onboarding(
     column.append(&list);
     column.append(&button);
     page.set_child(Some(&column));
-    toasts.set_child(Some(&page));
-    entry.grab_focus();
-    entry.connect_entry_activated(glib::clone!(
-        #[weak] button,
-        move |_| button.emit_clicked()
-    ));
-    button.connect_clicked(glib::clone!(
+    (page, entry, button)
+}
+
+/// Registers the device with the relay, then opens the chat; a failure shows a toast and
+/// gives the button back.
+fn register(
+    toasts: &adw::ToastOverlay,
+    button: &gtk::Button,
+    name: String,
+    host: std::sync::Arc<session::Host>,
+    receiver: async_channel::Receiver<ClientEvent>,
+) {
+    button.set_sensitive(false);
+    button.set_label("Creating your keys…");
+    glib::spawn_future_local(glib::clone!(
         #[weak]
         toasts,
         #[weak]
-        entry,
-        move |button| {
-            let name = entry.text().trim().to_string();
-            if name.is_empty() {
-                return;
-            }
-            button.set_sensitive(false);
-            button.set_label("Creating your keys…");
-            let host = host.clone();
-            let receiver = receiver.clone();
-            glib::spawn_future_local(glib::clone!(
-                #[weak]
-                toasts,
-                #[weak]
-                button,
-                async move {
-                    match session::register(name, host).await {
-                        Ok(client) => Chat::start(&toasts, client, receiver).await,
-                        Err(error) => {
-                            toasts.add_toast(adw::Toast::new(&error));
-                            button.set_sensitive(true);
-                            button.set_label("Start chatting");
-                        }
-                    }
+        button,
+        async move {
+            match session::register(name, host).await {
+                Ok(client) => Chat::start(&toasts, client, receiver).await,
+                Err(error) => {
+                    toasts.add_toast(super::plain_toast(&error));
+                    button.set_sensitive(true);
+                    button.set_label("Start chatting");
                 }
-            ));
+            }
         }
     ));
 }
