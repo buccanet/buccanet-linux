@@ -10,18 +10,9 @@ use super::chat::Chat;
 use super::plain_toast;
 use crate::session::on_runtime;
 
-fn entry_dialog(
-    heading: &str,
-    body: &str,
-    field: &str,
-    name: &str,
-    confirm: &str,
-) -> (adw::AlertDialog, adw::EntryRow) {
+fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &str) -> (adw::AlertDialog, adw::EntryRow) {
     let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    let entry = adw::EntryRow::builder()
-        .title(field)
-        .activates_default(true)
-        .build();
+    let entry = adw::EntryRow::builder().title(field).activates_default(true).build();
     entry.set_widget_name(name);
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
     list.append(&entry);
@@ -37,13 +28,7 @@ fn toast(chat: &Chat, text: &str) {
 }
 
 pub fn new_room(chat: &Rc<Chat>) {
-    let (dialog, entry) = entry_dialog(
-        "New room",
-        "Joins wait for your approval.",
-        "Name",
-        "room-title",
-        "Create",
-    );
+    let (dialog, entry) = entry_dialog("New room", "Joins wait for your approval.", "Name", "room-title", "Create");
     let field = entry.clone();
     let handler = chat.clone();
     dialog.connect_response(Some("confirm"), move |_, _| {
@@ -52,9 +37,7 @@ pub fn new_room(chat: &Rc<Chat>) {
         glib::spawn_future_local(async move {
             let client = chat.client.clone();
             let title = (!title.is_empty()).then_some(title);
-            match on_runtime(async move { client.create_room(title, RoomPolicy::default()).await })
-                .await
-            {
+            match on_runtime(async move { client.create_room(title, RoomPolicy::default()).await }).await {
                 Ok(room) => {
                     *chat.selected.borrow_mut() = Some(room.room_id);
                     chat.reload().await;
@@ -114,16 +97,12 @@ pub fn invite(chat: &Rc<Chat>) {
         };
         let dialog = adw::AlertDialog::new(
             Some("Invite to this room"),
-            Some(&format!(
-                "Send this link to a person, or paste it to an agent with “join this chat”.\n\n{link}"
-            )),
+            Some(&format!("Send this link to a person, or paste it to an agent with “join this chat”.\n\n{link}")),
         );
         dialog.add_responses(&[("close", "Close"), ("copy", "Copy link")]);
         dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
         let clipboard_owner = chat.toasts.clone();
-        dialog.connect_response(Some("copy"), move |_, _| {
-            clipboard_owner.clipboard().set_text(&link)
-        });
+        dialog.connect_response(Some("copy"), move |_, _| clipboard_owner.clipboard().set_text(&link));
         dialog.present(Some(&chat.toasts));
     });
 }
@@ -132,31 +111,18 @@ pub fn people(chat: &Rc<Chat>) {
     let Some(room_id) = chat.selected.borrow().clone() else {
         return;
     };
-    let Some(room) = chat
-        .rooms
-        .borrow()
-        .iter()
-        .find(|room| room.room_id == room_id)
-        .cloned()
-    else {
+    let Some(room) = chat.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else {
         return;
     };
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
-    for request in chat
-        .pending
-        .borrow()
-        .iter()
-        .filter(|request| request.room_id == room_id)
-    {
+    for request in chat.pending.borrow().iter().filter(|request| request.room_id == room_id) {
         list.append(&pending_row(chat, &room_id, request));
     }
     for member in &room.members {
         list.append(&member_row(member));
     }
-    let dialog = adw::AlertDialog::new(
-        Some("People"),
-        Some("Messages are end to end encrypted with MLS. The relay only moves sealed messages."),
-    );
+    let dialog =
+        adw::AlertDialog::new(Some("People"), Some("Messages are end to end encrypted with MLS. The relay only moves sealed messages."));
     dialog.set_extra_child(Some(&list));
     dialog.add_response("close", "Close");
     dialog.present(Some(&chat.toasts));
@@ -164,38 +130,15 @@ pub fn people(chat: &Rc<Chat>) {
 
 /// Names are chosen by the devices that join, so rows show them as plain text.
 fn member_row(member: &MemberInfo) -> adw::ActionRow {
-    let kind = if member.kind == DeviceKind::Agent {
-        "agent"
-    } else {
-        "person"
-    };
-    let role = if member.admin {
-        format!("{kind}, admin")
-    } else {
-        kind.to_string()
-    };
-    adw::ActionRow::builder()
-        .title(&member.name)
-        .subtitle(role)
-        .use_markup(false)
-        .build()
+    let kind = if member.kind == DeviceKind::Agent { "agent" } else { "person" };
+    let role = if member.admin { format!("{kind}, admin") } else { kind.to_string() };
+    adw::ActionRow::builder().title(&member.name).subtitle(role).use_markup(false).build()
 }
 
 fn pending_row(chat: &Rc<Chat>, room_id: &str, request: &PendingJoin) -> adw::ActionRow {
-    let row = adw::ActionRow::builder()
-        .title(format!("{} asks to join", request.name))
-        .use_markup(false)
-        .build();
-    let approve = gtk::Button::builder()
-        .label("Let in")
-        .css_classes(["suggested-action"])
-        .valign(gtk::Align::Center)
-        .build();
-    let (chat, room_id, request_id) = (
-        chat.clone(),
-        room_id.to_string(),
-        request.request_id.clone(),
-    );
+    let row = adw::ActionRow::builder().title(format!("{} asks to join", request.name)).use_markup(false).build();
+    let approve = gtk::Button::builder().label("Let in").css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
+    let (chat, room_id, request_id) = (chat.clone(), room_id.to_string(), request.request_id.clone());
     approve.connect_clicked(move |button| {
         button.set_sensitive(false);
         let (chat, room_id, request_id) = (chat.clone(), room_id.clone(), request_id.clone());
@@ -203,10 +146,7 @@ fn pending_row(chat: &Rc<Chat>, room_id: &str, request: &PendingJoin) -> adw::Ac
             let client = chat.client.clone();
             let (room, request) = (room_id.clone(), request_id.clone());
             match on_runtime(async move { client.approve(&room, &request).await }).await {
-                Ok(()) => chat
-                    .pending
-                    .borrow_mut()
-                    .retain(|pending| pending.request_id != request_id),
+                Ok(()) => chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id),
                 Err(error) => toast(&chat, &error.to_string()),
             }
             chat.reload().await;

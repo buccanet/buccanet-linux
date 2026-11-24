@@ -31,10 +31,7 @@ impl ClientHost for Host {
 
 pub fn host(events: async_channel::Sender<ClientEvent>) -> Arc<Host> {
     let (saves, queue) = async_channel::unbounded();
-    RUNTIME
-        .get()
-        .expect("runtime set in main")
-        .spawn(save_in_order(queue));
+    RUNTIME.get().expect("runtime set in main").spawn(save_in_order(queue));
     Arc::new(Host { events, saves })
 }
 
@@ -58,12 +55,7 @@ where
     F: Future<Output = T> + Send + 'static,
     T: Send + 'static,
 {
-    RUNTIME
-        .get()
-        .expect("runtime set in main")
-        .spawn(future)
-        .await
-        .expect("SDK task panicked")
+    RUNTIME.get().expect("runtime set in main").spawn(future).await.expect("SDK task panicked")
 }
 
 pub async fn restore(host: Arc<Host>) -> Option<Client> {
@@ -72,7 +64,5 @@ pub async fn restore(host: Arc<Host>) -> Option<Client> {
 }
 
 pub async fn register(name: String, host: Arc<Host>) -> Result<Client, String> {
-    on_runtime(async move { Client::register(&relay_url(), &name, DeviceKind::Human, host).await })
-        .await
-        .map_err(|error| error.to_string())
+    on_runtime(async move { Client::register(&relay_url(), &name, DeviceKind::Human, host).await }).await.map_err(|error| error.to_string())
 }

@@ -8,12 +8,7 @@ use super::chat::Chat;
 use crate::session;
 
 pub fn build(app: &adw::Application) {
-    let window = adw::ApplicationWindow::builder()
-        .application(app)
-        .title("Buccanet")
-        .default_width(1100)
-        .default_height(720)
-        .build();
+    let window = adw::ApplicationWindow::builder().application(app).title("Buccanet").default_width(1100).default_height(720).build();
     let toasts = adw::ToastOverlay::new();
     window.set_content(Some(&toasts));
     window.present();
@@ -31,11 +26,7 @@ pub fn build(app: &adw::Application) {
     ));
 }
 
-fn onboarding(
-    toasts: &adw::ToastOverlay,
-    host: std::sync::Arc<session::Host>,
-    receiver: async_channel::Receiver<ClientEvent>,
-) {
+fn onboarding(toasts: &adw::ToastOverlay, host: std::sync::Arc<session::Host>, receiver: async_channel::Receiver<ClientEvent>) {
     let (page, entry, button) = onboarding_page();
     toasts.set_child(Some(&page));
     entry.grab_focus();
@@ -68,18 +59,11 @@ fn onboarding_page() -> (adw::StatusPage, adw::EntryRow, gtk::Button) {
     entry.set_widget_name("name");
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
     list.append(&entry);
-    let button = gtk::Button::builder()
-        .label("Start chatting")
-        .css_classes(["suggested-action", "pill"])
-        .halign(gtk::Align::Center)
-        .build();
+    let button =
+        gtk::Button::builder().label("Start chatting").css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
     button.set_widget_name("start");
-    let column = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(18)
-        .width_request(380)
-        .halign(gtk::Align::Center)
-        .build();
+    let column =
+        gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(18).width_request(380).halign(gtk::Align::Center).build();
     column.append(&list);
     column.append(&button);
     page.set_child(Some(&column));
