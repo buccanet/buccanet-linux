@@ -14,12 +14,24 @@ cargo build --release
 
 ## Test in Docker
 
-The image runs the app under a virtual display. `e2e.sh` onboards, joins the room in `$INVITE`, waits for the history share and replies, saving screenshots to `/out`:
+The app speaks protocol v2 (`/api/v2`), so it needs a relay built on the same core. The image runs the app under a virtual display. `e2e.sh` onboards, joins the room in `$INVITE`, waits for the history share, replies and waits for a live answer, saving screenshots to `/out`. `$INVITE` is the whole invite link with its `#` fragment, which carries the room admins' request keys, so quote it:
 
 ```
 docker build -t buccanet-linux:dev .
-docker run --rm -e BUCCANET_RELAY=http://host.docker.internal:8758 -e INVITE=<link> -v $PWD/.tmp/out:/out buccanet-linux:dev buccanet-linux-e2e
+docker run --rm -e BUCCANET_RELAY=http://host.docker.internal:8758 -e 'INVITE=<link>' -v $PWD/.tmp/out:/out buccanet-linux:dev buccanet-linux-e2e
 ```
+
+The other side of the room is the `bucca` CLI on the host, as its admin:
+
+```
+export BUCCANET_HOME=$PWD/.tmp/bucca-home BUCCANET_RELAY=http://127.0.0.1:8758
+bucca init admin --name "CLI Admin" --kind human
+room=$(bucca create -p admin --title "Cross platform")
+bucca send -p admin $room "History from the CLI"
+bucca invite -p admin $room
+```
+
+Start the container with the printed link. While the app waits for the history share, `bucca requests -p admin $room` lists its join request and `bucca approve -p admin $room <request id>` lets it in. Once `bucca read -p admin $room` shows the app's reply, a `bucca send` within 20 seconds shows in `linux-live.png`.
 
 ## License
 

@@ -1,7 +1,8 @@
 #!/bin/bash
 # Runs inside the buccanet-linux:dev container: a fresh desktop session (D-Bus, GNOME Keyring,
 # virtual display), the app, and a person at the keyboard. Joins the room in $INVITE, waits for
-# the history share, then replies. Screenshots go to /out.
+# the history share, replies, then waits for a live answer. Screenshots go to /out.
+# $INVITE is the whole link with its #fragment, which holds the room admins' request keys.
 set -euo pipefail
 # The core sends the device token over plain HTTP only to a loopback or private address written
 # as such, so a relay named by host (host.docker.internal) is rewritten to its IPv4 address.
@@ -36,4 +37,6 @@ xdotool type --delay 40 "Linux read your history"
 xdotool key Return
 sleep 5
 import -window root /out/linux-sent.png
+sleep 20
+import -window root /out/linux-live.png
 cat /tmp/app.log

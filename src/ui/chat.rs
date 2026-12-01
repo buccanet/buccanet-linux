@@ -271,6 +271,11 @@ fn bubble(message: &ChatMessage) -> gtk::ListBoxRow {
         author.add_css_class("accent");
     }
     let text = gtk::Label::builder().label(&message.text).xalign(0.0).wrap(true).selectable(true).build();
+    // The SDK words a message this device could not decrypt in `text`; it reads as a notice.
+    if message.unreadable {
+        text.add_css_class("dim-label");
+        text.set_selectable(false);
+    }
     let column = gtk::Box::builder()
         .orientation(gtk::Orientation::Vertical)
         .spacing(2)

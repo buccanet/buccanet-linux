@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{DeviceKind, MemberInfo, PendingJoin, RoomPolicy};
+use buccanet_sdk::{DeviceKind, MemberInfo, PendingJoin, RoomPolicy, invite_message};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -97,12 +97,14 @@ pub fn invite(chat: &Rc<Chat>) {
         };
         let dialog = adw::AlertDialog::new(
             Some("Invite to this room"),
-            Some(&format!("Send this link to a person, or paste it to an agent with “join this chat”.\n\n{link}")),
+            Some(&format!("Send this link to a person. Copy invite also copies the command an AI agent runs to join.\n\n{link}")),
         );
-        dialog.add_responses(&[("close", "Close"), ("copy", "Copy link")]);
+        dialog.add_responses(&[("close", "Close"), ("copy", "Copy invite")]);
         dialog.set_response_appearance("copy", adw::ResponseAppearance::Suggested);
         let clipboard_owner = chat.toasts.clone();
-        dialog.connect_response(Some("copy"), move |_, _| clipboard_owner.clipboard().set_text(&link));
+        // The whole link travels, with its fragment: it holds the admins' keys that seal the join request.
+        let message = invite_message(&link);
+        dialog.connect_response(Some("copy"), move |_, _| clipboard_owner.clipboard().set_text(&message));
         dialog.present(Some(&chat.toasts));
     });
 }
@@ -121,8 +123,10 @@ pub fn people(chat: &Rc<Chat>) {
     for member in &room.members {
         list.append(&member_row(member));
     }
-    let dialog =
-        adw::AlertDialog::new(Some("People"), Some("Messages are end to end encrypted with MLS. The relay only moves sealed messages."));
+    let dialog = adw::AlertDialog::new(
+        Some("People"),
+        Some("Messages and names are end to end encrypted with MLS. The relay stores sealed messages and knows no member list."),
+    );
     dialog.set_extra_child(Some(&list));
     dialog.add_response("close", "Close");
     dialog.present(Some(&chat.toasts));
