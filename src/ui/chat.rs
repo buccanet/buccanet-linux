@@ -180,6 +180,8 @@ impl Chat {
     pub async fn reload(&self) {
         let client = self.client.clone();
         let mut rooms = on_runtime(async move { client.rooms().await }).await;
+        // The person's devices room carries no conversation: it stays out of the list.
+        rooms.retain(|room| !room.devices);
         rooms.sort_by(|a, b| b.last_seq.cmp(&a.last_seq));
         while let Some(row) = self.rooms_list.row_at_index(0) {
             self.rooms_list.remove(&row);
@@ -201,7 +203,7 @@ impl Chat {
         };
         let room = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned();
         if let Some(room) = &room {
-            self.title.set_title(room.title.as_deref().unwrap_or("Untitled room"));
+            self.title.set_title(&room_name(room));
             self.title.set_subtitle(&room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", "));
         }
         let client = self.client.clone();
@@ -232,7 +234,9 @@ impl Chat {
     async fn on_event(&self, event: ClientEvent) {
         match event {
             ClientEvent::JoinedRoom { room } => {
-                *self.selected.borrow_mut() = Some(room.room_id);
+                if !room.devices {
+                    *self.selected.borrow_mut() = Some(room.room_id);
+                }
                 self.reload().await;
             }
             ClientEvent::Message { .. } | ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => self.reload().await,
@@ -245,10 +249,20 @@ impl Chat {
                 self.pending.borrow_mut().push(request);
             }
             ClientEvent::JoinRejected { .. } => self.toasts.add_toast(plain_toast("Your request to join was declined.")),
-            ClientEvent::Connection { .. } => {}
+            // This app has no presence, contacts, invitations or devices screens yet.
+            ClientEvent::Connection { .. }
+            | ClientEvent::Activity { .. }
+            | ClientEvent::ContactsUpdated { .. }
+            | ClientEvent::DevicesUpdated { .. }
+            | ClientEvent::Invited { .. } => {}
             ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
         }
     }
+}
+
+/// The room's title, or for a direct chat the other person's name.
+fn room_name(room: &RoomInfo) -> String {
+    room.name().unwrap_or_else(|| "Untitled room".into())
 }
 
 /// A room in the sidebar. Titles are set by room members, so they are shown as plain text.
@@ -256,7 +270,7 @@ fn room_row(room: &RoomInfo) -> adw::ActionRow {
     let agents = room.members.iter().filter(|member| member.kind == DeviceKind::Agent).count();
     let ai = if agents > 0 { format!(" · {agents} ai") } else { String::new() };
     adw::ActionRow::builder()
-        .title(room.title.clone().unwrap_or_else(|| "Untitled room".into()))
+        .title(room_name(room))
         .subtitle(format!("{} members{ai}", room.members.len()))
         .use_markup(false)
         .activatable(true)
