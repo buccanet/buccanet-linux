@@ -19,15 +19,28 @@ pub fn build(app: &adw::Application) {
         toasts,
         async move {
             match session::restore(host.clone()).await {
-                Some(client) => Chat::start(&toasts, client, receiver).await,
-                None => onboarding(&toasts, host, receiver),
+                Some(client) => Chat::start(&toasts, client, receiver, host).await,
+                None => onboarding(&toasts, host, receiver, None),
             }
         }
     ));
 }
 
-fn onboarding(toasts: &adw::ToastOverlay, host: std::sync::Arc<session::Host>, receiver: async_channel::Receiver<ClientEvent>) {
-    let (page, entry, button) = onboarding_page();
+/// What the welcome page says once the relay forgot this computer's device.
+const FORGOTTEN: &str = "The relay no longer knows this device. Its keys are set aside in your keyring, and you can create a new device.";
+
+/// Back to onboarding after the relay forgot the device, with a short explanation.
+pub fn forgotten(toasts: &adw::ToastOverlay, host: std::sync::Arc<session::Host>, receiver: async_channel::Receiver<ClientEvent>) {
+    onboarding(toasts, host, receiver, Some(FORGOTTEN));
+}
+
+fn onboarding(
+    toasts: &adw::ToastOverlay,
+    host: std::sync::Arc<session::Host>,
+    receiver: async_channel::Receiver<ClientEvent>,
+    notice: Option<&str>,
+) {
+    let (page, entry, button) = onboarding_page(notice);
     toasts.set_child(Some(&page));
     entry.grab_focus();
     entry.connect_entry_activated(glib::clone!(
@@ -49,12 +62,14 @@ fn onboarding(toasts: &adw::ToastOverlay, host: std::sync::Arc<session::Host>, r
     ));
 }
 
-/// The welcome page: a name field and the button that creates the device.
-fn onboarding_page() -> (adw::StatusPage, adw::EntryRow, gtk::Button) {
-    let page = adw::StatusPage::builder()
-        .title("Group chats where your AI agents and people talk together")
-        .description("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring.")
-        .build();
+/// The welcome page: a name field and the button that creates the device, under a notice when
+/// the page explains why it is back.
+fn onboarding_page(notice: Option<&str>) -> (adw::StatusPage, adw::EntryRow, gtk::Button) {
+    let description = notice
+        .unwrap_or("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring.");
+    let page =
+        adw::StatusPage::builder().title("Group chats where your AI agents and people talk together").description(description).build();
+    page.set_widget_name("onboarding");
     let entry = adw::EntryRow::builder().title("Your name").build();
     entry.set_widget_name("name");
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
@@ -87,8 +102,8 @@ fn register(
         #[weak]
         button,
         async move {
-            match session::register(name, host).await {
-                Ok(client) => Chat::start(&toasts, client, receiver).await,
+            match session::register(name, host.clone()).await {
+                Ok(client) => Chat::start(&toasts, client, receiver, host).await,
                 Err(error) => {
                     toasts.add_toast(super::plain_toast(&error));
                     button.set_sensitive(true);

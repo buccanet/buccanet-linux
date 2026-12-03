@@ -73,7 +73,12 @@ fn button(label: &str, name: &str) -> gtk::Button {
 }
 
 impl Chat {
-    pub async fn start(toasts: &adw::ToastOverlay, client: Client, events: async_channel::Receiver<ClientEvent>) {
+    pub async fn start(
+        toasts: &adw::ToastOverlay,
+        client: Client,
+        events: async_channel::Receiver<ClientEvent>,
+        host: std::sync::Arc<crate::session::Host>,
+    ) {
         let chat = Rc::new(Self::layout(toasts, client.clone()));
         chat.wire();
         let follower = client.clone();
@@ -86,6 +91,12 @@ impl Chat {
         chat.reload().await;
         glib::spawn_future_local(async move {
             while let Ok(event) = events.recv().await {
+                // The relay forgot this device: the SDK stopped, and the window goes back to onboarding.
+                if matches!(event, ClientEvent::DeviceUnknown) {
+                    crate::session::forget(&host).await;
+                    super::window::forgotten(&chat.toasts, host, events);
+                    return;
+                }
                 chat.on_event(event).await;
             }
         });
@@ -305,6 +316,8 @@ impl Chat {
             // This app shows no presence or typing yet.
             ClientEvent::Connection { .. } | ClientEvent::Activity { .. } => {}
             ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
+            // The event loop in `start` handles it before any other.
+            ClientEvent::DeviceUnknown => {}
         }
     }
 }
