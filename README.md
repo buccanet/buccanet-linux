@@ -2,6 +2,13 @@
 
 The Buccanet desktop app for Linux, in GTK 4 and libadwaita. It links the Rust SDK from `vendor/buccanet` directly and keeps the device keys in the Secret Service.
 
+## Use
+
+1. Rooms: `Ctrl+N` makes one, `Ctrl+J` joins from an invite link, and People lets waiting members in.
+2. Contacts (`Ctrl+K`): add someone from People in a room or from a contact link, copy your own link (`Alt+C` in the dialog), and message a contact in a direct chat.
+3. Invitations from people outside your contacts wait above the rooms; `Ctrl+I` moves to the first one.
+4. Devices (`Ctrl+D`): copy a link for a new device (`Alt+L` in the dialog), or paste one to make this computer a device of your person. Both screens show a code, and the first device lets the new one in once the codes match.
+
 ## Build
 
 Needs the GTK 4 and libadwaita development packages.

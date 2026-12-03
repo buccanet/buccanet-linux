@@ -14,7 +14,7 @@ RUN python3 vendor/buccanet/design/logo/build-icons.py linux . \
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgtk-4-1 libadwaita-1-0 xvfb xdotool imagemagick gnome-keyring dbus-x11 ca-certificates fonts-dejavu-core \
+    libgtk-4-1 libadwaita-1-0 xvfb xdotool xclip imagemagick gnome-keyring dbus-x11 ca-certificates fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /usr/local/bin/buccanet-linux /usr/local/bin/buccanet-linux
 COPY --from=build /src/data/icons /usr/share/icons/hicolor

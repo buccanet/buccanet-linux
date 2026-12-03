@@ -1,4 +1,4 @@
-//! New room, join, invite and people, as libadwaita dialogs.
+//! New room, join, invite and people, as libadwaita dialogs, and the pieces other dialogs share.
 
 use std::rc::Rc;
 
@@ -10,12 +10,25 @@ use super::chat::Chat;
 use super::plain_toast;
 use crate::session::on_runtime;
 
-fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &str) -> (adw::AlertDialog, adw::EntryRow) {
-    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+/// One entry field in a boxed list; Enter in it answers the dialog's default response.
+pub fn entry_list(field: &str, name: &str) -> (gtk::ListBox, adw::EntryRow) {
     let entry = adw::EntryRow::builder().title(field).activates_default(true).build();
     entry.set_widget_name(name);
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
     list.append(&entry);
+    (list, entry)
+}
+
+/// Closes the dialog a button sits in, before the button's action changes the view behind it.
+pub fn close_dialog_of(button: &gtk::Button) {
+    if let Some(dialog) = button.ancestor(adw::AlertDialog::static_type()).and_downcast::<adw::AlertDialog>() {
+        dialog.close();
+    }
+}
+
+fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &str) -> (adw::AlertDialog, adw::EntryRow) {
+    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
+    let (list, entry) = entry_list(field, name);
     dialog.set_extra_child(Some(&list));
     dialog.add_responses(&[("cancel", "Cancel"), ("confirm", confirm)]);
     dialog.set_response_appearance("confirm", adw::ResponseAppearance::Suggested);
@@ -23,7 +36,7 @@ fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &st
     (dialog, entry)
 }
 
-fn toast(chat: &Chat, text: &str) {
+pub fn toast(chat: &Chat, text: &str) {
     chat.toasts.add_toast(plain_toast(text));
 }
 
@@ -77,7 +90,7 @@ pub fn join(chat: &Rc<Chat>) {
 
 /// Puts the keyboard in the dialog's field once the dialog is shown (it focuses its default
 /// button while opening), so typing and Enter work right away.
-fn focus_later(field: &adw::EntryRow) {
+pub fn focus_later(field: &adw::EntryRow) {
     let field = field.clone();
     glib::idle_add_local_once(move || {
         field.grab_focus();
@@ -121,7 +134,11 @@ pub fn people(chat: &Rc<Chat>) {
         list.append(&pending_row(chat, &room_id, request));
     }
     for member in &room.members {
-        list.append(&member_row(member));
+        let row = member_row(member);
+        if let Some(action) = super::contacts::member_action(chat, member) {
+            row.add_suffix(&action);
+        }
+        list.append(&row);
     }
     let dialog = adw::AlertDialog::new(
         Some("People"),

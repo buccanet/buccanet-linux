@@ -1,0 +1,91 @@
+//! Invitations waiting for an answer, above the rooms: from anyone outside the contacts.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use buccanet_sdk::Invitation;
+use gtk::glib;
+
+use super::chat::Chat;
+use super::dialogs::toast;
+use crate::session::on_runtime;
+
+/// Reads the waiting invitations and redraws their section; it hides when none waits.
+pub async fn load(chat: &Rc<Chat>) {
+    let client = chat.client.clone();
+    let invitations = on_runtime(async move { client.invitations().await }).await;
+    let list = &chat.invitations_list;
+    super::clear(list);
+    for invitation in &invitations {
+        list.append(&invitation_row(chat, invitation));
+    }
+    list.set_visible(!invitations.is_empty());
+}
+
+/// Ctrl+I puts the keyboard on the first invitation's Accept button.
+pub fn focus_first(chat: &Rc<Chat>) {
+    let Some(row) = chat.invitations_list.row_at_index(0) else {
+        return toast(chat, "No invitation waits for you.");
+    };
+    if let Some(accept) = find_named(row.upcast_ref(), "accept") {
+        accept.grab_focus();
+    }
+}
+
+fn find_named(widget: &gtk::Widget, name: &str) -> Option<gtk::Widget> {
+    if widget.widget_name() == name {
+        return Some(widget.clone());
+    }
+    let mut child = widget.first_child();
+    while let Some(current) = child {
+        if let Some(found) = find_named(&current, name) {
+            return Some(found);
+        }
+        child = current.next_sibling();
+    }
+    None
+}
+
+/// What the invitation brings, under the sender's name. Names and titles come from the sender:
+/// plain text.
+fn summary(invitation: &Invitation) -> String {
+    match (&invitation.title, invitation.direct) {
+        (_, true) => "Invites you to a direct chat".to_string(),
+        (Some(title), false) => format!("Invites you to {title}"),
+        (None, false) => "Invites you to a room".to_string(),
+    }
+}
+
+fn invitation_row(chat: &Rc<Chat>, invitation: &Invitation) -> adw::ActionRow {
+    let row = adw::ActionRow::builder().title(&invitation.name).subtitle(summary(invitation)).use_markup(false).build();
+    let accept = gtk::Button::builder().label("Accept").css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
+    accept.set_widget_name("accept");
+    let decline = gtk::Button::builder().label("Decline").css_classes(["flat"]).valign(gtk::Align::Center).build();
+    let (handler, letter, name) = (chat.clone(), invitation.letter_id.clone(), invitation.name.clone());
+    accept.connect_clicked(move |_| answer(&handler, letter.clone(), Some(name.clone())));
+    let (handler, letter) = (chat.clone(), invitation.letter_id.clone());
+    decline.connect_clicked(move |_| answer(&handler, letter.clone(), None));
+    row.add_suffix(&accept);
+    row.add_suffix(&decline);
+    row
+}
+
+/// Accepts with the sender's name, declines without: either way the invitation leaves the list.
+fn answer(chat: &Rc<Chat>, letter: String, accepted_from: Option<String>) {
+    let chat = chat.clone();
+    glib::spawn_future_local(async move {
+        let client = chat.client.clone();
+        let accept = accepted_from.is_some();
+        let outcome =
+            on_runtime(
+                async move { if accept { client.accept_invitation(&letter).await } else { client.decline_invitation(&letter).await } },
+            )
+            .await;
+        match (outcome, accepted_from) {
+            (Ok(()), Some(name)) => toast(&chat, &format!("Asked to join. The room opens once {name}'s device lets you in.")),
+            (Ok(()), None) => {}
+            (Err(error), _) => toast(&chat, &error.to_string()),
+        }
+        load(&chat).await;
+    });
+}

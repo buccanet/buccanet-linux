@@ -1,13 +1,14 @@
-//! The chat view: rooms on the left, the selected conversation on the right.
+//! The chat view: invitations and rooms on the left, the selected conversation on the right,
+//! Contacts and Devices under the rooms.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, Client, ClientEvent, DeviceKind, PendingJoin, RoomInfo};
+use buccanet_sdk::{ChatMessage, Client, ClientEvent, Contact, DeviceInfo, DeviceKind, PendingJoin, RoomInfo};
 use gtk::glib;
 
-use super::{dialogs, plain_toast};
+use super::{contacts, devices, dialogs, invitations, plain_toast};
 use crate::session::on_runtime;
 
 struct Buttons {
@@ -16,6 +17,8 @@ struct Buttons {
     invite: gtk::Button,
     people: gtk::Button,
     send: gtk::Button,
+    contacts: gtk::Button,
+    devices: gtk::Button,
 }
 
 impl Buttons {
@@ -28,6 +31,8 @@ impl Buttons {
             invite: button("Invite", "invite"),
             people: button("People", "people"),
             send,
+            contacts: button("Contacts", "contacts"),
+            devices: button("Devices", "devices"),
         }
     }
 }
@@ -44,6 +49,21 @@ pub struct Chat {
     pub rooms: RefCell<Vec<RoomInfo>>,
     pub selected: RefCell<Option<String>>,
     pub pending: RefCell<Vec<PendingJoin>>,
+    pub contacts: RefCell<Vec<Contact>>,
+    pub devices: RefCell<Vec<DeviceInfo>>,
+    pub invitations_list: gtk::ListBox,
+    pub panels: Panels,
+}
+
+/// What a keyboard shortcut opens.
+type ChatAction = fn(&Rc<Chat>);
+
+/// The dialogs that redraw while open: their lists follow the SDK's events.
+#[derive(Default)]
+pub struct Panels {
+    pub contacts: RefCell<Option<gtk::ListBox>>,
+    pub devices: RefCell<Option<gtk::ListBox>>,
+    pub code: RefCell<Option<adw::AlertDialog>>,
 }
 
 fn button(label: &str, name: &str) -> gtk::Button {
@@ -60,6 +80,9 @@ impl Chat {
         let _ = on_runtime(async move { follower.sync().await }).await;
         crate::session::RUNTIME.get().expect("runtime").spawn(async move { client.run().await });
         chat.load_pending().await;
+        contacts::load(&chat).await;
+        devices::load(&chat).await;
+        invitations::load(&chat).await;
         chat.reload().await;
         glib::spawn_future_local(async move {
             while let Ok(event) = events.recv().await {
@@ -87,6 +110,14 @@ impl Chat {
             rooms: RefCell::new(Vec::new()),
             selected: RefCell::new(None),
             pending: RefCell::new(Vec::new()),
+            contacts: RefCell::new(Vec::new()),
+            devices: RefCell::new(Vec::new()),
+            invitations_list: gtk::ListBox::builder()
+                .css_classes(["boxed-list"])
+                .selection_mode(gtk::SelectionMode::None)
+                .visible(false)
+                .build(),
+            panels: Panels::default(),
         };
         toasts.set_child(Some(&chat.split_view()));
         chat
@@ -96,9 +127,19 @@ impl Chat {
         let sidebar_header = adw::HeaderBar::new();
         sidebar_header.pack_start(&self.buttons.join);
         sidebar_header.pack_end(&self.buttons.new_room);
+        self.invitations_list.set_margin_start(8);
+        self.invitations_list.set_margin_end(8);
+        self.invitations_list.set_margin_top(8);
+        let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).build();
+        column.append(&self.invitations_list);
+        column.append(&self.rooms_list);
+        let footer = gtk::Box::builder().spacing(8).margin_top(8).margin_bottom(8).margin_start(8).margin_end(8).homogeneous(true).build();
+        footer.append(&self.buttons.contacts);
+        footer.append(&self.buttons.devices);
         let sidebar = adw::ToolbarView::new();
         sidebar.add_top_bar(&sidebar_header);
-        sidebar.set_content(Some(&gtk::ScrolledWindow::builder().child(&self.rooms_list).build()));
+        sidebar.set_content(Some(&gtk::ScrolledWindow::builder().vexpand(true).child(&column).build()));
+        sidebar.add_bottom_bar(&footer);
         let content_header = adw::HeaderBar::builder().title_widget(&self.title).build();
         content_header.pack_end(&self.buttons.invite);
         content_header.pack_end(&self.buttons.people);
@@ -126,6 +167,10 @@ impl Chat {
         let chat = self.clone();
         self.buttons.people.connect_clicked(move |_| dialogs::people(&chat));
         let chat = self.clone();
+        self.buttons.contacts.connect_clicked(move |_| contacts::open(&chat));
+        let chat = self.clone();
+        self.buttons.devices.connect_clicked(move |_| devices::open(&chat));
+        let chat = self.clone();
         self.buttons.send.connect_clicked(move |_| chat.clone().send());
         let chat = self.clone();
         self.entry.connect_activate(move |_| chat.clone().send());
@@ -139,22 +184,26 @@ impl Chat {
         });
     }
 
-    /// Ctrl+N opens a new room, Ctrl+J joins from a link: keyboard first, like the terminal UI.
+    /// Keyboard first, like the terminal UI: Ctrl+N a new room, Ctrl+J join from a link, Ctrl+K
+    /// contacts, Ctrl+D devices, Ctrl+I the first waiting invitation.
     fn add_shortcuts(self: &Rc<Self>) {
         let controller = gtk::ShortcutController::new();
         controller.set_scope(gtk::ShortcutScope::Global);
-        let chat = self.clone();
-        let new_room = gtk::CallbackAction::new(move |_, _| {
-            dialogs::new_room(&chat);
-            glib::Propagation::Stop
-        });
-        controller.add_shortcut(gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string("<Control>n"), Some(new_room)));
-        let chat = self.clone();
-        let join = gtk::CallbackAction::new(move |_, _| {
-            dialogs::join(&chat);
-            glib::Propagation::Stop
-        });
-        controller.add_shortcut(gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string("<Control>j"), Some(join)));
+        let actions: [(&str, ChatAction); 5] = [
+            ("<Control>n", dialogs::new_room),
+            ("<Control>j", dialogs::join),
+            ("<Control>k", contacts::open),
+            ("<Control>d", devices::open),
+            ("<Control>i", invitations::focus_first),
+        ];
+        for (trigger, action) in actions {
+            let chat = self.clone();
+            let callback = gtk::CallbackAction::new(move |_, _| {
+                action(&chat);
+                glib::Propagation::Stop
+            });
+            controller.add_shortcut(gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string(trigger), Some(callback)));
+        }
         self.toasts.add_controller(controller);
     }
 
@@ -183,9 +232,7 @@ impl Chat {
         // The person's devices room carries no conversation: it stays out of the list.
         rooms.retain(|room| !room.devices);
         rooms.sort_by(|a, b| b.last_seq.cmp(&a.last_seq));
-        while let Some(row) = self.rooms_list.row_at_index(0) {
-            self.rooms_list.remove(&row);
-        }
+        super::clear(&self.rooms_list);
         for room in &rooms {
             self.rooms_list.append(&room_row(room));
         }
@@ -208,9 +255,7 @@ impl Chat {
         }
         let client = self.client.clone();
         let list = on_runtime(async move { client.messages(&room_id, 0).await }).await.unwrap_or_default();
-        while let Some(row) = self.messages.row_at_index(0) {
-            self.messages.remove(&row);
-        }
+        super::clear(&self.messages);
         for message in &list {
             self.messages.append(&bubble(message));
         }
@@ -231,7 +276,7 @@ impl Chat {
         *self.pending.borrow_mut() = pending;
     }
 
-    async fn on_event(&self, event: ClientEvent) {
+    async fn on_event(self: &Rc<Self>, event: ClientEvent) {
         match event {
             ClientEvent::JoinedRoom { room } => {
                 if !room.devices {
@@ -245,16 +290,20 @@ impl Chat {
                 self.reload().await;
             }
             ClientEvent::JoinRequested { request } => {
-                self.toasts.add_toast(plain_toast(&format!("{} asks to join. Open People to let them in.", request.name)));
+                let place = if request.code.is_some() { "Devices to compare its code" } else { "People to let them in" };
+                self.toasts.add_toast(plain_toast(&format!("{} asks to join. Open {place}.", request.name)));
                 self.pending.borrow_mut().push(request);
+                devices::redraw(self);
             }
             ClientEvent::JoinRejected { .. } => self.toasts.add_toast(plain_toast("Your request to join was declined.")),
-            // This app has no presence, contacts, invitations or devices screens yet.
-            ClientEvent::Connection { .. }
-            | ClientEvent::Activity { .. }
-            | ClientEvent::ContactsUpdated { .. }
-            | ClientEvent::DevicesUpdated { .. }
-            | ClientEvent::Invited { .. } => {}
+            ClientEvent::ContactsUpdated { contacts } => contacts::updated(self, contacts),
+            ClientEvent::DevicesUpdated { devices } => devices::updated(self, devices),
+            ClientEvent::Invited { invitation } => {
+                self.toasts.add_toast(plain_toast(&format!("{} sent you an invitation. It waits above your rooms.", invitation.name)));
+                invitations::load(self).await;
+            }
+            // This app shows no presence or typing yet.
+            ClientEvent::Connection { .. } | ClientEvent::Activity { .. } => {}
             ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
         }
     }
