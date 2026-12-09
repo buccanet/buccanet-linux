@@ -129,7 +129,7 @@ fn let_device_in(chat: &Rc<Chat>, room_id: String, request_id: String) {
                 chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id);
                 toast(&chat, "Let in. It becomes one of your devices in a moment.");
             }
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
         redraw(&chat);
     });
@@ -141,7 +141,7 @@ fn unlink_device(chat: &Rc<Chat>, device_id: String) {
         let client = chat.client.clone();
         match on_runtime(async move { client.unlink_device(&device_id).await }).await {
             Ok(()) => toast(&chat, "Unlinked. That device left your rooms, and your contact link changed."),
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }
@@ -155,7 +155,7 @@ fn copy_device_link(chat: &Rc<Chat>) {
                 chat.toasts.clipboard().set_text(&link);
                 toast(&chat, "Device link copied. Open it in Buccanet on the new device, then compare the codes.");
             }
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }
@@ -167,7 +167,7 @@ fn join_as_device(chat: &Rc<Chat>, link: String) {
         let client = chat.client.clone();
         match on_runtime(async move { client.join_as_device(&link).await }).await {
             Ok(code) => show_code(&chat, &code),
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }

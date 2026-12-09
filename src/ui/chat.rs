@@ -232,7 +232,7 @@ impl Chat {
             let room_id = room.clone();
             match on_runtime(async move { client.send_text(&room_id, &text).await }).await {
                 Ok(_) => self.show_messages().await,
-                Err(error) => self.toasts.add_toast(plain_toast(&error.to_string())),
+                Err(error) => self.toasts.add_toast(plain_toast(&super::failure_text(&error))),
             }
         });
     }
@@ -242,7 +242,7 @@ impl Chat {
         let mut rooms = on_runtime(async move { client.rooms().await }).await;
         // The person's devices room carries no conversation: it stays out of the list.
         rooms.retain(|room| !room.devices);
-        rooms.sort_by(|a, b| b.last_seq.cmp(&a.last_seq));
+        rooms.sort_by_key(|room| std::cmp::Reverse(room.last_seq));
         super::clear(&self.rooms_list);
         for room in &rooms {
             self.rooms_list.append(&room_row(room));
@@ -307,6 +307,11 @@ impl Chat {
                 devices::redraw(self);
             }
             ClientEvent::JoinRejected { .. } => self.toasts.add_toast(plain_toast("Your request to join was declined.")),
+            // Any admin decided, here or on another device: the request no longer waits.
+            ClientEvent::JoinClosed { request_id, .. } => {
+                self.pending.borrow_mut().retain(|pending| pending.request_id != request_id);
+                devices::redraw(self);
+            }
             ClientEvent::ContactsUpdated { contacts } => contacts::updated(self, contacts),
             ClientEvent::DevicesUpdated { devices } => devices::updated(self, devices),
             ClientEvent::Invited { invitation } => {

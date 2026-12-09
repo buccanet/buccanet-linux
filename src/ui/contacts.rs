@@ -133,7 +133,7 @@ fn add_member(chat: &Rc<Chat>, button: &gtk::Button, person: String, name: Strin
             }
             Err(error) => {
                 button.set_sensitive(true);
-                toast(&chat, &error.to_string());
+                toast(&chat, &super::failure_text(&error));
             }
         }
     });
@@ -149,7 +149,7 @@ pub fn open_direct(chat: &Rc<Chat>, person: String) {
                 *chat.selected.borrow_mut() = Some(room.room_id);
                 chat.reload().await;
             }
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }
@@ -160,7 +160,7 @@ fn add_link(chat: &Rc<Chat>, link: String) {
         let client = chat.client.clone();
         match on_runtime(async move { client.add_contact_link(&link).await }).await {
             Ok(_) => toast(&chat, "Contact added."),
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }
@@ -170,7 +170,7 @@ fn remove_contact(chat: &Rc<Chat>, person: String) {
     glib::spawn_future_local(async move {
         let client = chat.client.clone();
         if let Err(error) = on_runtime(async move { client.remove_contact(&person).await }).await {
-            toast(&chat, &error.to_string());
+            toast(&chat, &super::failure_text(&error));
         }
     });
 }
@@ -184,7 +184,7 @@ fn copy_own_link(chat: &Rc<Chat>) {
                 chat.toasts.clipboard().set_text(&link);
                 toast(&chat, "Contact link copied. Whoever opens it can add you and message you.");
             }
-            Err(error) => toast(&chat, &error.to_string()),
+            Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
 }

@@ -84,7 +84,7 @@ fn answer(chat: &Rc<Chat>, letter: String, accepted_from: Option<String>) {
         match (outcome, accepted_from) {
             (Ok(()), Some(name)) => toast(&chat, &format!("Asked to join. The room opens once {name}'s device lets you in.")),
             (Ok(()), None) => {}
-            (Err(error), _) => toast(&chat, &error.to_string()),
+            (Err(error), _) => toast(&chat, &super::failure_text(&error)),
         }
         load(&chat).await;
     });

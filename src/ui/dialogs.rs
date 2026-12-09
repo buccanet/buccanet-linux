@@ -55,7 +55,7 @@ pub fn new_room(chat: &Rc<Chat>) {
                     *chat.selected.borrow_mut() = Some(room.room_id);
                     chat.reload().await;
                 }
-                Err(error) => toast(&chat, &error.to_string()),
+                Err(error) => toast(&chat, &super::failure_text(&error)),
             }
         });
     });
@@ -80,7 +80,7 @@ pub fn join(chat: &Rc<Chat>) {
             let client = chat.client.clone();
             match on_runtime(async move { client.join(&link).await }).await {
                 Ok(_) => toast(&chat, "Join requested."),
-                Err(error) => toast(&chat, &error.to_string()),
+                Err(error) => toast(&chat, &super::failure_text(&error)),
             }
         });
     });
@@ -106,7 +106,7 @@ pub fn invite(chat: &Rc<Chat>) {
         let client = chat.client.clone();
         let link = match on_runtime(async move { client.create_invite(&room).await }).await {
             Ok(link) => link,
-            Err(error) => return toast(&chat, &error.to_string()),
+            Err(error) => return toast(&chat, &super::failure_text(&error)),
         };
         let dialog = adw::AlertDialog::new(
             Some("Invite to this room"),
@@ -168,7 +168,7 @@ fn pending_row(chat: &Rc<Chat>, room_id: &str, request: &PendingJoin) -> adw::Ac
             let (room, request) = (room_id.clone(), request_id.clone());
             match on_runtime(async move { client.approve(&room, &request).await }).await {
                 Ok(()) => chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id),
-                Err(error) => toast(&chat, &error.to_string()),
+                Err(error) => toast(&chat, &super::failure_text(&error)),
             }
             chat.reload().await;
         });
