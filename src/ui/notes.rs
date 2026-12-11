@@ -28,7 +28,8 @@ pub fn note(event: &SystemEvent) -> String {
 
 /// How long messages last, in whole days or hours.
 pub fn duration(secs: u32) -> String {
-    if secs >= DAY_SECS && secs.is_multiple_of(DAY_SECS) {
+    // A single day reads as 24 hours, as the choice is offered.
+    if secs > DAY_SECS && secs.is_multiple_of(DAY_SECS) {
         ntr_f("{count} day", "{count} days", secs / DAY_SECS, &[])
     } else {
         ntr_f("{count} hour", "{count} hours", (secs / HOUR_SECS).max(1), &[])
@@ -41,7 +42,7 @@ mod tests {
 
     #[test]
     fn durations_read_in_days_or_hours() {
-        assert_eq!(duration(86_400), "1 day");
+        assert_eq!(duration(86_400), "24 hours");
         assert_eq!(duration(7 * 86_400), "7 days");
         assert_eq!(duration(3_600 * 5), "5 hours");
     }

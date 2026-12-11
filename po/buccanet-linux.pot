@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 09:23+0200\n"
+"POT-Creation-Date: 2026-12-11 10:22+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -44,7 +44,7 @@ msgstr[1] ""
 #: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
 #: src/ui/acting/selection_bar.rs:32 src/ui/dialogs.rs:34 src/ui/lists.rs:25
 #: src/ui/lists.rs:90 src/ui/lock.rs:66 src/ui/lock.rs:95
-#: src/ui/room_info/mod.rs:44 src/ui/room_info/report.rs:27
+#: src/ui/room_info/mod.rs:49 src/ui/room_info/report.rs:27
 #: src/ui/room_info/report.rs:86
 msgid "Cancel"
 msgstr ""
@@ -64,13 +64,13 @@ msgid_plural "{count} messages deleted"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/acting/delete.rs:99 src/ui/media/preview.rs:140
+#: src/ui/acting/delete.rs:99 src/ui/media/preview.rs:155
 msgid "Undo"
 msgstr ""
 
-#: src/ui/acting/forward.rs:29 src/ui/composer/mod.rs:87
-#: src/ui/media/preview.rs:77 src/ui/media/preview.rs:85
-#: src/ui/media/preview.rs:285 src/ui/media/voice/recorder.rs:78
+#: src/ui/acting/forward.rs:29 src/ui/composer/mod.rs:90
+#: src/ui/media/preview.rs:92 src/ui/media/preview.rs:100
+#: src/ui/media/preview.rs:306 src/ui/media/voice/recorder.rs:93
 msgid "Send"
 msgstr ""
 
@@ -97,7 +97,7 @@ msgid "Reply"
 msgstr ""
 
 #: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:35
-#: src/ui/media/viewer.rs:79
+#: src/ui/media/viewer.rs:89
 msgid "Copy"
 msgstr ""
 
@@ -121,7 +121,7 @@ msgstr ""
 msgid "Pin"
 msgstr ""
 
-#: src/ui/acting/menu.rs:56
+#: src/ui/acting/menu.rs:56 src/ui/conversation/gatherings.rs:190
 msgid "Edit"
 msgstr ""
 
@@ -134,7 +134,7 @@ msgid "Select"
 msgstr ""
 
 #: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:38
-#: src/ui/lists.rs:90 src/ui/media/voice/recorder.rs:77
+#: src/ui/lists.rs:90 src/ui/media/voice/recorder.rs:92
 msgid "Delete"
 msgstr ""
 
@@ -142,7 +142,7 @@ msgstr ""
 msgid "More reactions"
 msgstr ""
 
-#: src/ui/acting/mod.rs:127 src/ui/media/viewer.rs:236
+#: src/ui/acting/mod.rs:130 src/ui/media/viewer.rs:258
 msgid "Copied"
 msgstr ""
 
@@ -187,6 +187,7 @@ msgid "Reactions"
 msgstr ""
 
 #: src/ui/acting/sheets.rs:55 src/ui/composer/context.rs:28
+#: src/ui/room_info/details.rs:139
 msgid "You"
 msgstr ""
 
@@ -211,11 +212,11 @@ msgstr ""
 msgid "Nobody else is in this room yet"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:143 src/ui/conversation/bubble_parts.rs:163
+#: src/ui/acting/sheets.rs:143 src/ui/conversation/bubble_parts.rs:190
 msgid "Read"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:144 src/ui/conversation/bubble_parts.rs:162
+#: src/ui/acting/sheets.rs:144 src/ui/conversation/bubble_parts.rs:189
 msgid "Delivered"
 msgstr ""
 
@@ -223,7 +224,7 @@ msgstr ""
 msgid "Not received yet"
 msgstr ""
 
-#: src/ui/acting/starred.rs:34 src/ui/chat_layout.rs:49
+#: src/ui/acting/starred.rs:34 src/ui/chat_layout.rs:54
 msgid "Starred messages"
 msgstr ""
 
@@ -235,67 +236,71 @@ msgstr ""
 msgid "Star a message from its menu to find it here."
 msgstr ""
 
-#: src/ui/chat_layout.rs:23 src/ui/dialogs.rs:45
+#: src/ui/chat_layout.rs:26 src/ui/dialogs.rs:45
 msgid "New room"
 msgstr ""
 
-#: src/ui/chat_layout.rs:24
+#: src/ui/chat_layout.rs:27
 msgid "Join from a link"
 msgstr ""
 
-#: src/ui/chat_layout.rs:25
+#: src/ui/chat_layout.rs:28
 msgid "Invite"
 msgstr ""
 
-#: src/ui/chat_layout.rs:26 src/ui/dialogs.rs:141
+#: src/ui/chat_layout.rs:29 src/ui/dialogs.rs:141
 msgid "People"
 msgstr ""
 
-#: src/ui/chat_layout.rs:27 src/ui/contacts.rs:25 src/ui/search/mod.rs:99
+#: src/ui/chat_layout.rs:30 src/ui/contacts.rs:25 src/ui/search/mod.rs:140
 msgid "Contacts"
 msgstr ""
 
-#: src/ui/chat_layout.rs:28 src/ui/devices.rs:26
+#: src/ui/chat_layout.rs:31 src/ui/devices.rs:26
 msgid "Devices"
 msgstr ""
 
-#: src/ui/chat_layout.rs:50
+#: src/ui/chat_layout.rs:32
+msgid "Room details"
+msgstr ""
+
+#: src/ui/chat_layout.rs:55
 msgid "Preferences"
 msgstr ""
 
-#: src/ui/chat_layout.rs:51
+#: src/ui/chat_layout.rs:56
 msgid "Main menu"
 msgstr ""
 
-#: src/ui/chat_layout.rs:89
+#: src/ui/chat_layout.rs:96
 msgid "No room open"
 msgstr ""
 
-#: src/ui/chat_layout.rs:89
+#: src/ui/chat_layout.rs:96
 msgid "Pick a room, or make one with the + button."
 msgstr ""
 
-#: src/ui/chat_layout.rs:108 src/ui/lock.rs:66 src/ui/rooms/menu.rs:47
+#: src/ui/chat_layout.rs:115 src/ui/lock.rs:66 src/ui/rooms/menu.rs:47
 msgid "Unlock"
 msgstr ""
 
-#: src/ui/chat_layout.rs:112
+#: src/ui/chat_layout.rs:119
 msgid "This room is locked"
 msgstr ""
 
-#: src/ui/chat_layout.rs:113
+#: src/ui/chat_layout.rs:120
 msgid "Its messages show after your passcode."
 msgstr ""
 
-#: src/ui/chat.rs:121
+#: src/ui/chat.rs:123
 msgid "Connecting…"
 msgstr ""
 
-#: src/ui/chat.rs:139 src/ui/preferences.rs:24 src/ui/search/mod.rs:93
+#: src/ui/chat.rs:141 src/ui/preferences.rs:24 src/ui/search/mod.rs:134
 msgid "Rooms"
 msgstr ""
 
-#: src/ui/chat.rs:140
+#: src/ui/chat.rs:142
 msgid "Conversation"
 msgstr ""
 
@@ -320,6 +325,10 @@ msgstr ""
 msgid "Cancel editing"
 msgstr ""
 
+#: src/ui/composer/link_card.rs:48
+msgid "Send without the preview"
+msgstr ""
+
 #: src/ui/composer/media.rs:17
 msgid "Photos and videos…"
 msgstr ""
@@ -328,11 +337,19 @@ msgstr ""
 msgid "Files…"
 msgstr ""
 
+#: src/ui/composer/media.rs:20
+msgid "Poll…"
+msgstr ""
+
 #: src/ui/composer/media.rs:21
+msgid "Event…"
+msgstr ""
+
+#: src/ui/composer/media.rs:25
 msgid "Attach"
 msgstr ""
 
-#: src/ui/composer/mod.rs:405
+#: src/ui/composer/mod.rs:371
 msgid "Only admins can send messages"
 msgstr ""
 
@@ -345,7 +362,7 @@ msgid "A direct chat or an invitation from a contact opens at once."
 msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:148 src/ui/media/viewer.rs:79
+#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:148 src/ui/media/viewer.rs:90
 msgid "Close"
 msgstr ""
 
@@ -376,7 +393,8 @@ msgstr[1] ""
 msgid "Message"
 msgstr ""
 
-#: src/ui/contacts.rs:86 src/ui/media/preview.rs:193 src/ui/room_info/mod.rs:44
+#: src/ui/contacts.rs:86 src/ui/gatherings/poll_form.rs:83
+#: src/ui/media/preview.rs:209 src/ui/room_info/mod.rs:49
 msgid "Remove"
 msgstr ""
 
@@ -397,21 +415,24 @@ msgstr ""
 msgid "Contact link copied. Whoever opens it can add you and message you."
 msgstr ""
 
-#: src/ui/conversation/attachments.rs:98
-#: src/ui/conversation/bubble_parts.rs:203
-msgid "Retry"
+#: src/ui/conversation/attachments.rs:134
+msgid "Resume"
 msgstr ""
 
-#: src/ui/conversation/attachments.rs:103
+#: src/ui/conversation/attachments.rs:136
 msgid "Not received"
 msgstr ""
 
-#: src/ui/conversation/attachments.rs:132 src/ui/rooms/row.rs:74
+#: src/ui/conversation/attachments.rs:144
+msgid "Stop sending"
+msgstr ""
+
+#: src/ui/conversation/attachments.rs:185 src/ui/rooms/row.rs:76
 msgid "File"
 msgstr ""
 
-#: src/ui/conversation/attachments.rs:139 src/ui/lock.rs:95
-#: src/ui/media/mod.rs:43 src/ui/media/viewer.rs:79
+#: src/ui/conversation/attachments.rs:203 src/ui/gatherings/event_form.rs:55
+#: src/ui/lock.rs:95 src/ui/media/mod.rs:45 src/ui/media/viewer.rs:88
 msgid "Save"
 msgstr ""
 
@@ -424,36 +445,40 @@ msgstr ""
 msgid "This message was deleted"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:125
+#: src/ui/conversation/bubble_parts.rs:152
 msgid "Update Buccanet to see this message"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:136
+#: src/ui/conversation/bubble_parts.rs:163
 msgid "Starred"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:139
+#: src/ui/conversation/bubble_parts.rs:166
 msgid "Disappears"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:142
+#: src/ui/conversation/bubble_parts.rs:169
 msgid "Edited"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:160
+#: src/ui/conversation/bubble_parts.rs:187
 msgid "Sending"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:161
+#: src/ui/conversation/bubble_parts.rs:188
 msgid "Sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:164
-#: src/ui/conversation/bubble_parts.rs:199
+#: src/ui/conversation/bubble_parts.rs:191
+#: src/ui/conversation/bubble_parts.rs:226
 msgid "Not sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:203
+#: src/ui/conversation/bubble_parts.rs:230
+msgid "Retry"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:230
 msgid "Discard"
 msgstr ""
 
@@ -461,11 +486,64 @@ msgstr ""
 msgid "Unread messages"
 msgstr ""
 
-#: src/ui/conversation/bubble.rs:140
+#: src/ui/conversation/bubble.rs:156
 msgid "Message actions"
 msgstr ""
 
-#: src/ui/conversation/mod.rs:452
+#: src/ui/conversation/gatherings.rs:44
+msgid "Poll closed"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:46
+msgid "Choose one or more"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:48
+msgid "Choose one"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:56
+#, rust-format
+msgid "{count} vote"
+msgid_plural "{count} votes"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/conversation/gatherings.rs:61
+msgid "Close poll"
+msgstr ""
+
+#. Translators: an event's date and time, as a strftime pattern.
+#: src/ui/conversation/gatherings.rs:116
+msgid "%a %e %b, %H:%M"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:139
+#, rust-format
+msgid "{start} to {end}"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:150
+msgid "This event was cancelled"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:172
+msgid "Going"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:173
+msgid "Maybe"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:174
+msgid "Declined"
+msgstr ""
+
+#: src/ui/conversation/gatherings.rs:193 src/ui/gatherings/mod.rs:80
+msgid "Cancel event"
+msgstr ""
+
+#: src/ui/conversation/widgets.rs:41
 msgid "Jump to the latest message"
 msgstr ""
 
@@ -541,11 +619,12 @@ msgstr ""
 msgid "Joins wait for your approval."
 msgstr ""
 
-#: src/ui/dialogs.rs:45 src/ui/lists.rs:21
+#: src/ui/dialogs.rs:45 src/ui/lists.rs:21 src/ui/room_info/details.rs:67
 msgid "Name"
 msgstr ""
 
-#: src/ui/dialogs.rs:45 src/ui/lists.rs:33
+#: src/ui/dialogs.rs:45 src/ui/gatherings/event_form.rs:55
+#: src/ui/gatherings/poll_form.rs:35 src/ui/lists.rs:33
 msgid "Create"
 msgstr ""
 
@@ -592,7 +671,8 @@ msgid ""
 "sealed messages and knows no member list."
 msgstr ""
 
-#: src/ui/dialogs.rs:159 src/ui/room_info/member.rs:68
+#: src/ui/dialogs.rs:159 src/ui/room_info/details.rs:145
+#: src/ui/room_info/member.rs:68
 msgid "Verified"
 msgstr ""
 
@@ -612,58 +692,58 @@ msgstr ""
 msgid "person"
 msgstr ""
 
-#: src/ui/events.rs:73
+#: src/ui/events.rs:75
 #, rust-format
 msgid "{name} shared {count} earlier messages"
 msgstr ""
 
-#: src/ui/events.rs:91
+#: src/ui/events.rs:93
 msgid "Open Devices to compare its code."
 msgstr ""
 
-#: src/ui/events.rs:91
+#: src/ui/events.rs:93
 msgid "Open People to let them in."
 msgstr ""
 
-#: src/ui/events.rs:92
+#: src/ui/events.rs:94
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr ""
 
-#: src/ui/events.rs:96
+#: src/ui/events.rs:98
 msgid "Your request to join was declined."
 msgstr ""
 
-#: src/ui/events.rs:105
+#: src/ui/events.rs:107
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 
-#: src/ui/events.rs:128
+#: src/ui/events.rs:130
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:129
+#: src/ui/events.rs:131
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:151
+#: src/ui/events.rs:153
 msgid "Offline"
 msgstr ""
 
-#: src/ui/events.rs:169
+#: src/ui/events.rs:171
 #, rust-format
 msgid "{name} is typing…"
 msgstr ""
 
-#: src/ui/events.rs:170
+#: src/ui/events.rs:172
 #, rust-format
 msgid "{first} and {second} are typing…"
 msgstr ""
 
-#: src/ui/events.rs:171
+#: src/ui/events.rs:173
 msgid "Several people are typing…"
 msgstr ""
 
@@ -694,6 +774,97 @@ msgstr ""
 #. Translators: the date over a day of messages of an earlier year, as a strftime pattern.
 #: src/ui/format.rs:83
 msgid "%B %-e, %Y"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:49
+msgid "Title"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:51
+msgid "Ends"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:53
+msgid "Where"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:54
+msgid "About"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:62
+msgid "Starts"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:66
+msgid "Ends at"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:78
+msgid "Edit event"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:78
+msgid "New event"
+msgstr ""
+
+#: src/ui/gatherings/event_form.rs:83
+msgid "An event needs a title and an end after its start."
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:56
+msgid "Votes"
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:64
+msgid "Nobody yet"
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:77
+#, rust-format
+msgid "Cancel {title}?"
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:78
+msgid "Everyone in the room sees it cancelled."
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:80
+msgid "Keep it"
+msgstr ""
+
+#: src/ui/gatherings/mod.rs:113
+#, rust-format
+msgid "Starts at {time}"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:30
+msgid "Question"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:33
+msgid "Allow several answers"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:34
+msgid "Add an option"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:47
+msgid "Options"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:57
+msgid "New poll"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:82 src/ui/gatherings/poll_form.rs:111
+msgid "Option"
+msgstr ""
+
+#. Translators: a day in the date picker, as a strftime pattern.
+#: src/ui/gatherings/when.rs:60
+msgid "%a %e %b %Y"
 msgstr ""
 
 #: src/ui/invitations.rs:29
@@ -778,7 +949,7 @@ msgid ""
 "characters or more."
 msgstr ""
 
-#: src/ui/lock.rs:92 src/ui/preferences.rs:47
+#: src/ui/lock.rs:92 src/ui/preferences.rs:48
 msgid "Choose a passcode"
 msgstr ""
 
@@ -798,128 +969,130 @@ msgstr ""
 msgid "The two passcodes differ."
 msgstr ""
 
-#: src/ui/lock.rs:131 src/ui/room_view.rs:99
+#: src/ui/lock.rs:131 src/ui/room_view.rs:100
 #, rust-format
 msgid "Unlock {name}"
 msgstr ""
 
-#: src/ui/media/mod.rs:52
+#: src/ui/media/mod.rs:54
 msgid "This attachment is not on this device yet"
 msgstr ""
 
-#: src/ui/media/mod.rs:55
+#: src/ui/media/mod.rs:57
 msgid "Saved"
 msgstr ""
 
 #: src/ui/media/picker.rs:23 src/ui/media/picker.rs:26
-#: src/ui/media/viewer.rs:47
+#: src/ui/media/viewer.rs:54 src/ui/room_info/shared.rs:23
+#: src/ui/search/mod.rs:60
 msgid "Photos and videos"
 msgstr ""
 
-#: src/ui/media/picker.rs:30
+#: src/ui/media/picker.rs:30 src/ui/room_info/shared.rs:25
+#: src/ui/search/mod.rs:62
 msgid "Files"
 msgstr ""
 
-#: src/ui/media/picker.rs:99
+#: src/ui/media/picker.rs:104
 msgid "This video is not on this computer"
 msgstr ""
 
-#: src/ui/media/preview.rs:42 src/ui/rooms/row.rs:68
+#: src/ui/media/preview.rs:57 src/ui/rooms/row.rs:70
 msgid "Photo"
 msgstr ""
 
-#: src/ui/media/preview.rs:43 src/ui/rooms/row.rs:69
+#: src/ui/media/preview.rs:58 src/ui/rooms/row.rs:71
 msgid "Video"
 msgstr ""
 
-#: src/ui/media/preview.rs:83
+#: src/ui/media/preview.rs:98
 msgid "Add a caption"
 msgstr ""
 
-#: src/ui/media/preview.rs:84
+#: src/ui/media/preview.rs:99
 msgid "Send photos in high definition"
 msgstr ""
 
-#: src/ui/media/preview.rs:134
+#: src/ui/media/preview.rs:149
 msgid "Rotate"
 msgstr ""
 
-#: src/ui/media/preview.rs:137
+#: src/ui/media/preview.rs:152
 msgid "Crop"
 msgstr ""
 
-#: src/ui/media/preview.rs:138
+#: src/ui/media/preview.rs:153
 msgid "Draw"
 msgstr ""
 
-#: src/ui/media/preview.rs:139
+#: src/ui/media/preview.rs:154
 msgid "Apply the crop"
 msgstr ""
 
-#: src/ui/media/preview.rs:225
+#: src/ui/media/preview.rs:241
 msgid "Video, sent as H.264 within 16 MB"
 msgstr ""
 
-#: src/ui/media/preview.rs:273
+#: src/ui/media/preview.rs:291
 msgid "Preparing…"
 msgstr ""
 
-#: src/ui/media/preview.rs:283
+#: src/ui/media/preview.rs:304
 #, rust-format
 msgid "Not sent: {reason}"
 msgstr ""
 
-#: src/ui/media/viewer.rs:88
+#: src/ui/media/viewer.rs:101
 msgid "Previous"
 msgstr ""
 
-#: src/ui/media/viewer.rs:88
+#: src/ui/media/viewer.rs:101
 msgid "Next"
 msgstr ""
 
-#: src/ui/media/viewer.rs:195
+#: src/ui/media/viewer.rs:215
 #, rust-format
 msgid "{author} · {when} · {at} of {count}"
 msgstr ""
 
-#: src/ui/media/voice/bubble.rs:21
+#: src/ui/media/voice/bubble.rs:26
 msgid "Play"
 msgstr ""
 
-#: src/ui/media/voice/bubble.rs:32
+#: src/ui/media/voice/bubble.rs:37
 msgid "Playback speed"
 msgstr ""
 
-#: src/ui/media/voice/player.rs:131
+#: src/ui/media/voice/player.rs:152
 #, rust-format
 msgid "Voice message from {name}"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:64
+#: src/ui/media/voice/recorder.rs:76
 msgid "Hold to record a voice message"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:68
+#: src/ui/media/voice/recorder.rs:83
 msgid "Slide left to cancel, up to lock"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:75
+#: src/ui/media/voice/recorder.rs:90
 msgid "Pause"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:76
+#: src/ui/media/voice/recorder.rs:91
 msgid "Stop and listen"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:79
+#: src/ui/media/voice/recorder.rs:94
 msgid "Listen"
 msgstr ""
 
-#: src/ui/media/voice/recorder.rs:223
+#: src/ui/media/voice/recorder.rs:256
 msgid "Hold the microphone to record."
 msgstr ""
 
-#: src/ui/mod.rs:44
+#: src/ui/mod.rs:46
 msgid "You're already in this room."
 msgstr ""
 
@@ -981,14 +1154,14 @@ msgstr ""
 msgid "New members no longer receive earlier messages"
 msgstr ""
 
-#: src/ui/notes.rs:32
+#: src/ui/notes.rs:33
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/notes.rs:34
+#: src/ui/notes.rs:35
 #, rust-format
 msgid "{count} hour"
 msgid_plural "{count} hours"
@@ -1016,22 +1189,129 @@ msgstr ""
 msgid "A new message leaves an archived room where it is."
 msgstr ""
 
-#: src/ui/preferences.rs:43
+#: src/ui/preferences.rs:44
 msgid "Locked rooms"
 msgstr ""
 
-#: src/ui/preferences.rs:44
+#: src/ui/preferences.rs:45
 msgid ""
 "Lock a room from its menu in the room list. It opens only after this "
 "passcode."
 msgstr ""
 
-#: src/ui/preferences.rs:47 src/ui/preferences.rs:66
+#: src/ui/preferences.rs:48 src/ui/preferences.rs:88
 msgid "Change passcode"
 msgstr ""
 
 #: src/ui/preferences.rs:60
+msgid "Privacy"
+msgstr ""
+
+#: src/ui/preferences.rs:62
+msgid "Link previews"
+msgstr ""
+
+#: src/ui/preferences.rs:63
+msgid ""
+"Shows a preview of the first link of a message before you send it. Fetching "
+"it tells the site this computer's address."
+msgstr ""
+
+#: src/ui/preferences.rs:82
 msgid "Passcode saved."
+msgstr ""
+
+#: src/ui/room_info/details.rs:36
+msgid "Room"
+msgstr ""
+
+#: src/ui/room_info/details.rs:55 src/ui/room_info/details.rs:115
+msgid "Change photo…"
+msgstr ""
+
+#: src/ui/room_info/details.rs:77
+msgid "Description"
+msgstr ""
+
+#: src/ui/room_info/details.rs:134
+msgid "Members"
+msgstr ""
+
+#: src/ui/room_info/details.rs:137
+msgid "You, admin"
+msgstr ""
+
+#: src/ui/room_info/details.rs:138
+msgid "Admin"
+msgstr ""
+
+#: src/ui/room_info/details.rs:159
+msgid "For you"
+msgstr ""
+
+#: src/ui/room_info/details.rs:160 src/ui/rooms/menu.rs:23
+msgid "Every message"
+msgstr ""
+
+#: src/ui/room_info/details.rs:160 src/ui/rooms/menu.rs:24
+msgid "Mentions only"
+msgstr ""
+
+#: src/ui/room_info/details.rs:160 src/ui/rooms/menu.rs:25
+msgid "At most every 10 minutes"
+msgstr ""
+
+#: src/ui/room_info/details.rs:160 src/ui/rooms/menu.rs:26
+msgid "At most every hour"
+msgstr ""
+
+#: src/ui/room_info/details.rs:160 src/ui/room_info/details.rs:194
+#: src/ui/rooms/menu.rs:27
+msgid "Off"
+msgstr ""
+
+#: src/ui/room_info/details.rs:161 src/ui/rooms/menu.rs:43
+msgid "Notifications"
+msgstr ""
+
+#: src/ui/room_info/details.rs:170 src/ui/rooms/menu.rs:47
+msgid "Lock"
+msgstr ""
+
+#: src/ui/room_info/details.rs:170
+msgid "Opens with your passcode"
+msgstr ""
+
+#: src/ui/room_info/details.rs:174 src/ui/rooms/menu.rs:46
+msgid "Wallpaper and colour…"
+msgstr ""
+
+#: src/ui/room_info/details.rs:188
+msgid "Settings"
+msgstr ""
+
+#: src/ui/room_info/details.rs:188
+msgid "Every member sees a change in the conversation."
+msgstr ""
+
+#: src/ui/room_info/details.rs:189
+msgid "Who can send messages"
+msgstr ""
+
+#: src/ui/room_info/details.rs:189
+msgid "Everyone"
+msgstr ""
+
+#: src/ui/room_info/details.rs:189
+msgid "Only admins"
+msgstr ""
+
+#: src/ui/room_info/details.rs:196
+msgid "Disappearing messages"
+msgstr ""
+
+#: src/ui/room_info/details.rs:204
+msgid "New members receive earlier messages"
 msgstr ""
 
 #: src/ui/room_info/member.rs:52
@@ -1090,28 +1370,28 @@ msgstr ""
 msgid "Block"
 msgstr ""
 
-#: src/ui/room_info/member.rs:166 src/ui/room_info/report.rs:86
+#: src/ui/room_info/member.rs:167 src/ui/room_info/report.rs:86
 msgid "Report"
 msgstr ""
 
-#: src/ui/room_info/mod.rs:20
+#: src/ui/room_info/mod.rs:24
 msgid "Remove as admin"
 msgstr ""
 
-#: src/ui/room_info/mod.rs:20
+#: src/ui/room_info/mod.rs:24
 msgid "Make admin"
 msgstr ""
 
-#: src/ui/room_info/mod.rs:33
+#: src/ui/room_info/mod.rs:37
 msgid "Remove from room"
 msgstr ""
 
-#: src/ui/room_info/mod.rs:41
+#: src/ui/room_info/mod.rs:46
 #, rust-format
 msgid "Remove {name}?"
 msgstr ""
 
-#: src/ui/room_info/mod.rs:42
+#: src/ui/room_info/mod.rs:47
 msgid ""
 "They stop receiving this room's messages. They can ask to join again with an "
 "invite link."
@@ -1189,17 +1469,46 @@ msgstr ""
 msgid "Not now"
 msgstr ""
 
-#: src/ui/room_view.rs:18
+#: src/ui/room_info/shared.rs:21
+msgid "Shared"
+msgstr ""
+
+#: src/ui/room_info/shared.rs:24 src/ui/search/mod.rs:61
+msgid "Links"
+msgstr ""
+
+#: src/ui/room_info/shared.rs:26
+msgid "Voice messages"
+msgstr ""
+
+#: src/ui/room_info/shared.rs:27 src/ui/search/mod.rs:64
+msgid "Polls"
+msgstr ""
+
+#: src/ui/room_info/shared.rs:42
+msgid "Nothing shared yet"
+msgstr ""
+
+#: src/ui/room_info/shared.rs:85
+msgid "Open"
+msgstr ""
+
+#: src/ui/room_view.rs:19
 #, rust-format
 msgid "Message {name}"
 msgstr ""
 
-#: src/ui/room_view.rs:18
+#: src/ui/room_view.rs:19
 #, rust-format
 msgid "Message {room}"
 msgstr ""
 
-#: src/ui/rooms/filters.rs:130
+#: src/ui/room_view.rs:209
+#, rust-format
+msgid "Messages disappear after {duration}"
+msgstr ""
+
+#: src/ui/rooms/filters.rs:130 src/ui/search/mod.rs:59
 msgid "All"
 msgstr ""
 
@@ -1209,26 +1518,6 @@ msgstr ""
 
 #: src/ui/rooms/filters.rs:130
 msgid "Groups"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:23
-msgid "Every message"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:24
-msgid "Mentions only"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:25
-msgid "At most every 10 minutes"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:26
-msgid "At most every hour"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:27
-msgid "Off"
 msgstr ""
 
 #: src/ui/rooms/menu.rs:36
@@ -1247,35 +1536,23 @@ msgstr ""
 msgid "Archive"
 msgstr ""
 
-#: src/ui/rooms/menu.rs:43
-msgid "Notifications"
-msgstr ""
-
 #: src/ui/rooms/menu.rs:44
 msgid "Lists"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:46
-msgid "Wallpaper and colour…"
-msgstr ""
-
-#: src/ui/rooms/menu.rs:47
-msgid "Lock"
 msgstr ""
 
 #: src/ui/rooms/menu.rs:67
 msgid "New list…"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:193
+#: src/ui/rooms/mod.rs:199
 msgid "Back to the rooms"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:197
+#: src/ui/rooms/mod.rs:203
 msgid "Archived"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:210
+#: src/ui/rooms/mod.rs:216
 #, rust-format
 msgid "Archived · {count} room"
 msgid_plural "Archived · {count} rooms"
@@ -1286,7 +1563,7 @@ msgstr[1] ""
 msgid "Untitled room"
 msgstr ""
 
-#: src/ui/rooms/row.rs:36 src/ui/rooms/row.rs:136 src/ui/search/mod.rs:158
+#: src/ui/rooms/row.rs:36 src/ui/rooms/row.rs:138 src/ui/search/mod.rs:215
 msgid "Locked"
 msgstr ""
 
@@ -1307,27 +1584,31 @@ msgstr ""
 msgid "{name}:"
 msgstr ""
 
-#: src/ui/rooms/row.rs:67
+#: src/ui/rooms/row.rs:68
 #, rust-format
 msgid "{count} photo"
 msgid_plural "{count} photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:72
+#: src/ui/rooms/row.rs:74
 #, rust-format
 msgid "Voice message {length}"
 msgstr ""
 
-#: src/ui/rooms/row.rs:134
+#: src/ui/rooms/row.rs:136
 msgid "Pinned"
 msgstr ""
 
-#: src/ui/rooms/row.rs:135
+#: src/ui/rooms/row.rs:137
 msgid "Muted"
 msgstr ""
 
-#: src/ui/rooms/row.rs:167
+#: src/ui/rooms/row.rs:161
+msgid "You were mentioned"
+msgstr ""
+
+#: src/ui/rooms/row.rs:174
 msgid "Marked as unread"
 msgstr ""
 
@@ -1360,15 +1641,19 @@ msgstr ""
 msgid "No message on or after that day"
 msgstr ""
 
-#: src/ui/search/mod.rs:40
+#: src/ui/search/mod.rs:45
 msgid "Search"
 msgstr ""
 
-#: src/ui/search/mod.rs:105
+#: src/ui/search/mod.rs:63
+msgid "Voice"
+msgstr ""
+
+#: src/ui/search/mod.rs:146
 msgid "Messages"
 msgstr ""
 
-#: src/ui/search/mod.rs:111
+#: src/ui/search/mod.rs:152
 msgid "Nothing found"
 msgstr ""
 
@@ -1412,11 +1697,11 @@ msgstr ""
 msgid "Wallpaper"
 msgstr ""
 
-#: src/ui/wallpaper.rs:160 src/ui/wallpaper.rs:190
+#: src/ui/wallpaper.rs:164 src/ui/wallpaper.rs:195
 msgid "Choose a picture…"
 msgstr ""
 
-#: src/ui/wallpaper.rs:168
+#: src/ui/wallpaper.rs:172
 msgid "Your bubbles"
 msgstr ""
 

@@ -5,6 +5,7 @@
 //! everything else. `context` holds the reply and edit banner, `mentions` the member picker.
 
 mod context;
+mod link_card;
 mod media;
 mod mentions;
 
@@ -13,7 +14,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use buccanet_sdk::{AttachmentDraft, ChatMessage};
+use buccanet_sdk::{AttachmentDraft, ChatMessage, LinkPreview};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
@@ -21,8 +22,6 @@ use crate::i18n::tr;
 use crate::ui::media::voice::recorder::Recorder;
 pub use context::Context;
 
-/// The tallest the field grows, in pixels, before its text scrolls.
-const FIELD_MAX_HEIGHT: i32 = 160;
 /// How long typing pauses before the draft is kept.
 const DRAFT_PAUSE: Duration = Duration::from_millis(400);
 
@@ -30,8 +29,9 @@ const DRAFT_PAUSE: Duration = Duration::from_millis(400);
 pub enum Request {
     /// Keep this draft for the room; a blank one clears it.
     Draft { room_id: String, text: String },
-    /// Send this text to the room, as a reply when `reply_to` names a message.
-    Send { room_id: String, text: String, reply_to: Option<String> },
+    /// Send this text to the room, as a reply when `reply_to` names a message, with the
+    /// preview of its first link when one was made.
+    Send { room_id: String, text: String, reply_to: Option<String>, preview: Option<LinkPreview> },
     /// Give a message of the person this text.
     Edit { room_id: String, message_id: String, text: String },
     /// The person types in the room, or stopped.
@@ -58,6 +58,7 @@ pub struct Composer {
     field_area: gtk::Overlay,
     recorder: Rc<Recorder>,
     banner: context::Banner,
+    link_card: Rc<link_card::LinkCard>,
     picker: mentions::Picker,
     room: RefCell<Option<String>>,
     /// This session's drafts by room, ahead of what the SDK has stored.
@@ -92,7 +93,7 @@ impl Composer {
         send.set_widget_name("send");
         let banner = context::Banner::new();
         let recorder = Recorder::new();
-        let (attach, area) = (media::attach_button(), field_area(&field, &placeholder));
+        let (attach, area) = (media::attach_button(), context::field_area(&field, &placeholder));
         let line = gtk::Box::builder().css_classes(["composer-line"]).build();
         line.append(&attach);
         line.append(&area);
@@ -101,6 +102,8 @@ impl Composer {
         line.append(&send);
         let notice = gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build();
         let widget = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build();
+        let link_card = link_card::LinkCard::new(crate::ui::settings::load().link_previews);
+        widget.append(&link_card.widget);
         widget.append(&banner.widget);
         widget.append(&line);
         widget.append(&notice);
@@ -116,6 +119,7 @@ impl Composer {
             field_area: area,
             recorder: recorder.clone(),
             banner,
+            link_card,
             picker,
             room: RefCell::new(None),
             drafts: RefCell::new(HashMap::new()),
@@ -215,6 +219,7 @@ impl Composer {
         self.send.set_sensitive(!text.trim().is_empty());
         self.show_mic(text.is_empty());
         self.follow_mention();
+        self.link_card.follow(&text);
         let Some(room_id) = self.room.borrow().clone() else { return };
         // An edit's text is no draft, and writing it is no typing.
         if self.writing.get() || self.editing() {
@@ -323,6 +328,8 @@ impl Composer {
         if let Some(pending) = self.pause.take() {
             pending.remove();
         }
+        // Before the field empties, which lets the card go.
+        let preview = self.link_card.take_for(&text);
         let context = self.contexts.borrow_mut().remove(&room_id);
         self.banner.show(None);
         self.picker.close();
@@ -338,7 +345,7 @@ impl Composer {
             _ => None,
         };
         let _ = self.requests.try_send(Request::Typing { room_id: room_id.clone(), active: false });
-        let _ = self.requests.try_send(Request::Send { room_id, text, reply_to });
+        let _ = self.requests.try_send(Request::Send { room_id, text, reply_to, preview });
     }
 
     /// A text that could not be queued comes back to its room's field, above anything the
@@ -363,6 +370,11 @@ impl Composer {
         self.notice.set_visible(!may_write);
     }
 
+    /// Whether the first link of a text gets a preview, as the person chose.
+    pub fn set_link_previews(&self, allowed: bool) {
+        self.link_card.allowed.set(allowed);
+    }
+
     /// The room the composer writes to now.
     pub fn room(&self) -> Option<String> {
         self.room.borrow().clone()
@@ -371,19 +383,4 @@ impl Composer {
     pub fn focus(&self) {
         self.field.grab_focus();
     }
-}
-
-/// The field that grows with its text up to a height, then scrolls, under its placeholder.
-fn field_area(field: &gtk::TextView, placeholder: &gtk::Label) -> gtk::Overlay {
-    let scroller = gtk::ScrolledWindow::builder()
-        .hscrollbar_policy(gtk::PolicyType::Never)
-        // No scrollbar to reserve height for: the field is one line tall until the text grows.
-        .vscrollbar_policy(gtk::PolicyType::External)
-        .propagate_natural_height(true)
-        .max_content_height(FIELD_MAX_HEIGHT)
-        .child(field)
-        .build();
-    let area = gtk::Overlay::builder().hexpand(true).child(&scroller).css_classes(["composer-field"]).build();
-    area.add_overlay(placeholder);
-    area
 }

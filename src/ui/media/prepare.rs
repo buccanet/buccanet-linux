@@ -18,6 +18,9 @@ const JPEG_QUALITY: u8 = 80;
 pub const ATTACHMENT_MAX: usize = 16 * 1024 * 1024;
 const THUMBNAIL_MAX: usize = 8 * 1024;
 const THUMBNAIL_SIDE: u32 = 96;
+/// A room's photo: its side and its size at most.
+const ROOM_PHOTO_SIDE: u32 = 512;
+const ROOM_PHOTO_MAX: usize = 64 * 1024;
 
 /// A line drawn on a photo: its colour, its width as a share of the photo's shorter side, and
 /// its points as shares of the photo's width and height.
@@ -115,6 +118,27 @@ pub fn file_draft(bytes: Vec<u8>, name: String, mime: String) -> Result<Attachme
     Ok(AttachmentDraft { kind: Some(AttachmentKind::File), mime, name: Some(name), bytes, ..AttachmentDraft::default() })
 }
 
+/// A room's photo: the middle square, at most 512 pixels, as JPEG of 64 KB at most.
+pub fn square_photo(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    let image = load_image(bytes)?;
+    let side = image.width().min(image.height());
+    let square = image.crop_imm((image.width() - side) / 2, (image.height() - side) / 2, side, side);
+    let mut size = ROOM_PHOTO_SIDE.min(side);
+    loop {
+        let small = square.resize(size, size, FilterType::Lanczos3);
+        for quality in [85, 70, 55] {
+            let encoded = jpeg(&small, quality)?;
+            if encoded.len() <= ROOM_PHOTO_MAX {
+                return Ok(encoded);
+            }
+        }
+        size = size * 3 / 4;
+        if size < 32 {
+            return Err("this picture does not fit in 64 KB".into());
+        }
+    }
+}
+
 /// Turns the image a quarter to the right.
 pub fn rotate(image: &DynamicImage) -> DynamicImage {
     image.rotate90()
@@ -189,6 +213,16 @@ mod tests {
         let draft = image_draft(&noisy(3200, 1600), true, None).expect("a draft");
         assert_eq!(draft.width, Some(3000));
         assert_eq!(image_draft(&noisy(300, 200), false, None).expect("a draft").width, Some(300));
+    }
+
+    #[test]
+    fn a_room_photo_is_a_square_under_64_kb() {
+        let image = noisy(1200, 800);
+        let mut png = Vec::new();
+        image.write_to(&mut Cursor::new(&mut png), image::ImageFormat::Png).expect("a png");
+        let photo = square_photo(&png).expect("a photo");
+        let decoded = load_image(&photo).expect("a jpeg");
+        assert!(photo.len() <= ROOM_PHOTO_MAX && decoded.width() == decoded.height(), "{} bytes", photo.len());
     }
 
     #[test]

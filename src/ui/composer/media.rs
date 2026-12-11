@@ -16,6 +16,10 @@ pub fn attach_button() -> gtk::MenuButton {
     let menu = gio::Menu::new();
     menu.append(Some(&tr("Photos and videos…")), Some("chat.attach-media"));
     menu.append(Some(&tr("Files…")), Some("chat.attach-file"));
+    let gather = gio::Menu::new();
+    gather.append(Some(&tr("Poll…")), Some("chat.new-poll"));
+    gather.append(Some(&tr("Event…")), Some("chat.new-event"));
+    menu.append_section(None, &gather);
     let attach = gtk::MenuButton::builder()
         .icon_name("mail-attachment-symbolic")
         .tooltip_text(tr("Attach"))

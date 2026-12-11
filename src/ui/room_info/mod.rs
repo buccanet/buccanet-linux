@@ -1,7 +1,10 @@
-//! About a room and its members: the member sheet, and what an admin may do to a member.
+//! About a room and its members: the room's details and what it shared, the member sheet, and
+//! what an admin may do to a member.
 
+mod details;
 mod member;
 mod report;
+mod shared;
 
 use std::rc::Rc;
 
@@ -13,6 +16,7 @@ use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
 use crate::ui::plain_toast;
+pub use details::open as open_details;
 pub use member::member_sheet;
 
 /// Make or stop being an admin, and remove from the room, for an admin looking at a member.
@@ -30,7 +34,8 @@ pub fn admin_rows(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member
             chat.refresh_rooms().await;
         });
     });
-    let remove = adw::ButtonRow::builder().title(tr("Remove from room")).css_classes(["destructive-action"]).build();
+    let remove = adw::ButtonRow::builder().title(tr("Remove from room")).build();
+    remove.add_css_class("destructive-action");
     let (handler, sheet, room_id, shown) = (chat.clone(), dialog.clone(), room.room_id.clone(), member.clone());
     remove.connect_activated(move |_| confirm_removal(&handler, &sheet, &room_id, &shown));
     vec![role, remove]

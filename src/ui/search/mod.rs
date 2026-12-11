@@ -1,6 +1,7 @@
 //! One field above the room list searches rooms, contacts and messages as the person types,
-//! with the matching words in bold. A message hit opens its room at the message. `in_room` steps
-//! through the hits of the open room.
+//! with the matching words in bold, and chips keep only photos and videos, links, files, voice
+//! messages or polls without clearing the query. A message hit opens its room at the message.
+//! `in_room` steps through the hits of the open room.
 
 mod highlight;
 pub mod in_room;
@@ -9,7 +10,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{SearchHit, SearchResults};
+use std::collections::HashMap;
+
+use buccanet_sdk::{Client, SearchHit, SearchResults, SharedKind};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -28,8 +31,10 @@ enum Target {
 
 pub struct Search {
     pub entry: gtk::SearchEntry,
-    pub results: gtk::ScrolledWindow,
+    /// The kind chips over the results.
+    pub results: gtk::Box,
     list: gtk::ListBox,
+    kind: Cell<Option<SharedKind>>,
     targets: RefCell<Vec<Option<Target>>>,
     /// Each query is numbered, so a slow answer never replaces a newer one.
     asked: Cell<u32>,
@@ -41,11 +46,45 @@ impl Search {
         entry.set_widget_name("search");
         let list = gtk::ListBox::builder().css_classes(["navigation-sidebar", "search-results"]).build();
         list.set_widget_name("search-results");
-        let results = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
-        Rc::new(Self { entry, results, list, targets: RefCell::new(Vec::new()), asked: Cell::new(0) })
+        let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
+        let results = gtk::Box::builder().orientation(gtk::Orientation::Vertical).build();
+        results.append(&scroller);
+        Rc::new(Self { entry, results, list, kind: Cell::new(None), targets: RefCell::new(Vec::new()), asked: Cell::new(0) })
+    }
+
+    /// All, then one chip per kind of content; choosing one runs the same query again.
+    fn kind_chips(self: &Rc<Self>, chat: &Rc<Chat>) -> gtk::ScrolledWindow {
+        let row = gtk::Box::builder().css_classes(["filter-chips", "search-kinds"]).build();
+        let kinds = [
+            (None, tr("All")),
+            (Some(SharedKind::Media), tr("Photos and videos")),
+            (Some(SharedKind::Links), tr("Links")),
+            (Some(SharedKind::Files), tr("Files")),
+            (Some(SharedKind::Voice), tr("Voice")),
+            (Some(SharedKind::Polls), tr("Polls")),
+        ];
+        let mut group: Option<gtk::ToggleButton> = None;
+        for (kind, label) in kinds {
+            let chip = gtk::ToggleButton::builder().label(label).active(kind.is_none()).css_classes(["chip"]).build();
+            chip.set_group(group.as_ref());
+            let (search, weak_chat) = (Rc::downgrade(self), Rc::downgrade(chat));
+            chip.connect_toggled(move |chip| {
+                let (true, Some(search), Some(chat)) = (chip.is_active(), search.upgrade(), weak_chat.upgrade()) else { return };
+                search.kind.set(kind);
+                search.run(&chat, search.entry.text().trim().to_string());
+            });
+            row.append(&chip);
+            group.get_or_insert(chip);
+        }
+        gtk::ScrolledWindow::builder()
+            .vscrollbar_policy(gtk::PolicyType::Never)
+            .hscrollbar_policy(gtk::PolicyType::External)
+            .child(&row)
+            .build()
     }
 
     pub fn connect(self: &Rc<Self>, chat: &Rc<Chat>) {
+        self.results.prepend(&self.kind_chips(chat));
         let (search, weak_chat) = (Rc::downgrade(self), Rc::downgrade(chat));
         self.entry.connect_search_changed(move |entry| {
             if let (Some(search), Some(chat)) = (search.upgrade(), weak_chat.upgrade()) {
@@ -76,9 +115,15 @@ impl Search {
         }
         let asked = self.asked.get() + 1;
         self.asked.set(asked);
-        let (search, chat, client) = (self.clone(), chat.clone(), chat.client.clone());
+        let (search, chat, client, kind) = (self.clone(), chat.clone(), chat.client.clone(), self.kind.get());
         glib::spawn_future_local(async move {
-            let results = on_runtime(async move { client.search(&query).await }).await;
+            let results = on_runtime(async move {
+                match kind {
+                    Some(kind) => shared_matching(&client, &query, kind).await,
+                    None => client.search(&query).await,
+                }
+            })
+            .await;
             if search.asked.get() == asked {
                 search.show(&chat, results);
             }
@@ -123,6 +168,23 @@ impl Search {
         self.list.append(child);
         targets.push(Some(target));
     }
+}
+
+/// The messages of every room holding `kind` whose text matches the query, newest first, with
+/// the query's matches in bold.
+async fn shared_matching(client: &Client, query: &str, kind: SharedKind) -> SearchResults {
+    let hits: HashMap<String, SearchHit> =
+        client.search(query).await.messages.into_iter().map(|hit| (hit.message.id.clone(), hit)).collect();
+    let mut messages = Vec::new();
+    for room in client.rooms().await.into_iter().filter(|room| !room.devices) {
+        for message in client.shared_in_room(&room.room_id, kind).await.unwrap_or_default() {
+            if let Some(hit) = hits.get(&message.id) {
+                messages.push(hit.clone());
+            }
+        }
+    }
+    messages.sort_by(|a, b| b.message.at.cmp(&a.message.at));
+    SearchResults { messages, ..SearchResults::default() }
 }
 
 fn message_target(hit: &SearchHit) -> Target {

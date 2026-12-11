@@ -15,6 +15,9 @@ pub struct Buttons {
     pub people: gtk::Button,
     pub contacts: gtk::Button,
     pub devices: gtk::Button,
+    pub details: gtk::Button,
+    /// Shown while the room's messages disappear.
+    pub timer: gtk::Image,
 }
 
 impl Buttons {
@@ -26,6 +29,8 @@ impl Buttons {
             people: icon_button("system-users-symbolic", &tr("People"), "people"),
             contacts: text_button(&tr("Contacts"), "contacts"),
             devices: text_button(&tr("Devices"), "devices"),
+            details: icon_button("view-more-horizontal-symbolic", &tr("Room details"), "room-details"),
+            timer: gtk::Image::builder().icon_name("buccanet-timer-symbolic").visible(false).build(),
         }
     }
 }
@@ -82,6 +87,8 @@ impl Chat {
 
     pub(super) fn content_page(&self) -> adw::ToolbarView {
         let header = adw::HeaderBar::builder().title_widget(&self.title).build();
+        header.pack_start(&self.buttons.timer);
+        header.pack_end(&self.buttons.details);
         header.pack_end(&self.buttons.invite);
         header.pack_end(&self.buttons.people);
         header.pack_end(&self.room_search.toggle);

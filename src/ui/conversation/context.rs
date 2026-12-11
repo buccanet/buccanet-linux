@@ -5,16 +5,22 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use buccanet_sdk::{ChatMessage, Client, MemberInfo};
+use buccanet_sdk::{ChatMessage, Client, MemberInfo, RsvpAnswer};
 
 use crate::ui::media::cache::MediaCache;
 
 /// What the person did on a row.
 pub enum RowEvent {
     /// Right click, long press or the hover button: the message's actions.
-    Menu { anchor: gtk::Widget, message: ChatMessage },
+    Menu {
+        anchor: gtk::Widget,
+        message: ChatMessage,
+    },
     /// A double tap reacts with the first quick emoji.
-    React { message: ChatMessage, emoji: String },
+    React {
+        message: ChatMessage,
+        emoji: String,
+    },
     /// A tap on a reaction pill: who reacted.
     Reactions(ChatMessage),
     /// A swipe to the right on a bubble.
@@ -28,17 +34,50 @@ pub enum RowEvent {
     /// A tap on `@all`: the room's people.
     Everyone,
     /// A tap on a photo or video: the viewer at that attachment.
-    Media { message: ChatMessage, index: usize },
+    Media {
+        message: ChatMessage,
+        index: usize,
+    },
     /// Save a file attachment.
-    File { message: ChatMessage, index: usize },
-    /// Send again a message whose upload failed.
-    Retry(ChatMessage),
+    File {
+        message: ChatMessage,
+        index: usize,
+    },
+    /// Stop sending an attachment; the chunks sent stay sent.
+    CancelUpload {
+        message: ChatMessage,
+        attachment_id: String,
+    },
+    /// Send a stopped or failed attachment again, from where it stopped.
+    ResumeUpload {
+        message: ChatMessage,
+        attachment_id: String,
+    },
     /// Play or pause a voice message.
-    Voice { message: ChatMessage, index: usize },
+    Voice {
+        message: ChatMessage,
+        index: usize,
+    },
     /// Move a voice message to a share of its length.
-    Seek { message: ChatMessage, index: usize, fraction: f64 },
+    Seek {
+        message: ChatMessage,
+        index: usize,
+        fraction: f64,
+    },
     /// The next playback speed for voice messages.
     Speed,
+    Vote {
+        message: ChatMessage,
+        choices: Vec<u32>,
+    },
+    ClosePoll(ChatMessage),
+    PollVoters(ChatMessage),
+    Rsvp {
+        message: ChatMessage,
+        answer: RsvpAnswer,
+    },
+    EditEvent(ChatMessage),
+    CancelEvent(ChatMessage),
 }
 
 pub type Sink = Rc<dyn Fn(RowEvent)>;

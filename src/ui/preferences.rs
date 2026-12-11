@@ -39,6 +39,7 @@ fn show(chat: &Rc<Chat>, keep: bool) {
     });
     rooms.add(&keep_row);
     page.add(&rooms);
+    page.add(&privacy_group(chat));
     let privacy = adw::PreferencesGroup::builder()
         .title(tr("Locked rooms"))
         .description(tr("Lock a room from its menu in the room list. It opens only after this passcode."))
@@ -52,6 +53,30 @@ fn show(chat: &Rc<Chat>, keep: bool) {
     let dialog = adw::PreferencesDialog::new();
     dialog.add(&page);
     dialog.present(Some(&chat.toasts));
+}
+
+/// Link previews, off until the person turns them on.
+fn privacy_group(chat: &Rc<Chat>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title(tr("Privacy")).build();
+    let previews = adw::SwitchRow::builder()
+        .title(tr("Link previews"))
+        .subtitle(tr(
+            "Shows a preview of the first link of a message before you send it. Fetching it tells the site this computer's address.",
+        ))
+        .active(crate::ui::settings::load().link_previews)
+        .build();
+    previews.set_widget_name("link-previews");
+    let handler = chat.clone();
+    previews.connect_active_notify(move |row| {
+        let mut settings = crate::ui::settings::load();
+        settings.link_previews = row.is_active();
+        if let Err(error) = crate::ui::settings::save(&settings) {
+            handler.toasts.add_toast(plain_toast(&error));
+        }
+        handler.composer.set_link_previews(row.is_active());
+    });
+    group.add(&previews);
+    group
 }
 
 /// A new passcode replaces the old one after the old one is entered.

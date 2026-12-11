@@ -9,6 +9,7 @@ pub mod devices;
 pub mod dialogs;
 mod events;
 mod format;
+mod gatherings;
 pub mod invitations;
 mod links;
 mod list_model;
@@ -24,6 +25,7 @@ mod room_view;
 mod rooms;
 mod search;
 mod sending;
+mod settings;
 mod wallpaper;
 pub mod window;
 

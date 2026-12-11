@@ -9,7 +9,7 @@ use gtk::{gio, glib};
 use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::filters::Filter;
-use super::{acting, contacts, devices, dialogs, invitations, lists, media, notifications, preferences, rooms};
+use super::{acting, contacts, devices, dialogs, gatherings, invitations, lists, media, notifications, preferences, room_info, rooms};
 
 /// What a keyboard shortcut opens.
 type ChatAction = fn(&Rc<Chat>);
@@ -37,7 +37,8 @@ fn search_room(chat: &Rc<Chat>) {
 impl Chat {
     /// Wires buttons once the chat is shared, so handlers can reach it.
     pub(super) fn wire(self: &Rc<Self>) {
-        let actions: [(&gtk::Button, ChatAction); 6] = [
+        let actions: [(&gtk::Button, ChatAction); 7] = [
+            (&self.buttons.details, room_info::open_details),
             (&self.buttons.new_room, dialogs::new_room),
             (&self.buttons.join, dialogs::join),
             (&self.buttons.invite, dialogs::invite),
@@ -62,8 +63,13 @@ impl Chat {
         }));
         let weak = Rc::downgrade(self);
         self.room_list.connect_open(move |room_id| {
-            if let Some(chat) = weak.upgrade() {
-                chat.open_room(&room_id, true);
+            let Some(chat) = weak.upgrade() else { return };
+            // A room where the person was mentioned opens at the first mention not yet read.
+            let mention =
+                chat.rooms.borrow().iter().find(|room| room.room_id == room_id).and_then(|room| room.first_unread_mention.clone());
+            match mention {
+                Some(message_id) => chat.open_room_at(&room_id, &message_id),
+                None => chat.open_room(&room_id, true),
             }
         });
         self.wire_rooms();
@@ -120,7 +126,9 @@ impl Chat {
     /// What the main menu and the attach menu name: starred messages, preferences, attaching.
     fn add_actions(self: &Rc<Self>) {
         let group = gio::SimpleActionGroup::new();
-        let entries: [(&str, ChatAction); 4] = [
+        let entries: [(&str, ChatAction); 6] = [
+            ("new-poll", gatherings::new_poll),
+            ("new-event", gatherings::new_event),
             ("starred", acting::starred::open),
             ("preferences", preferences::open),
             ("attach-media", media::picker::pick_media),

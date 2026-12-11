@@ -36,6 +36,7 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             }
         }
         ClientEvent::Message { message } => {
+            chat.reminders.plan(chat, &message);
             chat.conversation.add(with_delivery(chat, message.clone()).await);
             chat.refresh_rooms().await;
             Notifier::message(chat, message);
@@ -54,6 +55,7 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             acting::refresh_receipts(chat);
         }
         ClientEvent::MessageUpdated { message } => {
+            chat.reminders.plan(chat, &message);
             chat.conversation.replace(message);
             chat.refresh_rooms().await;
         }

@@ -156,6 +156,15 @@ fn preview_line(room: &RoomInfo) -> gtk::Box {
         .css_classes(["dim-label"])
         .build();
     line.append(&text);
+    if room.unread_mentions > 0 {
+        let mention = gtk::Label::builder()
+            .label("@")
+            .valign(gtk::Align::Center)
+            .css_classes(["caption-heading", "unread-badge", "mention-badge"])
+            .build();
+        mention.set_tooltip_text(Some(&tr("You were mentioned")));
+        line.append(&mention);
+    }
     if room.unread > 0 || room.marked_unread {
         // Marked unread with nothing new: a dot without a count.
         let count = if room.unread > 0 { room.unread.to_string() } else { String::new() };

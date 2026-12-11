@@ -37,7 +37,7 @@ pub struct RoomList {
     selection: gtk::SingleSelection,
     /// Set while the app moves the selection itself, so it opens nothing.
     quiet: Cell<bool>,
-    /// Photos by id: none while loading or when the device holds none.
+    /// Photos by key: none while loading or when the device holds none.
     photos: RefCell<HashMap<String, Option<gdk::Texture>>>,
     rooms: RefCell<Vec<RoomInfo>>,
 }
@@ -123,8 +123,8 @@ impl RoomList {
 
     /// Shows `rooms` in their order, with `selected` highlighted.
     pub fn set(self: &Rc<Self>, rooms: Vec<RoomInfo>, selected: Option<&str>) {
-        for photo in rooms.iter().filter_map(direct_photo) {
-            self.want_photo(photo);
+        for (key, source) in rooms.iter().filter_map(photo_of) {
+            self.want_photo(key, source);
         }
         *self.rooms.borrow_mut() = rooms;
         self.redraw(selected);
@@ -138,7 +138,7 @@ impl RoomList {
             .borrow()
             .iter()
             .filter(|room| filters::shows(&filter, room))
-            .map(|room| RoomRow { room: room.clone(), photo: direct_photo(room).and_then(|id| photos.get(&id).cloned().flatten()) })
+            .map(|room| RoomRow { room: room.clone(), photo: photo_of(room).and_then(|(key, _)| photos.get(&key).cloned().flatten()) })
             .collect();
         drop(photos);
         self.show_archived(&filter);
@@ -165,17 +165,23 @@ impl RoomList {
     }
 
     /// Loads a photo once; the rows that show it are drawn again when it arrives.
-    fn want_photo(self: &Rc<Self>, id: String) {
-        if self.photos.borrow().contains_key(&id) {
+    fn want_photo(self: &Rc<Self>, key: String, source: PhotoSource) {
+        if self.photos.borrow().contains_key(&key) {
             return;
         }
-        self.photos.borrow_mut().insert(id.clone(), None);
+        self.photos.borrow_mut().insert(key.clone(), None);
         let (list, client) = (self.clone(), self.client.clone());
         glib::spawn_future_local(async move {
-            let photo_id = id.clone();
-            let Some(bytes) = on_runtime(async move { client.photo(&photo_id).await }).await else { return };
+            let bytes = on_runtime(async move {
+                match source {
+                    PhotoSource::Member(id) => client.photo(&id).await,
+                    PhotoSource::Room(room_id) => client.room_photo(&room_id).await.ok().flatten(),
+                }
+            })
+            .await;
+            let Some(bytes) = bytes else { return };
             let Ok(texture) = gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)) else { return };
-            list.photos.borrow_mut().insert(id, Some(texture));
+            list.photos.borrow_mut().insert(key, Some(texture));
             let selected = list.selection.selected_item().and_then(|item| value_of::<RoomRow>(&item)).map(|row| row.room.room_id);
             list.redraw(selected.as_deref());
         });
@@ -212,10 +218,23 @@ impl RoomList {
     }
 }
 
-/// The photo of the other person in a direct chat.
-fn direct_photo(room: &RoomInfo) -> Option<String> {
-    let peer = room.peer.as_ref()?;
-    room.members.iter().find(|member| member.person_id.as_ref() == Some(peer)).and_then(|member| member.photo.clone())
+/// Where a room's picture comes from.
+enum PhotoSource {
+    /// A member's photo, by id.
+    Member(String),
+    /// The room's own photo, by room id.
+    Room(String),
+}
+
+/// The other person's photo in a direct chat, the room's photo in a group, keyed by its id so
+/// a new photo loads again.
+fn photo_of(room: &RoomInfo) -> Option<(String, PhotoSource)> {
+    if let Some(peer) = &room.peer {
+        let id = room.members.iter().find(|member| member.person_id.as_ref() == Some(peer)).and_then(|member| member.photo.clone())?;
+        return Some((id.clone(), PhotoSource::Member(id)));
+    }
+    let id = room.photo.clone()?;
+    Some((format!("room/{id}"), PhotoSource::Room(room.room_id.clone())))
 }
 
 fn factory(menu: &Rc<RefCell<Option<RoomMenu>>>) -> gtk::SignalListItemFactory {

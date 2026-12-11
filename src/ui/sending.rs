@@ -6,7 +6,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::Client;
+use buccanet_sdk::{Client, LinkPreview};
 use gtk::{gio, glib};
 
 use super::chat::Chat;
@@ -23,7 +23,7 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
             match request {
                 Request::Typing { room_id, active } => typing(&chat.client, room_id, active),
                 Request::Draft { room_id, text } => keep_draft(&chat.client, room_id, text).await,
-                Request::Send { room_id, text, reply_to } => send(&chat, room_id, text, reply_to).await,
+                Request::Send { room_id, text, reply_to, preview } => send(&chat, room_id, text, reply_to, preview).await,
                 Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
                 Request::Media { room_id, caption, drafts } => send_media(&chat, room_id, caption, drafts).await,
                 Request::Paste => super::media::picker::paste(&chat),
@@ -50,13 +50,14 @@ async fn keep_draft(client: &Client, room_id: String, text: String) {
 
 /// Queues the text, as a reply when it answers a message: its bubble shows at once with a
 /// clock, and the outbox sends it. A text the SDK cannot queue goes back to the composer.
-async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<String>) {
+async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<String>, preview: Option<LinkPreview>) {
     let client = chat.client.clone();
     let (room, queued_text) = (room_id.clone(), text.clone());
     let queued = on_runtime(async move {
-        match reply_to {
-            Some(target) => client.queue_reply(&room, &queued_text, &target).await,
-            None => client.queue_text(&room, &queued_text).await,
+        match (preview, reply_to) {
+            (Some(preview), reply_to) => client.queue_with_preview(&room, &queued_text, reply_to, preview).await,
+            (None, Some(target)) => client.queue_reply(&room, &queued_text, &target).await,
+            (None, None) => client.queue_text(&room, &queued_text).await,
         }
     });
     match queued.await {

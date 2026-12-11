@@ -1,5 +1,6 @@
 //! What the composer's text is for besides a new message: a reply, shown as a quote card above
-//! the field, or an edit, shown as a banner with Cancel. Each room keeps its own.
+//! the field, or an edit, shown as a banner with Cancel. Each room keeps its own. The field's
+//! own area is built here too.
 
 use buccanet_sdk::ChatMessage;
 use gtk::prelude::*;
@@ -87,4 +88,22 @@ impl Banner {
         self.close.set_tooltip_text(Some(&close));
         self.widget.set_reveal_child(true);
     }
+}
+
+/// The tallest the field grows, in pixels, before its text scrolls.
+const FIELD_MAX_HEIGHT: i32 = 160;
+
+/// The field that grows with its text up to a height, then scrolls, under its placeholder.
+pub fn field_area(field: &gtk::TextView, placeholder: &gtk::Label) -> gtk::Overlay {
+    let scroller = gtk::ScrolledWindow::builder()
+        .hscrollbar_policy(gtk::PolicyType::Never)
+        // No scrollbar to reserve height for: the field is one line tall until the text grows.
+        .vscrollbar_policy(gtk::PolicyType::External)
+        .propagate_natural_height(true)
+        .max_content_height(FIELD_MAX_HEIGHT)
+        .child(field)
+        .build();
+    let area = gtk::Overlay::builder().hexpand(true).child(&scroller).css_classes(["composer-field"]).build();
+    area.add_overlay(placeholder);
+    area
 }

@@ -125,33 +125,41 @@ fn tile(
     overlay
 }
 
-/// A ring while bytes travel, Retry when an upload failed.
+/// A ring while bytes travel; on the person's upload a tap on it stops the upload, and a
+/// stopped or failed upload offers Resume.
 fn transfer_mark(message: &ChatMessage, attachment: &AttachmentView, context: &Rc<RowContext>) -> Option<gtk::Widget> {
-    match attachment.state {
-        TransferState::Uploading | TransferState::Downloading => Some(ring(attachment.done, attachment.total).upcast()),
-        TransferState::Failed if message.own => {
-            let retry = gtk::Button::builder()
-                .label(tr("Retry"))
-                .halign(gtk::Align::Center)
-                .valign(gtk::Align::Center)
-                .css_classes(["osd", "pill"])
-                .build();
-            let (context, message) = (context.clone(), message.clone());
-            retry.connect_clicked(move |_| context.emit(RowEvent::Retry(message.clone())));
-            Some(retry.upcast())
+    let (event, label): (fn(ChatMessage, String) -> RowEvent, String) = match attachment.state {
+        TransferState::Uploading if message.own => {
+            (|message, attachment_id| RowEvent::CancelUpload { message, attachment_id }, String::new())
         }
-        TransferState::Failed => Some(
-            gtk::Image::builder()
+        TransferState::Uploading | TransferState::Downloading => return Some(ring(attachment.done, attachment.total).upcast()),
+        TransferState::Failed if message.own => (|message, attachment_id| RowEvent::ResumeUpload { message, attachment_id }, tr("Resume")),
+        TransferState::Failed => {
+            let mark = gtk::Image::builder()
                 .icon_name("dialog-warning-symbolic")
                 .tooltip_text(tr("Not received"))
                 .halign(gtk::Align::Center)
                 .valign(gtk::Align::Center)
                 .css_classes(["osd"])
-                .build()
-                .upcast(),
-        ),
-        TransferState::Ready => None,
+                .build();
+            return Some(mark.upcast());
+        }
+        TransferState::Ready => return None,
+    };
+    let button = gtk::Button::builder()
+        .halign(gtk::Align::Center)
+        .valign(gtk::Align::Center)
+        .css_classes(["osd", "pill", "transfer-button"])
+        .build();
+    if label.is_empty() {
+        button.set_child(Some(&ring(attachment.done, attachment.total)));
+        button.set_tooltip_text(Some(&tr("Stop sending")));
+    } else {
+        button.set_label(&label);
     }
+    let (context, message, attachment_id) = (context.clone(), message.clone(), attachment.id.clone());
+    button.connect_clicked(move |_| context.emit(event(message.clone(), attachment_id.clone())));
+    Some(button.upcast())
 }
 
 /// A ring that fills as chunks travel.

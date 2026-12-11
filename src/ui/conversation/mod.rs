@@ -9,6 +9,7 @@ mod bubble;
 mod bubble_body;
 mod bubble_parts;
 pub mod context;
+mod gatherings;
 mod jumping;
 mod media_rows;
 mod selection;

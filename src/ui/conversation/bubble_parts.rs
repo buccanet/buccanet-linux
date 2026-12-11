@@ -119,6 +119,59 @@ fn follow_links(label: &gtk::Label, context: &Rc<RowContext>) {
     });
 }
 
+/// The preview the sender's device made of the message's first link: a tap opens it.
+pub fn link_preview(preview: &buccanet_sdk::LinkPreview) -> gtk::Button {
+    let card = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["link-preview"]).build();
+    if !preview.thumbnail.is_empty()
+        && let Ok(texture) = gtk::gdk::Texture::from_bytes(&glib::Bytes::from(&preview.thumbnail))
+    {
+        card.append(
+            &gtk::Picture::builder()
+                .paintable(&texture)
+                .content_fit(gtk::ContentFit::Cover)
+                .height_request(120)
+                .can_shrink(true)
+                .css_classes(["link-picture"])
+                .build(),
+        );
+    }
+    let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["link-lines"]).build();
+    if let Some(title) = &preview.title {
+        lines.append(
+            &gtk::Label::builder()
+                .label(title)
+                .xalign(0.0)
+                .wrap(true)
+                .lines(2)
+                .ellipsize(gtk::pango::EllipsizeMode::End)
+                .css_classes(["heading"])
+                .build(),
+        );
+    }
+    if let Some(description) = &preview.description {
+        lines.append(
+            &gtk::Label::builder()
+                .label(description)
+                .xalign(0.0)
+                .wrap(true)
+                .lines(2)
+                .ellipsize(gtk::pango::EllipsizeMode::End)
+                .css_classes(["caption"])
+                .build(),
+        );
+    }
+    let site = preview.url.split('/').nth(2).unwrap_or(&preview.url).to_string();
+    lines.append(&gtk::Label::builder().label(site).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+    card.append(&lines);
+    let button = gtk::Button::builder().child(&card).overflow(gtk::Overflow::Hidden).css_classes(["flat", "link-preview-button"]).build();
+    let url = preview.url.clone();
+    button.connect_clicked(move |button| {
+        let parent = button.root().and_downcast::<gtk::Window>();
+        gtk::UriLauncher::new(&url).launch(parent.as_ref(), None::<&gtk::gio::Cancellable>, |_| {});
+    });
+    button
+}
+
 /// Under a message of a type this version cannot show.
 pub fn unsupported_note() -> gtk::Label {
     gtk::Label::builder()

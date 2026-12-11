@@ -35,6 +35,8 @@ image = { version = "0.25", default-features = false, features = ["jpeg", "png",
 gst = { package = "gstreamer", version = "0.25" }
 gst-app = { package = "gstreamer-app", version = "0.25" }
 gst-pbutils = { package = "gstreamer-pbutils", version = "0.25" }
+# Link previews fetch the page's Open Graph tags, only when the person allows it.
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
 
 [build-dependencies]
 glib-build-tools = "0.22"

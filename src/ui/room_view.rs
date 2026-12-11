@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use buccanet_sdk::RoomInfo;
 use gtk::glib;
+use gtk::prelude::*;
 
 use super::acting::selection_bar;
 use super::chat::Chat;
@@ -108,9 +109,21 @@ impl Chat {
         self.conversation.close();
         self.composer.switch_to(None, None);
         self.pinned.hide();
+        self.show_room_buttons(false);
         let name = self.rooms.borrow().iter().find(|room| room.room_id == room_id).map(room_name).unwrap_or_default();
         self.title.set_title(&name);
         self.title.set_subtitle("");
+    }
+
+    /// The room's own buttons show only while its conversation does.
+    fn show_room_buttons(&self, shown: bool) {
+        for button in [&self.buttons.details, &self.buttons.people, &self.buttons.invite] {
+            button.set_visible(shown);
+        }
+        self.room_search.toggle.set_visible(shown);
+        if !shown {
+            self.buttons.timer.set_visible(false);
+        }
     }
 
     /// The room locks again when the person locks it or leaves it.
@@ -136,6 +149,7 @@ impl Chat {
         self.room_list.select(Some(room_id));
         self.composer.switch_to(Some(room_id), room.draft.as_deref());
         self.content.set_visible_child_name("conversation");
+        self.show_room_buttons(true);
         self.update_header();
         self.player.show_bar(self);
         self.apply_look();
@@ -190,6 +204,9 @@ impl Chat {
         self.composer.set_may_write(room.may_write);
         self.conversation.set_members(&room);
         self.pinned.show(&room);
+        self.buttons.timer.set_visible(room.disappearing_secs > 0);
+        let lasting = super::notes::duration(room.disappearing_secs.max(1));
+        self.buttons.timer.set_tooltip_text(Some(&tr_f("Messages disappear after {duration}", &[("duration", &lasting)])));
         let typing = super::events::typing_line(&room, &self.client.activity(&room_id));
         let members = room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", ");
         self.title.set_subtitle(&typing.unwrap_or(members));

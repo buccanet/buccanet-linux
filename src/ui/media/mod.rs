@@ -3,8 +3,9 @@
 
 pub mod cache;
 mod editor;
+pub mod link_preview;
 pub mod picker;
-mod prepare;
+pub mod prepare;
 pub mod preview;
 mod video;
 mod viewer;
@@ -27,7 +28,8 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
     match event {
         RowEvent::Media { message, index } => viewer::open(chat, &message, index),
         RowEvent::File { message, index } => save_attachment(chat, &message, index, None),
-        RowEvent::Retry(message) => retry(chat, message),
+        RowEvent::CancelUpload { message, attachment_id } => upload(chat, message, attachment_id, false),
+        RowEvent::ResumeUpload { message, attachment_id } => upload(chat, message, attachment_id, true),
         RowEvent::Voice { message, index } => chat.player.toggle(chat, &message, index),
         RowEvent::Seek { message, index, fraction } => chat.player.seek(&message.id, index, fraction),
         RowEvent::Speed => chat.player.next_speed(),
@@ -59,14 +61,18 @@ pub fn save_attachment(chat: &Rc<Chat>, message: &ChatMessage, index: usize, par
     });
 }
 
-/// Sends again a message whose upload failed.
-fn retry(chat: &Rc<Chat>, message: ChatMessage) {
+/// Stops an upload, or carries it on from the first chunk not sent; the bubble follows through
+/// the SDK's update.
+fn upload(chat: &Rc<Chat>, message: ChatMessage, attachment_id: String, resume: bool) {
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
-        let (room, id) = (message.room_id.clone(), message.id.clone());
-        match on_runtime(async move { client.retry_message(&room, &id).await }).await {
-            Ok(message) => chat.conversation.replace(message),
-            Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
+        let room = message.room_id.clone();
+        let done = on_runtime(async move {
+            if resume { client.resume_upload(&room, &attachment_id).await } else { client.cancel_upload(&room, &attachment_id).await }
+        })
+        .await;
+        if let Err(error) = done {
+            chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
         }
     });
 }

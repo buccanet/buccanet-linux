@@ -647,3 +647,72 @@
 .look-tiles {
   margin-top: var(--space-2);
 }
+
+/* Polls, events and link previews */
+
+.gathering {
+  padding: var(--space-1) 0;
+  border-spacing: var(--space-1);
+}
+
+.poll-option {
+  padding: var(--space-1) var(--space-2);
+}
+
+.poll-line,
+.event-detail,
+.gathering-footer {
+  border-spacing: var(--space-2);
+}
+
+.poll-bar trough,
+.poll-bar progress {
+  min-height: 4px;
+  border-radius: var(--radius-pill);
+}
+
+.event-answers {
+  margin-top: var(--space-1);
+}
+
+.cancelled {
+  text-decoration-line: line-through;
+}
+
+.when-picker {
+  border-spacing: var(--space-1);
+}
+
+.link-preview-button {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-joined);
+  background-color: var(--quote-bg-color);
+}
+
+.link-lines {
+  padding: var(--space-2) var(--space-3);
+  border-spacing: 2px;
+}
+
+.link-card {
+  border-spacing: var(--space-3);
+}
+
+.link-thumb {
+  border-radius: var(--radius-joined);
+}
+
+.mention-badge {
+  min-width: 12px;
+  padding: 0 var(--space-1);
+}
+
+.shared-tile {
+  padding: 0;
+  border-radius: var(--radius-joined);
+}
+
+.search-kinds {
+  margin: var(--space-2) var(--space-2) 0;
+}

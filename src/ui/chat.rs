@@ -49,6 +49,7 @@ pub struct Chat {
     pub(super) unlocked: RefCell<Option<String>>,
     pub notifier: Notifier,
     pub player: Rc<Player>,
+    pub reminders: super::gatherings::Reminders,
     /// The picture wallpaper of the open room.
     look_provider: gtk::CssProvider,
     pub lists: RefCell<Vec<ChatList>>,
@@ -102,6 +103,7 @@ impl Chat {
         let chat = Self {
             player: Player::new(conversation.context.voice.clone()),
             look_provider: super::wallpaper::provider(),
+            reminders: super::gatherings::Reminders::default(),
             room_list: RoomList::new(client.clone()),
             sidebar_stack: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
             search: Search::new(),
