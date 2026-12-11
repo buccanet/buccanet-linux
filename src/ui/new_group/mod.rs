@@ -76,7 +76,13 @@ impl Flow {
         let scrolled =
             gtk::ScrolledWindow::builder().vexpand(true).child(&adw::Clamp::builder().child(&self.people.widget).build()).build();
         self.pages.add(&page("people", &tr("Add people"), &scrolled, &to_about));
-        self.pages.add(&page("about", &tr("Name the group"), &self.about.widget, &to_rules));
+        let about = page("about", &tr("Name the group"), &self.about.widget, &to_rules);
+        // Typing goes to the name as soon as the step shows.
+        let name = self.about.name.clone();
+        about.connect_shown(move |_| {
+            name.grab_focus();
+        });
+        self.pages.add(&about);
         self.pages.add(&page("rules", &tr("Group settings"), &self.rules.widget, &self.create));
         self.create.set_widget_name("group-create");
         let pages = self.pages.clone();

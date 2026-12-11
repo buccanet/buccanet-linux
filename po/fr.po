@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:10+0200\n"
+"POT-Creation-Date: 2026-12-11 14:20+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -129,7 +129,7 @@ msgid "Message"
 msgstr "Écrire"
 
 #: src/ui/contacts.rs:86 src/ui/gatherings/poll_form.rs:85
-#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:153
+#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:165
 #: src/ui/room_info/mod.rs:50
 msgid "Remove"
 msgstr "Retirer"
@@ -1379,11 +1379,11 @@ msgstr "Nommer le groupe"
 msgid "Group settings"
 msgstr "Réglages du groupe"
 
-#: src/ui/new_group/people.rs:69
+#: src/ui/new_group/people.rs:76
 msgid "Search people"
 msgstr "Rechercher une personne"
 
-#: src/ui/new_group/people.rs:93
+#: src/ui/new_group/people.rs:100
 msgid ""
 "Add contacts or share a room with people to invite them here. You can also "
 "invite with a link once the group exists."
@@ -1392,11 +1392,15 @@ msgstr ""
 "inviter ici. Vous pourrez aussi inviter avec un lien une fois le groupe "
 "créé."
 
-#: src/ui/new_group/people.rs:97 src/ui/room_info/member.rs:143
+#: src/ui/new_group/people.rs:105
+msgid "Not reachable yet"
+msgstr "Pas encore joignable"
+
+#: src/ui/new_group/people.rs:106 src/ui/room_info/member.rs:143
 msgid "Contact"
 msgstr "Contact"
 
-#: src/ui/new_group/people.rs:97
+#: src/ui/new_group/people.rs:107
 msgid "In a room with you"
 msgstr "Dans un salon avec vous"
 

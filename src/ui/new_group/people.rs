@@ -17,6 +17,8 @@ pub struct Person {
     pub person_id: String,
     pub name: String,
     pub contact: bool,
+    /// The core knows this person has no mailbox yet, so an invitation cannot reach them.
+    pub unreachable: bool,
 }
 
 /// The contacts, then the people met in rooms, once each, by name; the blocked and the person's
@@ -25,7 +27,12 @@ pub fn candidates(contacts: &[Contact], rooms: &[RoomInfo], blocked: &HashSet<St
     let mut people: Vec<Person> = contacts
         .iter()
         .filter(|contact| !contact.blocked)
-        .map(|contact| Person { person_id: contact.person_id.clone(), name: contact.name.clone(), contact: true })
+        .map(|contact| Person {
+            person_id: contact.person_id.clone(),
+            name: contact.name.clone(),
+            contact: true,
+            unreachable: !contact.invitable,
+        })
         .collect();
     let met = rooms.iter().flat_map(|room| &room.members).filter(|member| !member.own);
     for member in met {
@@ -33,7 +40,7 @@ pub fn candidates(contacts: &[Contact], rooms: &[RoomInfo], blocked: &HashSet<St
         if blocked.contains(person_id) || people.iter().any(|person| &person.person_id == person_id) {
             continue;
         }
-        people.push(Person { person_id: person_id.clone(), name: member.name.clone(), contact: false });
+        people.push(Person { person_id: person_id.clone(), name: member.name.clone(), contact: false, unreachable: false });
     }
     people.sort_by_key(|person| person.name.to_lowercase());
     people
@@ -94,8 +101,13 @@ impl PeopleStep {
             self.widget.append(&gtk::Label::builder().label(empty).wrap(true).xalign(0.0).css_classes(["dim-label"]).build());
         }
         for (person, check) in self.people.iter().zip(&self.checks) {
-            let subtitle = if person.contact { tr("Contact") } else { tr("In a room with you") };
+            let subtitle = match (person.unreachable, person.contact) {
+                (true, _) => tr("Not reachable yet"),
+                (false, true) => tr("Contact"),
+                (false, false) => tr("In a room with you"),
+            };
             let row = adw::ActionRow::builder().title(&person.name).subtitle(subtitle).use_markup(false).activatable_widget(check).build();
+            row.set_sensitive(!person.unreachable);
             row.add_prefix(&adw::Avatar::builder().size(32).text(&person.name).show_initials(true).build());
             row.add_suffix(check);
             self.list.append(&row);
@@ -165,7 +177,15 @@ mod tests {
     use super::*;
 
     fn contact(id: &str, name: &str) -> Contact {
-        Contact { person_id: id.into(), name: name.into(), kind: DeviceKind::Human, devices: Vec::new(), blocked: false, photo: None }
+        Contact {
+            person_id: id.into(),
+            name: name.into(),
+            kind: DeviceKind::Human,
+            devices: Vec::new(),
+            blocked: false,
+            photo: None,
+            invitable: id != "zoe",
+        }
     }
 
     fn member(id: Option<&str>, name: &str, own: bool) -> MemberInfo {
@@ -197,13 +217,14 @@ mod tests {
         ];
         let blocked = HashSet::from(["eve".to_string()]);
         let people = candidates(&[contact("ada", "Ada"), contact("zoe", "Zoe")], &[room], &blocked);
-        let shown: Vec<(&str, bool)> = people.iter().map(|person| (person.person_id.as_str(), person.contact)).collect();
-        assert_eq!(shown, [("ada", true), ("bob", false), ("zoe", true)]);
+        let shown: Vec<(&str, bool, bool)> =
+            people.iter().map(|person| (person.person_id.as_str(), person.contact, person.unreachable)).collect();
+        assert_eq!(shown, [("ada", true, false), ("bob", false, false), ("zoe", true, true)]);
     }
 
     #[test]
     fn the_search_ignores_case_and_spaces_around() {
-        let person = Person { person_id: "g".into(), name: "Grace Hopper".into(), contact: true };
+        let person = Person { person_id: "g".into(), name: "Grace Hopper".into(), contact: true, unreachable: false };
         assert!(matches(&person, " hop "));
         assert!(matches(&person, ""));
         assert!(!matches(&person, "ada"));
