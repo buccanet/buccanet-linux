@@ -9,6 +9,7 @@ use gtk::glib;
 
 use super::chat::Chat;
 use super::dialogs::{close_dialog_of, entry_list, focus_later, toast};
+use crate::i18n::{ntr_f, tr, tr_f};
 use crate::session::on_runtime;
 
 /// The Contacts dialog: each contact with Message and Remove, a field for a contact link, and the
@@ -17,13 +18,13 @@ pub fn open(chat: &Rc<Chat>) {
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     list.set_widget_name("contacts");
     fill(chat, &list);
-    let (fields, entry) = entry_list("Contact link", "contact-link");
-    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+    let (fields, entry) = entry_list(&tr("Contact link"), "contact-link");
+    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["dialog-column"]).build();
     column.append(&list);
     column.append(&fields);
-    let dialog = adw::AlertDialog::new(Some("Contacts"), Some("A direct chat or an invitation from a contact opens at once."));
+    let dialog = adw::AlertDialog::new(Some(&tr("Contacts")), Some(&tr("A direct chat or an invitation from a contact opens at once.")));
     dialog.set_extra_child(Some(&column));
-    dialog.add_responses(&[("close", "Close"), ("copy", "_Copy my contact link"), ("add", "Add contact")]);
+    dialog.add_responses(&[("close", &tr("Close")), ("copy", &tr("_Copy my contact link")), ("add", &tr("Add contact"))]);
     dialog.set_response_appearance("add", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("add"));
     dialog.set_response_enabled("add", false);
@@ -61,8 +62,8 @@ fn fill(chat: &Rc<Chat>, list: &gtk::ListBox) {
     let contacts = chat.contacts.borrow().clone();
     if contacts.is_empty() {
         let empty = adw::ActionRow::builder()
-            .title("No contact yet")
-            .subtitle("Paste a contact link below, or add someone from People in a room.")
+            .title(tr("No contact yet"))
+            .subtitle(tr("Paste a contact link below, or add someone from People in a room."))
             .build();
         list.append(&empty);
     }
@@ -73,16 +74,17 @@ fn fill(chat: &Rc<Chat>, list: &gtk::ListBox) {
 
 /// Names are chosen by each person, so rows show them as plain text.
 fn contact_row(chat: &Rc<Chat>, contact: &Contact) -> adw::ActionRow {
-    let count = contact.devices.len();
-    let devices = if count == 1 { "1 device".to_string() } else { format!("{count} devices") };
+    let count = u32::try_from(contact.devices.len()).unwrap_or(u32::MAX);
+    let devices = ntr_f("{count} device", "{count} devices", count, &[]);
     let row = adw::ActionRow::builder().title(&contact.name).subtitle(devices).use_markup(false).build();
-    let message = flat_button("Message");
+    let message = flat_button(&tr("Message"));
     let (handler, person) = (chat.clone(), contact.person_id.clone());
     message.connect_clicked(move |button| {
         close_dialog_of(button);
         open_direct(&handler, person.clone());
     });
-    let remove = flat_button("Remove");
+    let remove = flat_button(&tr("Remove"));
+    remove.add_css_class("destructive-action");
     let (handler, person) = (chat.clone(), contact.person_id.clone());
     remove.connect_clicked(move |_| remove_contact(&handler, person.clone()));
     // Message comes last: the row's main action, at its edge and first on Shift+Tab. Enter on
@@ -108,14 +110,14 @@ pub fn member_action(chat: &Rc<Chat>, member: &MemberInfo) -> Option<gtk::Button
     }
     let handler = chat.clone();
     if chat.contacts.borrow().iter().any(|contact| contact.person_id == person && !contact.blocked) {
-        let message = flat_button("Message");
+        let message = flat_button(&tr("Message"));
         message.connect_clicked(move |button| {
             close_dialog_of(button);
             open_direct(&handler, person.clone());
         });
         return Some(message);
     }
-    let add = flat_button("Add contact");
+    let add = flat_button(&tr("Add contact"));
     let name = member.name.clone();
     add.connect_clicked(move |button| add_member(&handler, button, person.clone(), name.clone()));
     Some(add)
@@ -128,8 +130,8 @@ fn add_member(chat: &Rc<Chat>, button: &gtk::Button, person: String, name: Strin
         let client = chat.client.clone();
         match on_runtime(async move { client.add_contact(&person).await }).await {
             Ok(_) => {
-                button.set_label("In your contacts");
-                toast(&chat, &format!("{name} is now a contact."));
+                button.set_label(&tr("In your contacts"));
+                toast(&chat, &tr_f("{name} is now a contact.", &[("name", &name)]));
             }
             Err(error) => {
                 button.set_sensitive(true);
@@ -146,8 +148,8 @@ pub fn open_direct(chat: &Rc<Chat>, person: String) {
         let client = chat.client.clone();
         match on_runtime(async move { client.open_direct(&person).await }).await {
             Ok(room) => {
-                *chat.selected.borrow_mut() = Some(room.room_id);
-                chat.reload().await;
+                chat.refresh_rooms().await;
+                chat.open_room(&room.room_id, true);
             }
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }
@@ -159,7 +161,7 @@ fn add_link(chat: &Rc<Chat>, link: String) {
     glib::spawn_future_local(async move {
         let client = chat.client.clone();
         match on_runtime(async move { client.add_contact_link(&link).await }).await {
-            Ok(_) => toast(&chat, "Contact added."),
+            Ok(_) => toast(&chat, &tr("Contact added.")),
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
@@ -182,7 +184,7 @@ fn copy_own_link(chat: &Rc<Chat>) {
         match on_runtime(async move { client.contact_link().await }).await {
             Ok(link) => {
                 chat.toasts.clipboard().set_text(&link);
-                toast(&chat, "Contact link copied. Whoever opens it can add you and message you.");
+                toast(&chat, &tr("Contact link copied. Whoever opens it can add you and message you."));
             }
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }

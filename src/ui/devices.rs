@@ -9,6 +9,7 @@ use gtk::glib;
 
 use super::chat::Chat;
 use super::dialogs::{entry_list, focus_later, toast};
+use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 
 /// The Devices dialog: the devices with Unlink, the waiting devices with their codes, a field
@@ -17,16 +18,16 @@ pub fn open(chat: &Rc<Chat>) {
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     list.set_widget_name("devices");
     fill(chat, &list);
-    let (fields, entry) = entry_list("Device link from your other device", "device-link");
-    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+    let (fields, entry) = entry_list(&tr("Device link from your other device"), "device-link");
+    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["dialog-column"]).build();
     column.append(&list);
     column.append(&fields);
     let dialog = adw::AlertDialog::new(
-        Some("Devices"),
-        Some("Your devices share your contacts and direct chats. A new device joins once both screens show the same code."),
+        Some(&tr("Devices")),
+        Some(&tr("Your devices share your contacts and direct chats. A new device joins once both screens show the same code.")),
     );
     dialog.set_extra_child(Some(&column));
-    dialog.add_responses(&[("close", "Close"), ("link", "_Link a device"), ("join", "Join as a device")]);
+    dialog.add_responses(&[("close", &tr("Close")), ("link", &tr("_Link a device")), ("join", &tr("Join as a device"))]);
     dialog.set_response_appearance("join", adw::ResponseAppearance::Suggested);
     dialog.set_default_response(Some("join"));
     dialog.set_response_enabled("join", false);
@@ -52,7 +53,7 @@ pub fn updated(chat: &Rc<Chat>, devices: Vec<DeviceInfo>) {
     let shown = chat.panels.code.borrow().clone();
     if let (true, Some(dialog)) = (linked, shown) {
         dialog.close();
-        toast(chat, "This computer is now one of your devices.");
+        toast(chat, &tr("This computer is now one of your devices."));
     }
 }
 
@@ -86,10 +87,10 @@ fn fill(chat: &Rc<Chat>, list: &gtk::ListBox) {
 fn device_row(chat: &Rc<Chat>, device: &DeviceInfo) -> adw::ActionRow {
     let row = adw::ActionRow::builder().title(&device.name).use_markup(false).build();
     if device.this_device {
-        row.set_subtitle("This device");
+        row.set_subtitle(&tr("This device"));
         return row;
     }
-    let unlink = gtk::Button::builder().label("Unlink").css_classes(["flat"]).valign(gtk::Align::Center).build();
+    let unlink = gtk::Button::builder().label(tr("Unlink")).css_classes(["flat", "destructive-action"]).valign(gtk::Align::Center).build();
     let (handler, device_id) = (chat.clone(), device.device_id.clone());
     unlink.connect_clicked(move |button| {
         button.set_sensitive(false);
@@ -102,11 +103,11 @@ fn device_row(chat: &Rc<Chat>, device: &DeviceInfo) -> adw::ActionRow {
 fn waiting_row(chat: &Rc<Chat>, request: &PendingJoin) -> adw::ActionRow {
     let code = request.code.clone().unwrap_or_default();
     let row = adw::ActionRow::builder()
-        .title(format!("{} asks to join", request.name))
-        .subtitle(format!("Its screen shows {code}. Let it in once the codes match."))
+        .title(tr_f("{name} asks to join", &[("name", &request.name)]))
+        .subtitle(tr_f("Its screen shows {code}. Let it in once the codes match.", &[("code", &code)]))
         .use_markup(false)
         .build();
-    let let_in = gtk::Button::builder().label("Let in").css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
+    let let_in = gtk::Button::builder().label(tr("Let in")).css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
     let_in.set_widget_name("let-in");
     let (handler, room_id, request_id) = (chat.clone(), request.room_id.clone(), request.request_id.clone());
     let_in.connect_clicked(move |button| {
@@ -127,7 +128,7 @@ fn let_device_in(chat: &Rc<Chat>, room_id: String, request_id: String) {
         match on_runtime(async move { client.approve(&room_id, &request).await }).await {
             Ok(()) => {
                 chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id);
-                toast(&chat, "Let in. It becomes one of your devices in a moment.");
+                toast(&chat, &tr("Let in. It becomes one of your devices in a moment."));
             }
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }
@@ -140,7 +141,7 @@ fn unlink_device(chat: &Rc<Chat>, device_id: String) {
     glib::spawn_future_local(async move {
         let client = chat.client.clone();
         match on_runtime(async move { client.unlink_device(&device_id).await }).await {
-            Ok(()) => toast(&chat, "Unlinked. That device left your rooms, and your contact link changed."),
+            Ok(()) => toast(&chat, &tr("Unlinked. That device left your rooms, and your contact link changed.")),
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }
     });
@@ -153,7 +154,7 @@ fn copy_device_link(chat: &Rc<Chat>) {
         match on_runtime(async move { client.link_device().await }).await {
             Ok(link) => {
                 chat.toasts.clipboard().set_text(&link);
-                toast(&chat, "Device link copied. Open it in Buccanet on the new device, then compare the codes.");
+                toast(&chat, &tr("Device link copied. Open it in Buccanet on the new device, then compare the codes."));
             }
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }
@@ -173,14 +174,14 @@ fn join_as_device(chat: &Rc<Chat>, link: String) {
 }
 
 fn show_code(chat: &Rc<Chat>, code: &str) {
-    let dialog = adw::AlertDialog::new(Some("Check this code"), None);
-    // The code comes from the SDK as digits and a space; it is escaped all the same.
-    dialog.set_body_use_markup(true);
-    dialog.set_body(&format!(
-        "<span size=\"xx-large\" weight=\"bold\">{}</span>\n\nYour other device shows the same code: let this computer in there. Keep Buccanet open meanwhile.",
-        glib::markup_escape_text(code)
-    ));
-    dialog.add_response("close", "Close");
+    let dialog = adw::AlertDialog::new(
+        Some(&tr("Check this code")),
+        Some(&tr("Your other device shows the same code: let this computer in there. Keep Buccanet open meanwhile.")),
+    );
+    // The code comes from the SDK as digits and a space, shown as plain text in the title size.
+    let shown = gtk::Label::builder().label(code).selectable(true).css_classes(["title-1", "numeric"]).build();
+    dialog.set_extra_child(Some(&shown));
+    dialog.add_response("close", &tr("Close"));
     let handler = chat.clone();
     dialog.connect_closed(move |_| *handler.panels.code.borrow_mut() = None);
     *chat.panels.code.borrow_mut() = Some(dialog.clone());

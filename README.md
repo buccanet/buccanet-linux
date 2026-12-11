@@ -11,12 +11,32 @@ The Buccanet desktop app for Linux, in GTK 4 and libadwaita. It links the Rust S
 
 ## Build
 
-Needs the GTK 4 and libadwaita development packages.
+Needs the GTK 4 (4.18 or later) and libadwaita (1.7 or later) development packages, and gettext for the translations.
 
 ```
 git submodule update --init
 uv run vendor/buccanet/design/logo/build-icons.py linux .
 cargo build --release
+```
+
+The stylesheet (`data/style.css`, which holds the design tokens) and the symbolic icons in `data/symbolic` are compiled into the binary. The app reads its translations from `/usr/share/locale`, or from the folder `BUCCANET_LOCALE_DIR` named at build time:
+
+```
+for po in po/*.po; do
+  lang=$(basename "$po" .po)
+  mkdir -p "/usr/share/locale/$lang/LC_MESSAGES"
+  msgfmt -o "/usr/share/locale/$lang/LC_MESSAGES/buccanet-linux.mo" "$po"
+done
+```
+
+## Translations
+
+English is written in the code; `po/fr.po` holds French. After changing a string, refresh the template and merge it into each language:
+
+```
+xgettext --language=Rust --from-code=UTF-8 --add-comments=Translators --keyword=tr --keyword=tr_f --keyword=ntr_f:1,2 \
+  --package-name=buccanet-linux -o po/buccanet-linux.pot src/*.rs src/ui/*.rs src/ui/*/*.rs
+msgmerge --update po/fr.po po/buccanet-linux.pot
 ```
 
 ## Test in Docker

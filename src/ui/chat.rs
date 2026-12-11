@@ -1,14 +1,19 @@
-//! The chat view: invitations and rooms on the left, the selected conversation on the right,
-//! Contacts and Devices under the rooms.
+//! The chat view: invitations and rooms on the left, the open conversation and its composer on
+//! the right, Contacts and Devices under the rooms. It draws the device's saved state at once
+//! and follows the relay in the background.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, Client, ClientEvent, Contact, DeviceInfo, DeviceKind, PendingJoin, RoomInfo};
+use buccanet_sdk::{Client, ClientEvent, Contact, DeviceInfo, PendingJoin, RoomInfo};
 use gtk::glib;
 
-use super::{contacts, devices, dialogs, invitations, plain_toast};
+use super::composer::Composer;
+use super::conversation::Conversation;
+use super::rooms::{RoomList, room_name};
+use super::{contacts, devices, dialogs, invitations};
+use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 
 struct Buttons {
@@ -16,36 +21,53 @@ struct Buttons {
     join: gtk::Button,
     invite: gtk::Button,
     people: gtk::Button,
-    send: gtk::Button,
     contacts: gtk::Button,
     devices: gtk::Button,
 }
 
 impl Buttons {
     fn new() -> Self {
-        let send = button("Send", "send");
-        send.add_css_class("suggested-action");
         Self {
-            new_room: button("New room", "new-room"),
-            join: button("Join", "join"),
-            invite: button("Invite", "invite"),
-            people: button("People", "people"),
-            send,
-            contacts: button("Contacts", "contacts"),
-            devices: button("Devices", "devices"),
+            new_room: icon_button("list-add-symbolic", &tr("New room"), "new-room"),
+            join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
+            invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
+            people: icon_button("system-users-symbolic", &tr("People"), "people"),
+            contacts: text_button(&tr("Contacts"), "contacts"),
+            devices: text_button(&tr("Devices"), "devices"),
         }
     }
+}
+
+fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::builder().icon_name(icon).tooltip_text(said).build();
+    button.update_property(&[gtk::accessible::Property::Label(said)]);
+    button.set_widget_name(name);
+    button
+}
+
+/// Where the composer's text goes: the person in a direct chat, the room otherwise.
+fn placeholder(room: &RoomInfo) -> String {
+    let name = room_name(room);
+    if room.peer.is_some() { tr_f("Message {name}", &[("name", &name)]) } else { tr_f("Message {room}", &[("room", &name)]) }
+}
+
+fn text_button(label: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::with_label(label);
+    button.set_widget_name(name);
+    button
 }
 
 pub struct Chat {
     pub client: Client,
     buttons: Buttons,
     pub toasts: adw::ToastOverlay,
-    rooms_list: gtk::ListBox,
-    messages: gtk::ListBox,
-    scroller: gtk::ScrolledWindow,
-    title: adw::WindowTitle,
-    entry: gtk::Entry,
+    split: adw::NavigationSplitView,
+    pub title: adw::WindowTitle,
+    pub status: adw::WindowTitle,
+    room_list: Rc<RoomList>,
+    pub conversation: Rc<Conversation>,
+    pub composer: Rc<Composer>,
+    content: gtk::Stack,
     pub rooms: RefCell<Vec<RoomInfo>>,
     pub selected: RefCell<Option<String>>,
     pub pending: RefCell<Vec<PendingJoin>>,
@@ -66,12 +88,6 @@ pub struct Panels {
     pub code: RefCell<Option<adw::AlertDialog>>,
 }
 
-fn button(label: &str, name: &str) -> gtk::Button {
-    let button = gtk::Button::with_label(label);
-    button.set_widget_name(name);
-    button
-}
-
 impl Chat {
     pub async fn start(
         toasts: &adw::ToastOverlay,
@@ -79,119 +95,115 @@ impl Chat {
         events: async_channel::Receiver<ClientEvent>,
         host: std::sync::Arc<crate::session::Host>,
     ) {
-        let chat = Rc::new(Self::layout(toasts, client.clone()));
+        let (requests, served) = async_channel::unbounded();
+        let chat = Rc::new(Self::layout(toasts, client.clone(), Composer::new(requests)));
         chat.wire();
-        let follower = client.clone();
-        let _ = on_runtime(async move { follower.sync().await }).await;
-        crate::session::RUNTIME.get().expect("runtime").spawn(async move { client.run().await });
-        chat.load_pending().await;
+        super::sending::follow(&chat, served);
+        super::sending::install_actions(&chat);
+        // The saved state shows first; the relay catches up behind it.
+        chat.refresh_rooms().await;
         contacts::load(&chat).await;
         devices::load(&chat).await;
         invitations::load(&chat).await;
-        chat.reload().await;
-        glib::spawn_future_local(async move {
-            while let Ok(event) = events.recv().await {
-                // The relay forgot this device: the SDK stopped, and the window goes back to onboarding.
-                if matches!(event, ClientEvent::DeviceUnknown) {
-                    crate::session::forget(&host).await;
-                    super::window::forgotten(&chat.toasts, host, events);
-                    return;
-                }
-                chat.on_event(event).await;
-            }
-        });
+        crate::session::RUNTIME.get().expect("runtime").spawn(async move { client.run().await });
+        chat.follow_midnight();
+        super::events::follow(chat, events, host);
     }
 
-    fn layout(toasts: &adw::ToastOverlay, client: Client) -> Self {
-        let rooms_list = gtk::ListBox::builder().css_classes(["navigation-sidebar"]).build();
-        let messages = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list-separate"]).build();
-        let scroller = gtk::ScrolledWindow::builder().vexpand(true).child(&messages).build();
-        let entry = gtk::Entry::builder().placeholder_text("Message the room").hexpand(true).build();
-        entry.set_widget_name("composer");
-        let title = adw::WindowTitle::new("Buccanet", "");
+    fn layout(toasts: &adw::ToastOverlay, client: Client, composer: Rc<Composer>) -> Self {
         let chat = Self {
+            room_list: RoomList::new(client.clone()),
+            conversation: Conversation::new(client.clone()),
             client,
             buttons: Buttons::new(),
             toasts: toasts.clone(),
-            rooms_list,
-            messages,
-            scroller,
-            title,
-            entry,
+            split: adw::NavigationSplitView::new(),
+            title: adw::WindowTitle::new("", ""),
+            status: adw::WindowTitle::new("Buccanet", &tr("Connecting…")),
+            composer,
+            content: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
             rooms: RefCell::new(Vec::new()),
             selected: RefCell::new(None),
             pending: RefCell::new(Vec::new()),
             contacts: RefCell::new(Vec::new()),
             devices: RefCell::new(Vec::new()),
             invitations_list: gtk::ListBox::builder()
-                .css_classes(["boxed-list"])
+                .css_classes(["boxed-list", "invitations"])
                 .selection_mode(gtk::SelectionMode::None)
                 .visible(false)
                 .build(),
             panels: Panels::default(),
         };
-        toasts.set_child(Some(&chat.split_view()));
+        chat.split.set_sidebar(Some(&adw::NavigationPage::new(&chat.sidebar(), &tr("Rooms"))));
+        chat.split.set_content(Some(&adw::NavigationPage::new(&chat.content_page(), &tr("Conversation"))));
+        toasts.set_child(Some(&chat.split));
         chat
     }
 
-    fn split_view(&self) -> adw::NavigationSplitView {
-        let sidebar_header = adw::HeaderBar::new();
-        sidebar_header.pack_start(&self.buttons.join);
-        sidebar_header.pack_end(&self.buttons.new_room);
-        self.invitations_list.set_margin_start(8);
-        self.invitations_list.set_margin_end(8);
-        self.invitations_list.set_margin_top(8);
-        let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(4).build();
+    fn sidebar(&self) -> adw::ToolbarView {
+        let header = adw::HeaderBar::builder().title_widget(&self.status).build();
+        header.pack_start(&self.buttons.join);
+        header.pack_end(&self.buttons.new_room);
+        let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["sidebar-column"]).build();
         column.append(&self.invitations_list);
-        column.append(&self.rooms_list);
-        let footer = gtk::Box::builder().spacing(8).margin_top(8).margin_bottom(8).margin_start(8).margin_end(8).homogeneous(true).build();
+        column.append(&self.room_list.widget);
+        let footer = gtk::Box::builder().homogeneous(true).css_classes(["sidebar-footer"]).build();
         footer.append(&self.buttons.contacts);
         footer.append(&self.buttons.devices);
         let sidebar = adw::ToolbarView::new();
-        sidebar.add_top_bar(&sidebar_header);
+        sidebar.add_top_bar(&header);
         sidebar.set_content(Some(&gtk::ScrolledWindow::builder().vexpand(true).child(&column).build()));
         sidebar.add_bottom_bar(&footer);
-        let content_header = adw::HeaderBar::builder().title_widget(&self.title).build();
-        content_header.pack_end(&self.buttons.invite);
-        content_header.pack_end(&self.buttons.people);
-        let composer = gtk::Box::builder().spacing(8).margin_top(8).margin_bottom(8).margin_start(8).margin_end(8).build();
-        composer.append(&self.entry);
-        composer.append(&self.buttons.send);
+        sidebar
+    }
+
+    fn content_page(&self) -> adw::ToolbarView {
+        let header = adw::HeaderBar::builder().title_widget(&self.title).build();
+        header.pack_end(&self.buttons.invite);
+        header.pack_end(&self.buttons.people);
+        let empty =
+            adw::StatusPage::builder().title(tr("No room open")).description(tr("Pick a room, or make one with the + button.")).build();
+        self.content.add_named(&empty, Some("empty"));
+        self.content.add_named(&self.conversation.widget, Some("conversation"));
         let content = adw::ToolbarView::new();
-        content.add_top_bar(&content_header);
-        content.set_content(Some(&self.scroller));
-        content.add_bottom_bar(&composer);
-        adw::NavigationSplitView::builder()
-            .sidebar(&adw::NavigationPage::new(&sidebar, "Rooms"))
-            .content(&adw::NavigationPage::new(&content, "Conversation"))
-            .build()
+        content.add_top_bar(&header);
+        content.set_content(Some(&self.content));
+        content.add_bottom_bar(&self.composer.widget);
+        content
     }
 
     /// Wires buttons once the chat is shared, so handlers can reach it.
     fn wire(self: &Rc<Self>) {
-        let chat = self.clone();
-        self.buttons.new_room.connect_clicked(move |_| dialogs::new_room(&chat));
-        let chat = self.clone();
-        self.buttons.join.connect_clicked(move |_| dialogs::join(&chat));
-        let chat = self.clone();
-        self.buttons.invite.connect_clicked(move |_| dialogs::invite(&chat));
-        let chat = self.clone();
-        self.buttons.people.connect_clicked(move |_| dialogs::people(&chat));
-        let chat = self.clone();
-        self.buttons.contacts.connect_clicked(move |_| contacts::open(&chat));
-        let chat = self.clone();
-        self.buttons.devices.connect_clicked(move |_| devices::open(&chat));
-        let chat = self.clone();
-        self.buttons.send.connect_clicked(move |_| chat.clone().send());
-        let chat = self.clone();
-        self.entry.connect_activate(move |_| chat.clone().send());
+        let actions: [(&gtk::Button, ChatAction); 6] = [
+            (&self.buttons.new_room, dialogs::new_room),
+            (&self.buttons.join, dialogs::join),
+            (&self.buttons.invite, dialogs::invite),
+            (&self.buttons.people, dialogs::people),
+            (&self.buttons.contacts, contacts::open),
+            (&self.buttons.devices, devices::open),
+        ];
+        for (button, action) in actions {
+            let chat = self.clone();
+            button.connect_clicked(move |_| action(&chat));
+        }
         self.add_shortcuts();
-        let chat = self.clone();
-        self.rooms_list.connect_row_activated(move |_, row| {
-            let room = chat.rooms.borrow().get(row.index() as usize).map(|room| room.room_id.clone());
-            *chat.selected.borrow_mut() = room;
-            let chat = chat.clone();
-            glib::spawn_future_local(async move { chat.show_messages().await });
+        self.follow_window_focus();
+        let weak = Rc::downgrade(self);
+        self.room_list.connect_open(move |room_id| {
+            if let Some(chat) = weak.upgrade() {
+                chat.open_room(&room_id, true);
+            }
+        });
+    }
+
+    /// Messages shown while the window was in the background count as read once it is back.
+    fn follow_window_focus(&self) {
+        let Some(window) = self.toasts.root().and_downcast::<gtk::Window>() else { return };
+        let conversation = Rc::downgrade(&self.conversation);
+        window.connect_is_active_notify(move |window| {
+            if let (true, Some(conversation)) = (window.is_active(), conversation.upgrade()) {
+                conversation.mark_read();
+            }
         });
     }
 
@@ -218,63 +230,73 @@ impl Chat {
         self.toasts.add_controller(controller);
     }
 
-    fn send(self: Rc<Self>) {
-        let text = self.entry.text().trim().to_string();
-        let Some(room) = self.selected.borrow().clone() else {
-            return;
-        };
-        if text.is_empty() {
-            return;
+    /// Opens a room: its conversation, its draft and its header. `focus` puts the keyboard in
+    /// the composer, when the person asked for the room.
+    pub fn open_room(self: &Rc<Self>, room_id: &str, focus: bool) {
+        let Some(room) = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else { return };
+        *self.selected.borrow_mut() = Some(room_id.to_string());
+        self.room_list.select(Some(room_id));
+        self.composer.switch_to(Some(room_id), room.draft.as_deref());
+        if self.conversation.room().as_deref() != Some(room_id) {
+            self.conversation.open(&room);
         }
-        self.entry.set_text("");
-        glib::spawn_future_local(async move {
-            let client = self.client.clone();
-            let room_id = room.clone();
-            match on_runtime(async move { client.send_text(&room_id, &text).await }).await {
-                Ok(_) => self.show_messages().await,
-                Err(error) => self.toasts.add_toast(plain_toast(&super::failure_text(&error))),
-            }
-        });
+        self.content.set_visible_child_name("conversation");
+        self.update_header();
+        if focus {
+            self.split.set_show_content(true);
+            self.composer.focus();
+        }
     }
 
-    pub async fn reload(&self) {
+    /// Reads the rooms again, in the SDK's order, and redraws what changed.
+    pub async fn refresh_rooms(self: &Rc<Self>) {
         let client = self.client.clone();
         let mut rooms = on_runtime(async move { client.rooms().await }).await;
         // The person's devices room carries no conversation: it stays out of the list.
         rooms.retain(|room| !room.devices);
-        rooms.sort_by_key(|room| std::cmp::Reverse(room.last_seq));
-        super::clear(&self.rooms_list);
-        for room in &rooms {
-            self.rooms_list.append(&room_row(room));
+        *self.rooms.borrow_mut() = rooms.clone();
+        let selected = self.selected.borrow().clone().filter(|id| rooms.iter().any(|room| &room.room_id == id));
+        self.room_list.set(rooms.clone(), selected.as_deref());
+        match (selected, rooms.first()) {
+            (Some(_), _) => self.update_header(),
+            (None, Some(first)) => self.open_room(&first.room_id, false),
+            (None, None) => self.close_room(),
         }
-        if self.selected.borrow().is_none() {
-            *self.selected.borrow_mut() = rooms.first().map(|room| room.room_id.clone());
-        }
-        *self.rooms.borrow_mut() = rooms;
-        self.show_messages().await;
-        self.entry.grab_focus();
     }
 
-    pub async fn show_messages(&self) {
-        let Some(room_id) = self.selected.borrow().clone() else {
-            return;
-        };
-        let room = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned();
-        if let Some(room) = &room {
-            self.title.set_title(&room_name(room));
-            self.title.set_subtitle(&room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", "));
-        }
-        let client = self.client.clone();
-        let list = on_runtime(async move { client.messages(&room_id, 0).await }).await.unwrap_or_default();
-        super::clear(&self.messages);
-        for message in &list {
-            self.messages.append(&bubble(message));
-        }
-        let adjustment = self.scroller.vadjustment();
-        glib::idle_add_local_once(move || adjustment.set_value(adjustment.upper()));
+    fn close_room(&self) {
+        *self.selected.borrow_mut() = None;
+        self.conversation.close();
+        self.composer.switch_to(None, None);
+        self.content.set_visible_child_name("empty");
+        self.title.set_title("");
+        self.title.set_subtitle("");
     }
 
-    async fn load_pending(&self) {
+    /// The room's name over who is in it, or over who types now.
+    pub fn update_header(&self) {
+        let Some(room_id) = self.selected.borrow().clone() else { return };
+        let Some(room) = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else { return };
+        self.title.set_title(&room_name(&room));
+        self.composer.set_placeholder(&placeholder(&room));
+        let typing = super::events::typing_line(&room, &self.client.activity(&room_id));
+        let members = room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", ");
+        self.title.set_subtitle(&typing.unwrap_or(members));
+    }
+
+    /// At each local midnight, "Today" becomes "Yesterday" in every list.
+    fn follow_midnight(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        let wait = super::format::seconds_to_midnight(&super::format::now());
+        glib::timeout_add_seconds_local_once(wait, move || {
+            let Some(chat) = weak.upgrade() else { return };
+            chat.room_list.refresh_times(chat.selected.borrow().as_deref());
+            chat.conversation.refresh_days();
+            chat.follow_midnight();
+        });
+    }
+
+    pub async fn load_pending(&self) {
         let client = self.client.clone();
         let pending = on_runtime(async move {
             let mut all = Vec::new();
@@ -286,89 +308,4 @@ impl Chat {
         .await;
         *self.pending.borrow_mut() = pending;
     }
-
-    async fn on_event(self: &Rc<Self>, event: ClientEvent) {
-        match event {
-            ClientEvent::JoinedRoom { room } => {
-                if !room.devices {
-                    *self.selected.borrow_mut() = Some(room.room_id);
-                }
-                self.reload().await;
-            }
-            ClientEvent::Message { .. } | ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => self.reload().await,
-            ClientEvent::HistoryImported { count, shared_by, .. } => {
-                self.toasts.add_toast(plain_toast(&format!("{shared_by} shared {count} earlier messages")));
-                self.reload().await;
-            }
-            ClientEvent::JoinRequested { request } => {
-                let place = if request.code.is_some() { "Devices to compare its code" } else { "People to let them in" };
-                self.toasts.add_toast(plain_toast(&format!("{} asks to join. Open {place}.", request.name)));
-                self.pending.borrow_mut().push(request);
-                devices::redraw(self);
-            }
-            ClientEvent::JoinRejected { .. } => self.toasts.add_toast(plain_toast("Your request to join was declined.")),
-            // Any admin decided, here or on another device: the request no longer waits.
-            ClientEvent::JoinClosed { request_id, .. } => {
-                self.pending.borrow_mut().retain(|pending| pending.request_id != request_id);
-                devices::redraw(self);
-            }
-            ClientEvent::ContactsUpdated { contacts } => contacts::updated(self, contacts),
-            ClientEvent::DevicesUpdated { devices } => devices::updated(self, devices),
-            ClientEvent::Invited { invitation } => {
-                self.toasts.add_toast(plain_toast(&format!("{} sent you an invitation. It waits above your rooms.", invitation.name)));
-                invitations::load(self).await;
-            }
-            // This app shows no presence or typing yet.
-            ClientEvent::Connection { .. } | ClientEvent::Activity { .. } => {}
-            ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
-            // The event loop in `start` handles it before any other.
-            ClientEvent::DeviceUnknown => {}
-        }
-    }
-}
-
-/// The room's title, or for a direct chat the other person's name.
-fn room_name(room: &RoomInfo) -> String {
-    room.name().unwrap_or_else(|| "Untitled room".into())
-}
-
-/// A room in the sidebar. Titles are set by room members, so they are shown as plain text.
-fn room_row(room: &RoomInfo) -> adw::ActionRow {
-    let agents = room.members.iter().filter(|member| member.kind == DeviceKind::Agent).count();
-    let ai = if agents > 0 { format!(" · {agents} ai") } else { String::new() };
-    adw::ActionRow::builder()
-        .title(room_name(room))
-        .subtitle(format!("{} members{ai}", room.members.len()))
-        .use_markup(false)
-        .activatable(true)
-        .build()
-}
-
-fn bubble(message: &ChatMessage) -> gtk::ListBoxRow {
-    let author =
-        gtk::Label::builder().label(if message.own { "You" } else { &message.author_name }).xalign(0.0).css_classes(["heading"]).build();
-    if message.author_kind == DeviceKind::Agent {
-        author.add_css_class("monospace");
-        author.add_css_class("accent");
-    }
-    let text = gtk::Label::builder().label(&message.text).xalign(0.0).wrap(true).selectable(true).build();
-    // The SDK words a message this device could not decrypt in `text`; it reads as a notice.
-    if message.unreadable {
-        text.add_css_class("dim-label");
-        text.set_selectable(false);
-    }
-    let column = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .spacing(2)
-        .margin_top(8)
-        .margin_bottom(8)
-        .margin_start(12)
-        .margin_end(12)
-        .build();
-    column.append(&author);
-    column.append(&text);
-    if message.shared {
-        column.add_css_class("dim-label");
-    }
-    gtk::ListBoxRow::builder().child(&column).activatable(false).build()
 }

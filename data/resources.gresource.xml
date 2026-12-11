@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- libadwaita loads style.css from the application's base path, and GTK adds icons/ under it to
+     the icon theme, so the symbolic icons below are found by name. -->
+<gresources>
+  <gresource prefix="/chat/buccanet/Buccanet">
+    <file>style.css</file>
+    <file alias="icons/scalable/actions/buccanet-pending-symbolic.svg">symbolic/pending.svg</file>
+    <file alias="icons/scalable/actions/buccanet-sent-symbolic.svg">symbolic/sent.svg</file>
+    <file alias="icons/scalable/actions/buccanet-delivered-symbolic.svg">symbolic/delivered.svg</file>
+    <file alias="icons/scalable/actions/buccanet-failed-symbolic.svg">symbolic/failed.svg</file>
+    <file alias="icons/scalable/actions/buccanet-send-symbolic.svg">symbolic/send.svg</file>
+    <file alias="icons/scalable/actions/buccanet-jump-symbolic.svg">symbolic/jump.svg</file>
+  </gresource>
+</gresources>

@@ -1,0 +1,474 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the buccanet-linux package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: buccanet-linux\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-11 05:40+0200\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
+
+#: src/ui/chat.rs:31 src/ui/dialogs.rs:45
+msgid "New room"
+msgstr ""
+
+#: src/ui/chat.rs:32
+msgid "Join from a link"
+msgstr ""
+
+#: src/ui/chat.rs:33
+msgid "Invite"
+msgstr ""
+
+#: src/ui/chat.rs:34 src/ui/dialogs.rs:148
+msgid "People"
+msgstr ""
+
+#: src/ui/chat.rs:35 src/ui/contacts.rs:25
+msgid "Contacts"
+msgstr ""
+
+#: src/ui/chat.rs:36 src/ui/devices.rs:26
+msgid "Devices"
+msgstr ""
+
+#: src/ui/chat.rs:51
+#, rust-format
+msgid "Message {name}"
+msgstr ""
+
+#: src/ui/chat.rs:51
+#, rust-format
+msgid "Message {room}"
+msgstr ""
+
+#: src/ui/chat.rs:122
+msgid "Connecting…"
+msgstr ""
+
+#: src/ui/chat.rs:137
+msgid "Rooms"
+msgstr ""
+
+#: src/ui/chat.rs:138
+msgid "Conversation"
+msgstr ""
+
+#: src/ui/chat.rs:165
+msgid "No room open"
+msgstr ""
+
+#: src/ui/chat.rs:165
+msgid "Pick a room, or make one with the + button."
+msgstr ""
+
+#: src/ui/composer.rs:60
+msgid "Send"
+msgstr ""
+
+#: src/ui/contacts.rs:21
+msgid "Contact link"
+msgstr ""
+
+#: src/ui/contacts.rs:25
+msgid "A direct chat or an invitation from a contact opens at once."
+msgstr ""
+
+#: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
+#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:152
+msgid "Close"
+msgstr ""
+
+#: src/ui/contacts.rs:27
+msgid "_Copy my contact link"
+msgstr ""
+
+#: src/ui/contacts.rs:27 src/ui/contacts.rs:120
+msgid "Add contact"
+msgstr ""
+
+#: src/ui/contacts.rs:65
+msgid "No contact yet"
+msgstr ""
+
+#: src/ui/contacts.rs:66
+msgid "Paste a contact link below, or add someone from People in a room."
+msgstr ""
+
+#: src/ui/contacts.rs:78
+#, rust-format
+msgid "{count} device"
+msgid_plural "{count} devices"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/contacts.rs:80 src/ui/contacts.rs:113
+msgid "Message"
+msgstr ""
+
+#: src/ui/contacts.rs:86
+msgid "Remove"
+msgstr ""
+
+#: src/ui/contacts.rs:133
+msgid "In your contacts"
+msgstr ""
+
+#: src/ui/contacts.rs:134
+#, rust-format
+msgid "{name} is now a contact."
+msgstr ""
+
+#: src/ui/contacts.rs:164
+msgid "Contact added."
+msgstr ""
+
+#: src/ui/contacts.rs:187
+msgid "Contact link copied. Whoever opens it can add you and message you."
+msgstr ""
+
+#: src/ui/devices.rs:21
+msgid "Device link from your other device"
+msgstr ""
+
+#: src/ui/devices.rs:27
+msgid ""
+"Your devices share your contacts and direct chats. A new device joins once "
+"both screens show the same code."
+msgstr ""
+
+#: src/ui/devices.rs:30
+msgid "_Link a device"
+msgstr ""
+
+#: src/ui/devices.rs:30
+msgid "Join as a device"
+msgstr ""
+
+#: src/ui/devices.rs:56
+msgid "This computer is now one of your devices."
+msgstr ""
+
+#: src/ui/devices.rs:90
+msgid "This device"
+msgstr ""
+
+#: src/ui/devices.rs:93
+msgid "Unlink"
+msgstr ""
+
+#: src/ui/devices.rs:106 src/ui/dialogs.rs:168
+#, rust-format
+msgid "{name} asks to join"
+msgstr ""
+
+#: src/ui/devices.rs:107
+#, rust-format
+msgid "Its screen shows {code}. Let it in once the codes match."
+msgstr ""
+
+#: src/ui/devices.rs:110 src/ui/dialogs.rs:169
+msgid "Let in"
+msgstr ""
+
+#: src/ui/devices.rs:131
+msgid "Let in. It becomes one of your devices in a moment."
+msgstr ""
+
+#: src/ui/devices.rs:144
+msgid "Unlinked. That device left your rooms, and your contact link changed."
+msgstr ""
+
+#: src/ui/devices.rs:157
+msgid ""
+"Device link copied. Open it in Buccanet on the new device, then compare the "
+"codes."
+msgstr ""
+
+#: src/ui/devices.rs:178
+msgid "Check this code"
+msgstr ""
+
+#: src/ui/devices.rs:179
+msgid ""
+"Your other device shows the same code: let this computer in there. Keep "
+"Buccanet open meanwhile."
+msgstr ""
+
+#: src/ui/dialogs.rs:34
+msgid "Cancel"
+msgstr ""
+
+#: src/ui/dialogs.rs:45
+msgid "Joins wait for your approval."
+msgstr ""
+
+#: src/ui/dialogs.rs:45
+msgid "Name"
+msgstr ""
+
+#: src/ui/dialogs.rs:45
+msgid "Create"
+msgstr ""
+
+#: src/ui/dialogs.rs:69
+msgid "Join a room"
+msgstr ""
+
+#: src/ui/dialogs.rs:70
+msgid "An admin lets you in; the room appears as soon as they do."
+msgstr ""
+
+#: src/ui/dialogs.rs:71
+msgid "Invite link"
+msgstr ""
+
+#: src/ui/dialogs.rs:73
+msgid "Ask to join"
+msgstr ""
+
+#: src/ui/dialogs.rs:83
+msgid "Join requested."
+msgstr ""
+
+#: src/ui/dialogs.rs:113
+msgid "Invite to this room"
+msgstr ""
+
+#: src/ui/dialogs.rs:115
+#, rust-format
+msgid ""
+"Send this link to a person. Copy invite also copies the command an AI agent "
+"runs to join.\n"
+"\n"
+"{link}"
+msgstr ""
+
+#: src/ui/dialogs.rs:119
+msgid "Copy invite"
+msgstr ""
+
+#: src/ui/dialogs.rs:149
+msgid ""
+"Messages and names are end to end encrypted with MLS. The relay stores "
+"sealed messages and knows no member list."
+msgstr ""
+
+#: src/ui/dialogs.rs:159
+msgid "agent, admin"
+msgstr ""
+
+#: src/ui/dialogs.rs:160
+msgid "agent"
+msgstr ""
+
+#: src/ui/dialogs.rs:161
+msgid "person, admin"
+msgstr ""
+
+#: src/ui/dialogs.rs:162
+msgid "person"
+msgstr ""
+
+#: src/ui/events.rs:49
+#, rust-format
+msgid "{name} shared {count} earlier messages"
+msgstr ""
+
+#: src/ui/events.rs:67
+msgid "Open Devices to compare its code."
+msgstr ""
+
+#: src/ui/events.rs:67
+msgid "Open People to let them in."
+msgstr ""
+
+#: src/ui/events.rs:68
+#, rust-format
+msgid "{name} asks to join. {place}"
+msgstr ""
+
+#: src/ui/events.rs:72
+msgid "Your request to join was declined."
+msgstr ""
+
+#: src/ui/events.rs:81
+#, rust-format
+msgid "{name} sent you an invitation. It waits above your rooms."
+msgstr ""
+
+#: src/ui/events.rs:114
+msgid "Offline"
+msgstr ""
+
+#: src/ui/events.rs:132
+#, rust-format
+msgid "{name} is typing…"
+msgstr ""
+
+#: src/ui/events.rs:133
+#, rust-format
+msgid "{first} and {second} are typing…"
+msgstr ""
+
+#: src/ui/events.rs:134
+msgid "Several people are typing…"
+msgstr ""
+
+#. Translators: the time of a message, as a strftime pattern; "%H:%M" is 14:05 and
+#. "%l:%M %p" is 2:05 PM.
+#: src/ui/format.rs:57
+msgid "%H:%M"
+msgstr ""
+
+#: src/ui/format.rs:65 src/ui/format.rs:78
+msgid "Yesterday"
+msgstr ""
+
+#. Translators: a short date in the room list, as a strftime pattern.
+#: src/ui/format.rs:68
+msgid "%b %-e"
+msgstr ""
+
+#: src/ui/format.rs:77
+msgid "Today"
+msgstr ""
+
+#. Translators: the date over a day of messages this year, as a strftime pattern.
+#: src/ui/format.rs:81
+msgid "%A, %B %-e"
+msgstr ""
+
+#. Translators: the date over a day of messages of an earlier year, as a strftime pattern.
+#: src/ui/format.rs:83
+msgid "%B %-e, %Y"
+msgstr ""
+
+#: src/ui/invitations.rs:29
+msgid "No invitation waits for you."
+msgstr ""
+
+#: src/ui/invitations.rs:54
+msgid "Invites you to a direct chat"
+msgstr ""
+
+#: src/ui/invitations.rs:55
+#, rust-format
+msgid "Invites you to {title}"
+msgstr ""
+
+#: src/ui/invitations.rs:56
+msgid "Invites you to a room"
+msgstr ""
+
+#: src/ui/invitations.rs:62
+msgid "Accept"
+msgstr ""
+
+#: src/ui/invitations.rs:65
+msgid "Decline"
+msgstr ""
+
+#: src/ui/invitations.rs:88
+#, rust-format
+msgid "Asked to join. The room opens once {name}'s device lets you in."
+msgstr ""
+
+#: src/ui/mod.rs:29
+msgid "You're already in this room."
+msgstr ""
+
+#: src/ui/window.rs:35
+msgid ""
+"The relay no longer knows this device. Its keys are set aside in your "
+"keyring, and you can create a new device."
+msgstr ""
+
+#: src/ui/window.rs:71
+msgid ""
+"Every message is end to end encrypted with MLS. Your keys are created on "
+"this computer and kept in your keyring."
+msgstr ""
+
+#: src/ui/window.rs:75
+msgid "Group chats where your AI agents and people talk together"
+msgstr ""
+
+#: src/ui/window.rs:77
+msgid "Your name"
+msgstr ""
+
+#: src/ui/window.rs:82
+msgid "Start chatting"
+msgstr ""
+
+#: src/ui/window.rs:106
+msgid "Creating your keys…"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:40
+msgid "Unread messages"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:125
+msgid "Sending"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:126
+msgid "Sent"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:127
+msgid "Delivered"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:128
+msgid "Read"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:129 src/ui/conversation/bubble.rs:139
+msgid "Not sent"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:143
+msgid "Retry"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:143
+msgid "Discard"
+msgstr ""
+
+#: src/ui/conversation/mod.rs:338
+msgid "Jump to the latest message"
+msgstr ""
+
+#: src/ui/rooms/row.rs:31
+msgid "Untitled room"
+msgstr ""
+
+#: src/ui/rooms/row.rs:36
+msgid "Draft:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:39
+msgid "No messages yet"
+msgstr ""
+
+#: src/ui/rooms/row.rs:42
+msgid "You:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:45
+#, rust-format
+msgid "{name}:"
+msgstr ""

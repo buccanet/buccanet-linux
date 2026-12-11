@@ -8,6 +8,7 @@ use gtk::glib;
 
 use super::chat::Chat;
 use super::dialogs::toast;
+use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 
 /// Reads the waiting invitations and redraws their section; it hides when none waits.
@@ -25,7 +26,7 @@ pub async fn load(chat: &Rc<Chat>) {
 /// Ctrl+I puts the keyboard on the first invitation's Accept button.
 pub fn focus_first(chat: &Rc<Chat>) {
     let Some(row) = chat.invitations_list.row_at_index(0) else {
-        return toast(chat, "No invitation waits for you.");
+        return toast(chat, &tr("No invitation waits for you."));
     };
     if let Some(accept) = find_named(row.upcast_ref(), "accept") {
         accept.grab_focus();
@@ -50,17 +51,18 @@ fn find_named(widget: &gtk::Widget, name: &str) -> Option<gtk::Widget> {
 /// plain text.
 fn summary(invitation: &Invitation) -> String {
     match (&invitation.title, invitation.direct) {
-        (_, true) => "Invites you to a direct chat".to_string(),
-        (Some(title), false) => format!("Invites you to {title}"),
-        (None, false) => "Invites you to a room".to_string(),
+        (_, true) => tr("Invites you to a direct chat"),
+        (Some(title), false) => tr_f("Invites you to {title}", &[("title", title)]),
+        (None, false) => tr("Invites you to a room"),
     }
 }
 
 fn invitation_row(chat: &Rc<Chat>, invitation: &Invitation) -> adw::ActionRow {
     let row = adw::ActionRow::builder().title(&invitation.name).subtitle(summary(invitation)).use_markup(false).build();
-    let accept = gtk::Button::builder().label("Accept").css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
+    let accept = gtk::Button::builder().label(tr("Accept")).css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
     accept.set_widget_name("accept");
-    let decline = gtk::Button::builder().label("Decline").css_classes(["flat"]).valign(gtk::Align::Center).build();
+    let decline =
+        gtk::Button::builder().label(tr("Decline")).css_classes(["flat", "destructive-action"]).valign(gtk::Align::Center).build();
     let (handler, letter, name) = (chat.clone(), invitation.letter_id.clone(), invitation.name.clone());
     accept.connect_clicked(move |_| answer(&handler, letter.clone(), Some(name.clone())));
     let (handler, letter) = (chat.clone(), invitation.letter_id.clone());
@@ -82,7 +84,9 @@ fn answer(chat: &Rc<Chat>, letter: String, accepted_from: Option<String>) {
             )
             .await;
         match (outcome, accepted_from) {
-            (Ok(()), Some(name)) => toast(&chat, &format!("Asked to join. The room opens once {name}'s device lets you in.")),
+            (Ok(()), Some(name)) => {
+                toast(&chat, &tr_f("Asked to join. The room opens once {name}'s device lets you in.", &[("name", &name)]))
+            }
             (Ok(()), None) => {}
             (Err(error), _) => toast(&chat, &super::failure_text(&error)),
         }

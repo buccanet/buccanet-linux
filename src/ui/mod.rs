@@ -1,11 +1,20 @@
 pub mod chat;
+mod composer;
 pub mod contacts;
+mod conversation;
 pub mod devices;
 pub mod dialogs;
+mod events;
+mod format;
 pub mod invitations;
+mod list_model;
+mod rooms;
+mod sending;
 pub mod window;
 
 use buccanet_sdk::{ALREADY_MEMBER_CODE, SdkError};
+
+use crate::i18n::tr;
 
 /// A toast that shows its text as written. Names, room titles and errors come from other
 /// devices, and AdwToast parses its title as Pango markup unless told otherwise.
@@ -17,7 +26,7 @@ pub fn plain_toast(text: &str) -> adw::Toast {
 /// core's words otherwise.
 pub fn failure_text(error: &SdkError) -> String {
     match error.code() {
-        Some(ALREADY_MEMBER_CODE) => "You're already in this room.".into(),
+        Some(ALREADY_MEMBER_CODE) => tr("You're already in this room."),
         _ => error.to_string(),
     }
 }

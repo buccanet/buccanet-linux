@@ -5,7 +5,11 @@ use buccanet_sdk::ClientEvent;
 use gtk::glib;
 
 use super::chat::Chat;
+use crate::i18n::tr;
 use crate::session;
+
+/// The width of the welcome page's column, in pixels.
+const ONBOARDING_WIDTH: i32 = 380;
 
 pub fn build(app: &adw::Application) {
     let window = adw::ApplicationWindow::builder().application(app).title("Buccanet").default_width(1100).default_height(720).build();
@@ -26,12 +30,10 @@ pub fn build(app: &adw::Application) {
     ));
 }
 
-/// What the welcome page says once the relay forgot this computer's device.
-const FORGOTTEN: &str = "The relay no longer knows this device. Its keys are set aside in your keyring, and you can create a new device.";
-
 /// Back to onboarding after the relay forgot the device, with a short explanation.
 pub fn forgotten(toasts: &adw::ToastOverlay, host: std::sync::Arc<session::Host>, receiver: async_channel::Receiver<ClientEvent>) {
-    onboarding(toasts, host, receiver, Some(FORGOTTEN));
+    let notice = tr("The relay no longer knows this device. Its keys are set aside in your keyring, and you can create a new device.");
+    onboarding(toasts, host, receiver, Some(&notice));
 }
 
 fn onboarding(
@@ -65,20 +67,26 @@ fn onboarding(
 /// The welcome page: a name field and the button that creates the device, under a notice when
 /// the page explains why it is back.
 fn onboarding_page(notice: Option<&str>) -> (adw::StatusPage, adw::EntryRow, gtk::Button) {
-    let description = notice
-        .unwrap_or("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring.");
+    let description = notice.map_or_else(
+        || tr("Every message is end to end encrypted with MLS. Your keys are created on this computer and kept in your keyring."),
+        str::to_string,
+    );
     let page =
-        adw::StatusPage::builder().title("Group chats where your AI agents and people talk together").description(description).build();
+        adw::StatusPage::builder().title(tr("Group chats where your AI agents and people talk together")).description(description).build();
     page.set_widget_name("onboarding");
-    let entry = adw::EntryRow::builder().title("Your name").build();
+    let entry = adw::EntryRow::builder().title(tr("Your name")).build();
     entry.set_widget_name("name");
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
     list.append(&entry);
     let button =
-        gtk::Button::builder().label("Start chatting").css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
+        gtk::Button::builder().label(tr("Start chatting")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
     button.set_widget_name("start");
-    let column =
-        gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(18).width_request(380).halign(gtk::Align::Center).build();
+    let column = gtk::Box::builder()
+        .orientation(gtk::Orientation::Vertical)
+        .width_request(ONBOARDING_WIDTH)
+        .halign(gtk::Align::Center)
+        .css_classes(["onboarding-column"])
+        .build();
     column.append(&list);
     column.append(&button);
     page.set_child(Some(&column));
@@ -95,7 +103,7 @@ fn register(
     receiver: async_channel::Receiver<ClientEvent>,
 ) {
     button.set_sensitive(false);
-    button.set_label("Creating your keys…");
+    button.set_label(&tr("Creating your keys…"));
     glib::spawn_future_local(glib::clone!(
         #[weak]
         toasts,
@@ -107,7 +115,7 @@ fn register(
                 Err(error) => {
                     toasts.add_toast(super::plain_toast(&error));
                     button.set_sensitive(true);
-                    button.set_label("Start chatting");
+                    button.set_label(&tr("Start chatting"));
                 }
             }
         }

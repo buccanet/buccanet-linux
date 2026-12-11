@@ -1,0 +1,218 @@
+/* Buccanet for Linux. libadwaita loads this sheet from the application's resources.
+ *
+ * The design tokens live here and nowhere else: spacing on a 4 px scale, radii, and the
+ * conversation colours. Colours derive from libadwaita's own variables, which carry their
+ * light, dark and high contrast values, so every token follows the system's scheme and accent
+ * colour. Type comes from libadwaita's type classes (heading, body, caption, caption-heading),
+ * which follow the system text size. */
+
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+
+  --radius-bubble: 18px;
+  --radius-joined: 6px;
+  --radius-field: 18px;
+  --radius-pill: 999px;
+
+  --timeline-bg-color: var(--view-bg-color);
+  --bubble-own-bg-color: color-mix(in srgb, var(--accent-bg-color) 22%, var(--view-bg-color));
+  --bubble-own-fg-color: var(--view-fg-color);
+  --bubble-other-bg-color: color-mix(in srgb, var(--view-fg-color) 8%, var(--view-bg-color));
+  --bubble-other-fg-color: var(--view-fg-color);
+  --separator-bg-color: color-mix(in srgb, var(--view-fg-color) 10%, var(--view-bg-color));
+  --meta-fg-color: color-mix(in srgb, currentColor 60%, transparent);
+  --tick-read-color: var(--accent-color);
+  --failure-color: var(--error-color);
+  --draft-color: var(--error-color);
+}
+
+/* Sidebar */
+
+.sidebar-column {
+  border-spacing: var(--space-1);
+}
+
+.invitations {
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+.sidebar-footer {
+  padding: var(--space-2);
+  border-spacing: var(--space-2);
+}
+
+.room-row {
+  padding: var(--space-2) var(--space-1);
+  border-spacing: var(--space-3);
+}
+
+.room-lines {
+  border-spacing: var(--space-1);
+}
+
+.room-line {
+  border-spacing: var(--space-2);
+}
+
+.room-preview-line {
+  border-spacing: var(--space-1);
+}
+
+.draft-prefix {
+  color: var(--draft-color);
+}
+
+.unread-badge {
+  min-width: 12px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+}
+
+.room-time.unread {
+  color: var(--accent-color);
+}
+
+/* Conversation */
+
+.timeline {
+  background-color: var(--timeline-bg-color);
+  padding: var(--space-2) 0;
+}
+
+.timeline > row {
+  padding: 0;
+  background: none;
+}
+
+.message-row {
+  margin: var(--space-1) var(--space-4) 0;
+  border-spacing: var(--space-1);
+}
+
+.message-row.starts-group {
+  margin-top: var(--space-3);
+}
+
+.author {
+  margin: 0 var(--space-3);
+}
+
+.bubble {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-bubble);
+}
+
+.bubble.own {
+  background-color: var(--bubble-own-bg-color);
+  color: var(--bubble-own-fg-color);
+}
+
+.bubble.other {
+  background-color: var(--bubble-other-bg-color);
+  color: var(--bubble-other-fg-color);
+}
+
+.bubble.own.continues {
+  border-top-right-radius: var(--radius-joined);
+}
+
+.bubble.other.continues {
+  border-top-left-radius: var(--radius-joined);
+}
+
+.bubble.failed {
+  box-shadow: inset 0 0 0 1px var(--failure-color);
+}
+
+.bubble-body {
+  border-spacing: var(--space-1);
+}
+
+.meta {
+  margin-left: var(--space-2);
+  border-spacing: var(--space-1);
+  color: var(--meta-fg-color);
+}
+
+.tick {
+  -gtk-icon-size: 16px;
+}
+
+.tick.read {
+  color: var(--tick-read-color);
+}
+
+.tick.failed,
+.failure-note {
+  color: var(--failure-color);
+}
+
+.failed-actions {
+  margin-top: var(--space-1);
+  border-spacing: var(--space-2);
+}
+
+.day-separator,
+.unread-separator {
+  margin: var(--space-4) var(--space-4) 0;
+  border-spacing: var(--space-3);
+}
+
+.day-separator label {
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  background-color: var(--separator-bg-color);
+}
+
+.unread-separator label {
+  color: var(--accent-color);
+}
+
+.jump-button {
+  margin: var(--space-4);
+}
+
+.jump-button > button {
+  min-width: 36px;
+  min-height: 36px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+}
+
+.jump-count {
+  margin-left: var(--space-1);
+}
+
+/* Composer */
+
+.composer {
+  padding: var(--space-2) var(--space-3);
+  border-spacing: var(--space-2);
+}
+
+.composer-field {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-field);
+  background-color: var(--bubble-other-bg-color);
+}
+
+.composer-field textview {
+  background: none;
+}
+
+/* Dialogs and onboarding */
+
+.dialog-column {
+  border-spacing: var(--space-3);
+}
+
+.onboarding-column {
+  border-spacing: var(--space-4);
+}
+
