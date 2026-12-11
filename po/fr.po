@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 07:45+0200\n"
+"POT-Creation-Date: 2026-12-11 08:12+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -22,8 +22,7 @@ msgstr[1] "Supprimer {count} messages ?"
 msgid "It disappears from your devices. Others still see it."
 msgid_plural "They disappear from your devices. Others still see them."
 msgstr[0] "Il disparaît de vos appareils. Les autres le voient toujours."
-msgstr[1] ""
-"Ils disparaissent de vos appareils. Les autres les voient toujours."
+msgstr[1] "Ils disparaissent de vos appareils. Les autres les voient toujours."
 
 #: src/ui/acting/delete.rs:52
 msgid ""
@@ -40,7 +39,8 @@ msgstr[1] ""
 "Supprimer pour moi les masque sur vos appareils seulement."
 
 #: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
-#: src/ui/acting/selection_bar.rs:29 src/ui/dialogs.rs:34
+#: src/ui/acting/selection_bar.rs:32 src/ui/dialogs.rs:34 src/ui/lists.rs:25
+#: src/ui/lists.rs:90 src/ui/lock.rs:66 src/ui/lock.rs:95
 #: src/ui/room_info/mod.rs:44 src/ui/room_info/report.rs:27
 #: src/ui/room_info/report.rs:86
 msgid "Cancel"
@@ -87,15 +87,15 @@ msgid_plural "{count} messages forwarded"
 msgstr[0] "{count} message transféré"
 msgstr[1] "{count} messages transférés"
 
-#: src/ui/acting/menu.rs:51
+#: src/ui/acting/menu.rs:51 src/ui/notifications.rs:122
 msgid "Reply"
 msgstr "Répondre"
 
-#: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:32
+#: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:35
 msgid "Copy"
 msgstr "Copier"
 
-#: src/ui/acting/menu.rs:53 src/ui/acting/selection_bar.rs:33
+#: src/ui/acting/menu.rs:53 src/ui/acting/selection_bar.rs:36
 msgid "Forward"
 msgstr "Transférer"
 
@@ -103,15 +103,15 @@ msgstr "Transférer"
 msgid "Unstar"
 msgstr "Retirer l’étoile"
 
-#: src/ui/acting/menu.rs:54 src/ui/acting/selection_bar.rs:34
+#: src/ui/acting/menu.rs:54 src/ui/acting/selection_bar.rs:37
 msgid "Star"
 msgstr "Marquer d’une étoile"
 
-#: src/ui/acting/menu.rs:55
+#: src/ui/acting/menu.rs:55 src/ui/rooms/menu.rs:31
 msgid "Unpin"
 msgstr "Désépingler"
 
-#: src/ui/acting/menu.rs:55
+#: src/ui/acting/menu.rs:55 src/ui/rooms/menu.rs:31
 msgid "Pin"
 msgstr "Épingler"
 
@@ -127,7 +127,8 @@ msgstr "Infos"
 msgid "Select"
 msgstr "Sélectionner"
 
-#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:35
+#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:38
+#: src/ui/lists.rs:90
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -168,7 +169,7 @@ msgstr "Message épinglé"
 msgid "Pinned message {at} of {count}"
 msgstr "Message épinglé {at} sur {count}"
 
-#: src/ui/acting/selection_bar.rs:66
+#: src/ui/acting/selection_bar.rs:69
 #, rust-format
 msgid "{count} selected"
 msgid_plural "{count} selected"
@@ -216,7 +217,7 @@ msgstr "Distribué"
 msgid "Not received yet"
 msgstr "Pas encore reçu"
 
-#: src/ui/acting/starred.rs:34 src/ui/chat.rs:59
+#: src/ui/acting/starred.rs:34 src/ui/chat_layout.rs:49
 msgid "Starred messages"
 msgstr "Messages marqués"
 
@@ -226,56 +227,71 @@ msgstr "Aucun message marqué"
 
 #: src/ui/acting/starred.rs:39
 msgid "Star a message from its menu to find it here."
-msgstr ""
-"Marquez un message d’une étoile depuis son menu pour le retrouver ici."
+msgstr "Marquez un message d’une étoile depuis son menu pour le retrouver ici."
 
-#: src/ui/chat.rs:33 src/ui/dialogs.rs:45
+#: src/ui/chat_layout.rs:23 src/ui/dialogs.rs:45
 msgid "New room"
 msgstr "Nouveau salon"
 
-#: src/ui/chat.rs:34
+#: src/ui/chat_layout.rs:24
 msgid "Join from a link"
 msgstr "Rejoindre avec un lien"
 
-#: src/ui/chat.rs:35
+#: src/ui/chat_layout.rs:25
 msgid "Invite"
 msgstr "Inviter"
 
-#: src/ui/chat.rs:36 src/ui/dialogs.rs:141
+#: src/ui/chat_layout.rs:26 src/ui/dialogs.rs:141
 msgid "People"
 msgstr "Membres"
 
-#: src/ui/chat.rs:37 src/ui/contacts.rs:25
+#: src/ui/chat_layout.rs:27 src/ui/contacts.rs:25 src/ui/search/mod.rs:99
 msgid "Contacts"
 msgstr "Contacts"
 
-#: src/ui/chat.rs:38 src/ui/devices.rs:26
+#: src/ui/chat_layout.rs:28 src/ui/devices.rs:26
 msgid "Devices"
 msgstr "Appareils"
 
-#: src/ui/chat.rs:60
+#: src/ui/chat_layout.rs:50
+msgid "Preferences"
+msgstr "Préférences"
+
+#: src/ui/chat_layout.rs:51
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: src/ui/chat.rs:146
-msgid "Connecting…"
-msgstr "Connexion…"
-
-#: src/ui/chat.rs:164
-msgid "Rooms"
-msgstr "Salons"
-
-#: src/ui/chat.rs:165
-msgid "Conversation"
-msgstr "Conversation"
-
-#: src/ui/chat.rs:193
+#: src/ui/chat_layout.rs:89
 msgid "No room open"
 msgstr "Aucun salon ouvert"
 
-#: src/ui/chat.rs:193
+#: src/ui/chat_layout.rs:89
 msgid "Pick a room, or make one with the + button."
 msgstr "Choisissez un salon, ou créez-en un avec le bouton +."
+
+#: src/ui/chat_layout.rs:107 src/ui/lock.rs:66 src/ui/rooms/menu.rs:43
+msgid "Unlock"
+msgstr "Déverrouiller"
+
+#: src/ui/chat_layout.rs:111
+msgid "This room is locked"
+msgstr "Ce salon est verrouillé"
+
+#: src/ui/chat_layout.rs:112
+msgid "Its messages show after your passcode."
+msgstr "Ses messages s’affichent après votre code."
+
+#: src/ui/chat.rs:113
+msgid "Connecting…"
+msgstr "Connexion…"
+
+#: src/ui/chat.rs:131 src/ui/preferences.rs:24 src/ui/search/mod.rs:93
+msgid "Rooms"
+msgstr "Salons"
+
+#: src/ui/chat.rs:132
+msgid "Conversation"
+msgstr "Conversation"
 
 #: src/ui/composer/context.rs:80
 #, rust-format
@@ -372,7 +388,7 @@ msgid "Forwarded"
 msgstr "Transféré"
 
 #: src/ui/conversation/bubble_parts.rs:47
-#: src/ui/conversation/bubble_parts.rs:78 src/ui/rooms/row.rs:52
+#: src/ui/conversation/bubble_parts.rs:78 src/ui/rooms/row.rs:55
 msgid "This message was deleted"
 msgstr "Ce message a été supprimé"
 
@@ -434,8 +450,8 @@ msgid ""
 "Your devices share your contacts and direct chats. A new device joins once "
 "both screens show the same code."
 msgstr ""
-"Vos appareils partagent vos contacts et vos conversations privées. Un nouvel"
-" appareil vous rejoint quand les deux écrans affichent le même code."
+"Vos appareils partagent vos contacts et vos conversations privées. Un nouvel "
+"appareil vous rejoint quand les deux écrans affichent le même code."
 
 #: src/ui/devices.rs:30
 msgid "_Link a device"
@@ -465,8 +481,7 @@ msgstr "{name} demande à rejoindre"
 #: src/ui/devices.rs:107
 #, rust-format
 msgid "Its screen shows {code}. Let it in once the codes match."
-msgstr ""
-"Son écran affiche {code}. Faites-le entrer quand les codes concordent."
+msgstr "Son écran affiche {code}. Faites-le entrer quand les codes concordent."
 
 #: src/ui/devices.rs:110 src/ui/dialogs.rs:183
 msgid "Let in"
@@ -506,11 +521,11 @@ msgstr ""
 msgid "Joins wait for your approval."
 msgstr "Les demandes d’accès attendent votre accord."
 
-#: src/ui/dialogs.rs:45
+#: src/ui/dialogs.rs:45 src/ui/lists.rs:21
 msgid "Name"
 msgstr "Nom"
 
-#: src/ui/dialogs.rs:45
+#: src/ui/dialogs.rs:45 src/ui/lists.rs:33
 msgid "Create"
 msgstr "Créer"
 
@@ -542,11 +557,13 @@ msgstr "Inviter dans ce salon"
 #: src/ui/dialogs.rs:115
 #, rust-format
 msgid ""
-"Send this link to a person. Copy invite also copies the command an AI agent runs to join.\n"
+"Send this link to a person. Copy invite also copies the command an AI agent "
+"runs to join.\n"
 "\n"
 "{link}"
 msgstr ""
-"Envoyez ce lien à une personne. Copier l’invitation copie aussi la commande qu’un agent IA lance pour rejoindre le salon.\n"
+"Envoyez ce lien à une personne. Copier l’invitation copie aussi la commande "
+"qu’un agent IA lance pour rejoindre le salon.\n"
 "\n"
 "{link}"
 
@@ -582,60 +599,60 @@ msgstr "personne, administrateur"
 msgid "person"
 msgstr "personne"
 
-#: src/ui/events.rs:63
+#: src/ui/events.rs:70
 #, rust-format
 msgid "{name} shared {count} earlier messages"
 msgstr "{name} a partagé {count} messages antérieurs"
 
-#: src/ui/events.rs:81
+#: src/ui/events.rs:88
 msgid "Open Devices to compare its code."
 msgstr "Ouvrez Appareils pour comparer son code."
 
-#: src/ui/events.rs:81
+#: src/ui/events.rs:88
 msgid "Open People to let them in."
 msgstr "Ouvrez Membres pour la faire entrer."
 
-#: src/ui/events.rs:82
+#: src/ui/events.rs:89
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr "{name} demande à rejoindre. {place}"
 
-#: src/ui/events.rs:86
+#: src/ui/events.rs:93
 msgid "Your request to join was declined."
 msgstr "Votre demande d’accès a été refusée."
 
-#: src/ui/events.rs:95
+#: src/ui/events.rs:102
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 "{name} vous a envoyé une invitation. Elle vous attend au-dessus de vos "
 "salons."
 
-#: src/ui/events.rs:118
+#: src/ui/events.rs:125
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr "Votre modification n’a pas été enregistrée : {reason}"
 
-#: src/ui/events.rs:119
+#: src/ui/events.rs:126
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr "Ce changement n’a pas été fait : {reason}"
 
-#: src/ui/events.rs:141
+#: src/ui/events.rs:148
 msgid "Offline"
 msgstr "Hors ligne"
 
-#: src/ui/events.rs:159
+#: src/ui/events.rs:166
 #, rust-format
 msgid "{name} is typing…"
 msgstr "{name} écrit…"
 
-#: src/ui/events.rs:160
+#: src/ui/events.rs:167
 #, rust-format
 msgid "{first} and {second} are typing…"
 msgstr "{first} et {second} écrivent…"
 
-#: src/ui/events.rs:161
+#: src/ui/events.rs:168
 msgid "Several people are typing…"
 msgstr "Plusieurs personnes écrivent…"
 
@@ -703,7 +720,92 @@ msgstr ""
 "Demande envoyée. Le salon s’ouvre quand l’appareil de {name} vous fait "
 "entrer."
 
-#: src/ui/mod.rs:35
+#: src/ui/lists.rs:33 src/ui/rooms/filters.rs:75
+msgid "New list"
+msgstr "Nouvelle liste"
+
+#: src/ui/lists.rs:33
+msgid "Lists group rooms under a chip above the room list."
+msgstr ""
+"Les listes regroupent des salons sous un filtre au-dessus de la liste des "
+"salons."
+
+#: src/ui/lists.rs:49
+msgid "Rename…"
+msgstr "Renommer…"
+
+#: src/ui/lists.rs:50
+msgid "Delete list"
+msgstr "Supprimer la liste"
+
+#: src/ui/lists.rs:73
+msgid "Rename list"
+msgstr "Renommer la liste"
+
+#: src/ui/lists.rs:73
+msgid "Rename"
+msgstr "Renommer"
+
+#: src/ui/lists.rs:87
+#, rust-format
+msgid "Delete {name}?"
+msgstr "Supprimer {name} ?"
+
+#: src/ui/lists.rs:88
+msgid "Its rooms stay in your room list on all your devices."
+msgstr "Ses salons restent dans votre liste de salons sur tous vos appareils."
+
+#: src/ui/lock.rs:63
+msgid "Enter your Buccanet passcode."
+msgstr "Saisissez votre code Buccanet."
+
+#: src/ui/lock.rs:64
+msgid "Passcode"
+msgstr "Code"
+
+#: src/ui/lock.rs:77
+msgid "That passcode is not right."
+msgstr "Ce code n’est pas le bon."
+
+#: src/ui/lock.rs:88
+#, rust-format
+msgid ""
+"Locked rooms open with this passcode on this computer. Use {count} "
+"characters or more."
+msgstr ""
+"Les salons verrouillés s’ouvrent avec ce code sur cet ordinateur. Utilisez "
+"au moins {count} caractères."
+
+#: src/ui/lock.rs:92 src/ui/preferences.rs:46
+msgid "Choose a passcode"
+msgstr "Choisir un code"
+
+#: src/ui/lock.rs:93
+msgid "New passcode"
+msgstr "Nouveau code"
+
+#: src/ui/lock.rs:93
+msgid "Repeat it"
+msgstr "Répétez-le"
+
+#: src/ui/lock.rs:95
+msgid "Save"
+msgstr "Enregistrer"
+
+#: src/ui/lock.rs:103
+msgid "That passcode is too short."
+msgstr "Ce code est trop court."
+
+#: src/ui/lock.rs:105
+msgid "The two passcodes differ."
+msgstr "Les deux codes sont différents."
+
+#: src/ui/lock.rs:131 src/ui/room_view.rs:99
+#, rust-format
+msgid "Unlock {name}"
+msgstr "Déverrouiller {name}"
+
+#: src/ui/mod.rs:42
 msgid "You're already in this room."
 msgstr "Vous êtes déjà dans ce salon."
 
@@ -779,6 +881,47 @@ msgid_plural "{count} hours"
 msgstr[0] "{count} heure"
 msgstr[1] "{count} heures"
 
+#: src/ui/notifications.rs:64
+msgid "New message"
+msgstr "Nouveau message"
+
+#: src/ui/notifications.rs:95
+msgid "New reaction"
+msgstr "Nouvelle réaction"
+
+#: src/ui/notifications.rs:98
+#, rust-format
+msgid "{name} reacted {emoji} to “{excerpt}”"
+msgstr "{name} a réagi {emoji} à « {excerpt} »"
+
+#: src/ui/preferences.rs:26
+msgid "Keep archived rooms archived"
+msgstr "Garder les salons archivés"
+
+#: src/ui/preferences.rs:27
+msgid "A new message leaves an archived room where it is."
+msgstr "Un nouveau message laisse un salon archivé dans les archives."
+
+#: src/ui/preferences.rs:43
+msgid "Locked rooms"
+msgstr "Salons verrouillés"
+
+#: src/ui/preferences.rs:44
+msgid ""
+"Lock a room from its menu in the room list. It opens only after this "
+"passcode."
+msgstr ""
+"Verrouillez un salon depuis son menu dans la liste des salons. Il s’ouvre "
+"ensuite avec ce code."
+
+#: src/ui/preferences.rs:46 src/ui/preferences.rs:65
+msgid "Change passcode"
+msgstr "Changer de code"
+
+#: src/ui/preferences.rs:59
+msgid "Passcode saved."
+msgstr "Code enregistré."
+
 #: src/ui/room_info/member.rs:52
 msgid "Agent, admin"
 msgstr "Agent, administrateur"
@@ -812,32 +955,32 @@ msgstr ""
 "Comparez ces chiffres avec ceux que {name} voit pour vous, en personne ou "
 "lors d’un appel. S’ils sont identiques, personne ne s’interpose entre vous."
 
-#: src/ui/room_info/member.rs:106
+#: src/ui/room_info/member.rs:104
 msgid "Mark as verified"
 msgstr "Marquer comme vérifié"
 
-#: src/ui/room_info/member.rs:130
+#: src/ui/room_info/member.rs:128
 msgid "In this room"
 msgstr "Dans ce salon"
 
-#: src/ui/room_info/member.rs:132
+#: src/ui/room_info/member.rs:130
 msgid "Silence"
 msgstr "Mettre en sourdine"
 
-#: src/ui/room_info/member.rs:133
+#: src/ui/room_info/member.rs:131
 msgid "Their messages do not notify you in this room."
 msgstr "Ses messages ne vous notifient pas dans ce salon."
 
-#: src/ui/room_info/member.rs:145
+#: src/ui/room_info/member.rs:143
 msgid "Contact"
 msgstr "Contact"
 
-#: src/ui/room_info/member.rs:163 src/ui/room_info/report.rs:27
+#: src/ui/room_info/member.rs:161 src/ui/room_info/report.rs:27
 #: src/ui/room_info/report.rs:124
 msgid "Block"
 msgstr "Bloquer"
 
-#: src/ui/room_info/member.rs:168 src/ui/room_info/report.rs:86
+#: src/ui/room_info/member.rs:166 src/ui/room_info/report.rs:86
 msgid "Report"
 msgstr "Signaler"
 
@@ -860,8 +1003,8 @@ msgstr "Retirer {name} ?"
 
 #: src/ui/room_info/mod.rs:42
 msgid ""
-"They stop receiving this room's messages. They can ask to join again with an"
-" invite link."
+"They stop receiving this room's messages. They can ask to join again with an "
+"invite link."
 msgstr ""
 "Cette personne ne reçoit plus les messages du salon. Elle peut redemander à "
 "le rejoindre avec un lien d’invitation."
@@ -873,8 +1016,8 @@ msgstr "Bloquer {name} ?"
 
 #: src/ui/room_info/report.rs:24
 msgid ""
-"Their invitations are deleted unread on all your devices and they leave your"
-" contacts. They are not told, and nothing is reported."
+"Their invitations are deleted unread on all your devices and they leave your "
+"contacts. They are not told, and nothing is reported."
 msgstr ""
 "Ses invitations sont supprimées sans être lues sur tous vos appareils et "
 "elle quitte vos contacts. Elle n’en est pas informée, et aucun signalement "
@@ -953,26 +1096,162 @@ msgstr "Écrire à {name}"
 msgid "Message {room}"
 msgstr "Écrire dans {room}"
 
+#: src/ui/rooms/filters.rs:122
+msgid "All"
+msgstr "Tous"
+
+#: src/ui/rooms/filters.rs:122
+msgid "Unread"
+msgstr "Non lus"
+
+#: src/ui/rooms/filters.rs:122
+msgid "Groups"
+msgstr "Groupes"
+
+#: src/ui/rooms/menu.rs:20
+msgid "Every message"
+msgstr "Chaque message"
+
+#: src/ui/rooms/menu.rs:21
+msgid "Mentions only"
+msgstr "Mentions uniquement"
+
+#: src/ui/rooms/menu.rs:22
+msgid "At most every 10 minutes"
+msgstr "Au plus toutes les 10 minutes"
+
+#: src/ui/rooms/menu.rs:23
+msgid "At most every hour"
+msgstr "Au plus toutes les heures"
+
+#: src/ui/rooms/menu.rs:24
+msgid "Off"
+msgstr "Désactivées"
+
+#: src/ui/rooms/menu.rs:33
+msgid "Mark as read"
+msgstr "Marquer comme lu"
+
+#: src/ui/rooms/menu.rs:33
+msgid "Mark as unread"
+msgstr "Marquer comme non lu"
+
+#: src/ui/rooms/menu.rs:34
+msgid "Unarchive"
+msgstr "Désarchiver"
+
+#: src/ui/rooms/menu.rs:34
+msgid "Archive"
+msgstr "Archiver"
+
+#: src/ui/rooms/menu.rs:40
+msgid "Notifications"
+msgstr "Notifications"
+
+#: src/ui/rooms/menu.rs:41
+msgid "Lists"
+msgstr "Listes"
+
+#: src/ui/rooms/menu.rs:43
+msgid "Lock"
+msgstr "Verrouiller"
+
+#: src/ui/rooms/menu.rs:63
+msgid "New list…"
+msgstr "Nouvelle liste…"
+
+#: src/ui/rooms/mod.rs:193
+msgid "Back to the rooms"
+msgstr "Retour aux salons"
+
+#: src/ui/rooms/mod.rs:197
+msgid "Archived"
+msgstr "Archivés"
+
+#: src/ui/rooms/mod.rs:210
+#, rust-format
+msgid "Archived · {count} room"
+msgid_plural "Archived · {count} rooms"
+msgstr[0] "Archivés · {count} salon"
+msgstr[1] "Archivés · {count} salons"
+
 #: src/ui/rooms/row.rs:31
 msgid "Untitled room"
 msgstr "Salon sans titre"
 
-#: src/ui/rooms/row.rs:36
+#: src/ui/rooms/row.rs:36 src/ui/rooms/row.rs:117 src/ui/search/mod.rs:152
+msgid "Locked"
+msgstr "Verrouillé"
+
+#: src/ui/rooms/row.rs:39
 msgid "Draft:"
 msgstr "Brouillon :"
 
-#: src/ui/rooms/row.rs:39
+#: src/ui/rooms/row.rs:42
 msgid "No messages yet"
 msgstr "Aucun message pour l’instant"
 
-#: src/ui/rooms/row.rs:45
+#: src/ui/rooms/row.rs:48
 msgid "You:"
 msgstr "Vous :"
 
-#: src/ui/rooms/row.rs:48
+#: src/ui/rooms/row.rs:51
 #, rust-format
 msgid "{name}:"
 msgstr "{name} :"
+
+#: src/ui/rooms/row.rs:115
+msgid "Pinned"
+msgstr "Épinglé"
+
+#: src/ui/rooms/row.rs:116
+msgid "Muted"
+msgstr "En sourdine"
+
+#: src/ui/rooms/row.rs:145
+msgid "Marked as unread"
+msgstr "Marqué comme non lu"
+
+#: src/ui/search/in_room.rs:38 src/ui/search/in_room.rs:60
+msgid "Search this room"
+msgstr "Rechercher dans ce salon"
+
+#: src/ui/search/in_room.rs:41
+msgid "Older match"
+msgstr "Résultat plus ancien"
+
+#: src/ui/search/in_room.rs:42
+msgid "Newer match"
+msgstr "Résultat plus récent"
+
+#: src/ui/search/in_room.rs:46
+msgid "Go to a date"
+msgstr "Aller à une date"
+
+#: src/ui/search/in_room.rs:150
+msgid "No match"
+msgstr "Aucun résultat"
+
+#: src/ui/search/in_room.rs:151
+#, rust-format
+msgid "{at} of {count}"
+msgstr "{at} sur {count}"
+
+#: src/ui/search/in_room.rs:169
+msgid "No message on or after that day"
+msgstr "Aucun message à partir de ce jour"
+
+#: src/ui/search/mod.rs:40
+msgid "Search"
+msgstr "Rechercher"
+
+#: src/ui/search/mod.rs:105
+msgid "Messages"
+msgstr "Messages"
+
+#: src/ui/search/mod.rs:111
+msgid "Nothing found"
+msgstr "Aucun résultat"
 
 #: src/ui/window.rs:35
 msgid ""

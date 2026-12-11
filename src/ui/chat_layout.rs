@@ -1,0 +1,116 @@
+//! How the chat view is laid out: the sidebar with its header, search field, filter chips,
+//! rooms and footer; the content with the room's header, the search bar, the pinned bar, the
+//! conversation and the composer.
+
+use adw::prelude::*;
+use gtk::gio;
+
+use super::chat::Chat;
+use crate::i18n::tr;
+
+pub struct Buttons {
+    pub new_room: gtk::Button,
+    pub join: gtk::Button,
+    pub invite: gtk::Button,
+    pub people: gtk::Button,
+    pub contacts: gtk::Button,
+    pub devices: gtk::Button,
+}
+
+impl Buttons {
+    pub fn new() -> Self {
+        Self {
+            new_room: icon_button("list-add-symbolic", &tr("New room"), "new-room"),
+            join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
+            invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
+            people: icon_button("system-users-symbolic", &tr("People"), "people"),
+            contacts: text_button(&tr("Contacts"), "contacts"),
+            devices: text_button(&tr("Devices"), "devices"),
+        }
+    }
+}
+
+fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::builder().icon_name(icon).tooltip_text(said).build();
+    button.update_property(&[gtk::accessible::Property::Label(said)]);
+    button.set_widget_name(name);
+    button
+}
+
+fn text_button(label: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::with_label(label);
+    button.set_widget_name(name);
+    button
+}
+
+/// The sidebar's menu: what is not a room.
+fn main_menu() -> gtk::MenuButton {
+    let menu = gio::Menu::new();
+    menu.append(Some(&tr("Starred messages")), Some("chat.starred"));
+    menu.append(Some(&tr("Preferences")), Some("chat.preferences"));
+    let button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text(tr("Main menu")).build();
+    button.set_widget_name("main-menu");
+    button
+}
+
+impl Chat {
+    pub(super) fn sidebar(&self) -> adw::ToolbarView {
+        let header = adw::HeaderBar::builder().title_widget(&self.status).build();
+        header.pack_start(&self.buttons.join);
+        header.pack_end(&main_menu());
+        header.pack_end(&self.buttons.new_room);
+        let filters = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["sidebar-filters"]).build();
+        filters.append(&self.search.entry);
+        filters.append(&self.chips.widget);
+        let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["sidebar-column"]).build();
+        column.append(&self.invitations_list);
+        column.append(&self.room_list.archived_entry);
+        column.append(&self.room_list.archived_header);
+        column.append(&self.room_list.widget);
+        self.sidebar_stack.add_named(&gtk::ScrolledWindow::builder().vexpand(true).child(&column).build(), Some("rooms"));
+        self.sidebar_stack.add_named(&self.search.results, Some("search"));
+        let footer = gtk::Box::builder().homogeneous(true).css_classes(["sidebar-footer"]).build();
+        footer.append(&self.buttons.contacts);
+        footer.append(&self.buttons.devices);
+        let sidebar = adw::ToolbarView::new();
+        sidebar.add_top_bar(&header);
+        sidebar.add_top_bar(&filters);
+        sidebar.set_content(Some(&self.sidebar_stack));
+        sidebar.add_bottom_bar(&footer);
+        sidebar
+    }
+
+    pub(super) fn content_page(&self) -> adw::ToolbarView {
+        let header = adw::HeaderBar::builder().title_widget(&self.title).build();
+        header.pack_end(&self.buttons.invite);
+        header.pack_end(&self.buttons.people);
+        header.pack_end(&self.room_search.toggle);
+        let empty =
+            adw::StatusPage::builder().title(tr("No room open")).description(tr("Pick a room, or make one with the + button.")).build();
+        self.content.add_named(&empty, Some("empty"));
+        self.content.add_named(&self.conversation.widget, Some("conversation"));
+        self.content.add_named(&self.locked_page, Some("locked"));
+        self.header_stack.add_named(&header, Some("room"));
+        self.header_stack.add_named(&self.selection_bar.widget, Some("selection"));
+        let content = adw::ToolbarView::new();
+        content.add_top_bar(&self.header_stack);
+        content.add_top_bar(&self.room_search.bar);
+        content.add_top_bar(&self.pinned.widget);
+        content.set_content(Some(&self.content));
+        content.add_bottom_bar(&self.composer.widget);
+        content
+    }
+}
+
+/// What a locked room shows until the passcode opens it.
+pub fn locked_page() -> (adw::StatusPage, gtk::Button) {
+    let unlock = gtk::Button::builder().label(tr("Unlock")).css_classes(["suggested-action", "pill"]).halign(gtk::Align::Center).build();
+    unlock.set_widget_name("unlock");
+    let page = adw::StatusPage::builder()
+        .icon_name("system-lock-screen-symbolic")
+        .title(tr("This room is locked"))
+        .description(tr("Its messages show after your passcode."))
+        .child(&unlock)
+        .build();
+    (page, unlock)
+}

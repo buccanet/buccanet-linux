@@ -1,5 +1,7 @@
 mod acting;
 pub mod chat;
+mod chat_layout;
+mod chat_wiring;
 mod composer;
 pub mod contacts;
 mod conversation;
@@ -10,11 +12,16 @@ mod format;
 pub mod invitations;
 mod links;
 mod list_model;
+mod lists;
+mod lock;
 mod notes;
+mod notifications;
+mod preferences;
 mod rich_text;
 mod room_info;
 mod room_view;
 mod rooms;
+mod search;
 mod sending;
 pub mod window;
 

@@ -70,6 +70,59 @@
   border-spacing: var(--space-1);
 }
 
+.sidebar-filters {
+  padding: 0 var(--space-2) var(--space-2);
+  border-spacing: var(--space-2);
+}
+
+.filter-bar,
+.filter-chips {
+  border-spacing: var(--space-1);
+}
+
+.chip {
+  min-height: 28px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+}
+
+.archived-entry,
+.archived-header {
+  margin: 0 var(--space-2);
+}
+
+.archived-entry-content {
+  border-spacing: var(--space-3);
+  padding: 0 var(--space-2);
+}
+
+.archived-header {
+  border-spacing: var(--space-2);
+}
+
+.room-state {
+  -gtk-icon-size: 14px;
+}
+
+.unread-badge.dot {
+  min-width: 10px;
+  min-height: 10px;
+  padding: 0;
+}
+
+.search-section {
+  margin: var(--space-3) var(--space-2) 0;
+}
+
+.search-hit {
+  padding: var(--space-1) var(--space-1);
+  border-spacing: 2px;
+}
+
+.room-search {
+  border-spacing: var(--space-2);
+}
+
 .draft-prefix {
   color: var(--draft-color);
 }

@@ -61,7 +61,11 @@ impl Conversation {
             (state.highlight, state.at_bottom, state.settled) = (Some(message_id.to_string()), false, true);
         }
         self.redraw();
-        let found = self.rows.items().iter().position(|row| matches!(row, Row::Message(entry) if entry.message.id == message_id));
+        let found = self.rows.items().iter().position(|row| match row {
+            Row::Message(entry) => entry.message.id == message_id,
+            Row::System(note) => note.id == message_id,
+            Row::Day(_) | Row::Unread => false,
+        });
         if let Some(index) = found {
             self.view.scroll_to(index as u32, gtk::ListScrollFlags::NONE, None);
         }

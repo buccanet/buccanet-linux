@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 07:45+0200\n"
+"POT-Creation-Date: 2026-12-11 08:12+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -42,7 +42,8 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
-#: src/ui/acting/selection_bar.rs:29 src/ui/dialogs.rs:34
+#: src/ui/acting/selection_bar.rs:32 src/ui/dialogs.rs:34 src/ui/lists.rs:25
+#: src/ui/lists.rs:90 src/ui/lock.rs:66 src/ui/lock.rs:95
 #: src/ui/room_info/mod.rs:44 src/ui/room_info/report.rs:27
 #: src/ui/room_info/report.rs:86
 msgid "Cancel"
@@ -89,15 +90,15 @@ msgid_plural "{count} messages forwarded"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/acting/menu.rs:51
+#: src/ui/acting/menu.rs:51 src/ui/notifications.rs:122
 msgid "Reply"
 msgstr ""
 
-#: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:32
+#: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:35
 msgid "Copy"
 msgstr ""
 
-#: src/ui/acting/menu.rs:53 src/ui/acting/selection_bar.rs:33
+#: src/ui/acting/menu.rs:53 src/ui/acting/selection_bar.rs:36
 msgid "Forward"
 msgstr ""
 
@@ -105,15 +106,15 @@ msgstr ""
 msgid "Unstar"
 msgstr ""
 
-#: src/ui/acting/menu.rs:54 src/ui/acting/selection_bar.rs:34
+#: src/ui/acting/menu.rs:54 src/ui/acting/selection_bar.rs:37
 msgid "Star"
 msgstr ""
 
-#: src/ui/acting/menu.rs:55
+#: src/ui/acting/menu.rs:55 src/ui/rooms/menu.rs:31
 msgid "Unpin"
 msgstr ""
 
-#: src/ui/acting/menu.rs:55
+#: src/ui/acting/menu.rs:55 src/ui/rooms/menu.rs:31
 msgid "Pin"
 msgstr ""
 
@@ -129,7 +130,8 @@ msgstr ""
 msgid "Select"
 msgstr ""
 
-#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:35
+#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:38
+#: src/ui/lists.rs:90
 msgid "Delete"
 msgstr ""
 
@@ -170,7 +172,7 @@ msgstr ""
 msgid "Pinned message {at} of {count}"
 msgstr ""
 
-#: src/ui/acting/selection_bar.rs:66
+#: src/ui/acting/selection_bar.rs:69
 #, rust-format
 msgid "{count} selected"
 msgid_plural "{count} selected"
@@ -218,7 +220,7 @@ msgstr ""
 msgid "Not received yet"
 msgstr ""
 
-#: src/ui/acting/starred.rs:34 src/ui/chat.rs:59
+#: src/ui/acting/starred.rs:34 src/ui/chat_layout.rs:49
 msgid "Starred messages"
 msgstr ""
 
@@ -230,52 +232,68 @@ msgstr ""
 msgid "Star a message from its menu to find it here."
 msgstr ""
 
-#: src/ui/chat.rs:33 src/ui/dialogs.rs:45
+#: src/ui/chat_layout.rs:23 src/ui/dialogs.rs:45
 msgid "New room"
 msgstr ""
 
-#: src/ui/chat.rs:34
+#: src/ui/chat_layout.rs:24
 msgid "Join from a link"
 msgstr ""
 
-#: src/ui/chat.rs:35
+#: src/ui/chat_layout.rs:25
 msgid "Invite"
 msgstr ""
 
-#: src/ui/chat.rs:36 src/ui/dialogs.rs:141
+#: src/ui/chat_layout.rs:26 src/ui/dialogs.rs:141
 msgid "People"
 msgstr ""
 
-#: src/ui/chat.rs:37 src/ui/contacts.rs:25
+#: src/ui/chat_layout.rs:27 src/ui/contacts.rs:25 src/ui/search/mod.rs:99
 msgid "Contacts"
 msgstr ""
 
-#: src/ui/chat.rs:38 src/ui/devices.rs:26
+#: src/ui/chat_layout.rs:28 src/ui/devices.rs:26
 msgid "Devices"
 msgstr ""
 
-#: src/ui/chat.rs:60
+#: src/ui/chat_layout.rs:50
+msgid "Preferences"
+msgstr ""
+
+#: src/ui/chat_layout.rs:51
 msgid "Main menu"
 msgstr ""
 
-#: src/ui/chat.rs:146
-msgid "Connecting…"
-msgstr ""
-
-#: src/ui/chat.rs:164
-msgid "Rooms"
-msgstr ""
-
-#: src/ui/chat.rs:165
-msgid "Conversation"
-msgstr ""
-
-#: src/ui/chat.rs:193
+#: src/ui/chat_layout.rs:89
 msgid "No room open"
 msgstr ""
 
-#: src/ui/chat.rs:193
+#: src/ui/chat_layout.rs:89
 msgid "Pick a room, or make one with the + button."
+msgstr ""
+
+#: src/ui/chat_layout.rs:107 src/ui/lock.rs:66 src/ui/rooms/menu.rs:43
+msgid "Unlock"
+msgstr ""
+
+#: src/ui/chat_layout.rs:111
+msgid "This room is locked"
+msgstr ""
+
+#: src/ui/chat_layout.rs:112
+msgid "Its messages show after your passcode."
+msgstr ""
+
+#: src/ui/chat.rs:113
+msgid "Connecting…"
+msgstr ""
+
+#: src/ui/chat.rs:131 src/ui/preferences.rs:24 src/ui/search/mod.rs:93
+msgid "Rooms"
+msgstr ""
+
+#: src/ui/chat.rs:132
+msgid "Conversation"
 msgstr ""
 
 #: src/ui/composer/context.rs:80
@@ -369,7 +387,7 @@ msgid "Forwarded"
 msgstr ""
 
 #: src/ui/conversation/bubble_parts.rs:47
-#: src/ui/conversation/bubble_parts.rs:78 src/ui/rooms/row.rs:52
+#: src/ui/conversation/bubble_parts.rs:78 src/ui/rooms/row.rs:55
 msgid "This message was deleted"
 msgstr ""
 
@@ -494,11 +512,11 @@ msgstr ""
 msgid "Joins wait for your approval."
 msgstr ""
 
-#: src/ui/dialogs.rs:45
+#: src/ui/dialogs.rs:45 src/ui/lists.rs:21
 msgid "Name"
 msgstr ""
 
-#: src/ui/dialogs.rs:45
+#: src/ui/dialogs.rs:45 src/ui/lists.rs:33
 msgid "Create"
 msgstr ""
 
@@ -565,58 +583,58 @@ msgstr ""
 msgid "person"
 msgstr ""
 
-#: src/ui/events.rs:63
+#: src/ui/events.rs:70
 #, rust-format
 msgid "{name} shared {count} earlier messages"
 msgstr ""
 
-#: src/ui/events.rs:81
+#: src/ui/events.rs:88
 msgid "Open Devices to compare its code."
 msgstr ""
 
-#: src/ui/events.rs:81
+#: src/ui/events.rs:88
 msgid "Open People to let them in."
 msgstr ""
 
-#: src/ui/events.rs:82
+#: src/ui/events.rs:89
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr ""
 
-#: src/ui/events.rs:86
+#: src/ui/events.rs:93
 msgid "Your request to join was declined."
 msgstr ""
 
-#: src/ui/events.rs:95
+#: src/ui/events.rs:102
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 
-#: src/ui/events.rs:118
+#: src/ui/events.rs:125
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:119
+#: src/ui/events.rs:126
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:141
+#: src/ui/events.rs:148
 msgid "Offline"
 msgstr ""
 
-#: src/ui/events.rs:159
+#: src/ui/events.rs:166
 #, rust-format
 msgid "{name} is typing…"
 msgstr ""
 
-#: src/ui/events.rs:160
+#: src/ui/events.rs:167
 #, rust-format
 msgid "{first} and {second} are typing…"
 msgstr ""
 
-#: src/ui/events.rs:161
+#: src/ui/events.rs:168
 msgid "Several people are typing…"
 msgstr ""
 
@@ -679,7 +697,88 @@ msgstr ""
 msgid "Asked to join. The room opens once {name}'s device lets you in."
 msgstr ""
 
-#: src/ui/mod.rs:35
+#: src/ui/lists.rs:33 src/ui/rooms/filters.rs:75
+msgid "New list"
+msgstr ""
+
+#: src/ui/lists.rs:33
+msgid "Lists group rooms under a chip above the room list."
+msgstr ""
+
+#: src/ui/lists.rs:49
+msgid "Rename…"
+msgstr ""
+
+#: src/ui/lists.rs:50
+msgid "Delete list"
+msgstr ""
+
+#: src/ui/lists.rs:73
+msgid "Rename list"
+msgstr ""
+
+#: src/ui/lists.rs:73
+msgid "Rename"
+msgstr ""
+
+#: src/ui/lists.rs:87
+#, rust-format
+msgid "Delete {name}?"
+msgstr ""
+
+#: src/ui/lists.rs:88
+msgid "Its rooms stay in your room list on all your devices."
+msgstr ""
+
+#: src/ui/lock.rs:63
+msgid "Enter your Buccanet passcode."
+msgstr ""
+
+#: src/ui/lock.rs:64
+msgid "Passcode"
+msgstr ""
+
+#: src/ui/lock.rs:77
+msgid "That passcode is not right."
+msgstr ""
+
+#: src/ui/lock.rs:88
+#, rust-format
+msgid ""
+"Locked rooms open with this passcode on this computer. Use {count} "
+"characters or more."
+msgstr ""
+
+#: src/ui/lock.rs:92 src/ui/preferences.rs:46
+msgid "Choose a passcode"
+msgstr ""
+
+#: src/ui/lock.rs:93
+msgid "New passcode"
+msgstr ""
+
+#: src/ui/lock.rs:93
+msgid "Repeat it"
+msgstr ""
+
+#: src/ui/lock.rs:95
+msgid "Save"
+msgstr ""
+
+#: src/ui/lock.rs:103
+msgid "That passcode is too short."
+msgstr ""
+
+#: src/ui/lock.rs:105
+msgid "The two passcodes differ."
+msgstr ""
+
+#: src/ui/lock.rs:131 src/ui/room_view.rs:99
+#, rust-format
+msgid "Unlock {name}"
+msgstr ""
+
+#: src/ui/mod.rs:42
 msgid "You're already in this room."
 msgstr ""
 
@@ -755,6 +854,45 @@ msgid_plural "{count} hours"
 msgstr[0] ""
 msgstr[1] ""
 
+#: src/ui/notifications.rs:64
+msgid "New message"
+msgstr ""
+
+#: src/ui/notifications.rs:95
+msgid "New reaction"
+msgstr ""
+
+#: src/ui/notifications.rs:98
+#, rust-format
+msgid "{name} reacted {emoji} to “{excerpt}”"
+msgstr ""
+
+#: src/ui/preferences.rs:26
+msgid "Keep archived rooms archived"
+msgstr ""
+
+#: src/ui/preferences.rs:27
+msgid "A new message leaves an archived room where it is."
+msgstr ""
+
+#: src/ui/preferences.rs:43
+msgid "Locked rooms"
+msgstr ""
+
+#: src/ui/preferences.rs:44
+msgid ""
+"Lock a room from its menu in the room list. It opens only after this "
+"passcode."
+msgstr ""
+
+#: src/ui/preferences.rs:46 src/ui/preferences.rs:65
+msgid "Change passcode"
+msgstr ""
+
+#: src/ui/preferences.rs:59
+msgid "Passcode saved."
+msgstr ""
+
 #: src/ui/room_info/member.rs:52
 msgid "Agent, admin"
 msgstr ""
@@ -786,32 +924,32 @@ msgid ""
 "call. When they match, nobody sits between you."
 msgstr ""
 
-#: src/ui/room_info/member.rs:106
+#: src/ui/room_info/member.rs:104
 msgid "Mark as verified"
 msgstr ""
 
-#: src/ui/room_info/member.rs:130
+#: src/ui/room_info/member.rs:128
 msgid "In this room"
 msgstr ""
 
-#: src/ui/room_info/member.rs:132
+#: src/ui/room_info/member.rs:130
 msgid "Silence"
 msgstr ""
 
-#: src/ui/room_info/member.rs:133
+#: src/ui/room_info/member.rs:131
 msgid "Their messages do not notify you in this room."
 msgstr ""
 
-#: src/ui/room_info/member.rs:145
+#: src/ui/room_info/member.rs:143
 msgid "Contact"
 msgstr ""
 
-#: src/ui/room_info/member.rs:163 src/ui/room_info/report.rs:27
+#: src/ui/room_info/member.rs:161 src/ui/room_info/report.rs:27
 #: src/ui/room_info/report.rs:124
 msgid "Block"
 msgstr ""
 
-#: src/ui/room_info/member.rs:168 src/ui/room_info/report.rs:86
+#: src/ui/room_info/member.rs:166 src/ui/room_info/report.rs:86
 msgid "Report"
 msgstr ""
 
@@ -920,25 +1058,161 @@ msgstr ""
 msgid "Message {room}"
 msgstr ""
 
+#: src/ui/rooms/filters.rs:122
+msgid "All"
+msgstr ""
+
+#: src/ui/rooms/filters.rs:122
+msgid "Unread"
+msgstr ""
+
+#: src/ui/rooms/filters.rs:122
+msgid "Groups"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:20
+msgid "Every message"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:21
+msgid "Mentions only"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:22
+msgid "At most every 10 minutes"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:23
+msgid "At most every hour"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:24
+msgid "Off"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:33
+msgid "Mark as read"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:33
+msgid "Mark as unread"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:34
+msgid "Unarchive"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:34
+msgid "Archive"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:40
+msgid "Notifications"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:41
+msgid "Lists"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:43
+msgid "Lock"
+msgstr ""
+
+#: src/ui/rooms/menu.rs:63
+msgid "New list…"
+msgstr ""
+
+#: src/ui/rooms/mod.rs:193
+msgid "Back to the rooms"
+msgstr ""
+
+#: src/ui/rooms/mod.rs:197
+msgid "Archived"
+msgstr ""
+
+#: src/ui/rooms/mod.rs:210
+#, rust-format
+msgid "Archived · {count} room"
+msgid_plural "Archived · {count} rooms"
+msgstr[0] ""
+msgstr[1] ""
+
 #: src/ui/rooms/row.rs:31
 msgid "Untitled room"
 msgstr ""
 
-#: src/ui/rooms/row.rs:36
-msgid "Draft:"
+#: src/ui/rooms/row.rs:36 src/ui/rooms/row.rs:117 src/ui/search/mod.rs:152
+msgid "Locked"
 msgstr ""
 
 #: src/ui/rooms/row.rs:39
+msgid "Draft:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:42
 msgid "No messages yet"
 msgstr ""
 
-#: src/ui/rooms/row.rs:45
+#: src/ui/rooms/row.rs:48
 msgid "You:"
 msgstr ""
 
-#: src/ui/rooms/row.rs:48
+#: src/ui/rooms/row.rs:51
 #, rust-format
 msgid "{name}:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:115
+msgid "Pinned"
+msgstr ""
+
+#: src/ui/rooms/row.rs:116
+msgid "Muted"
+msgstr ""
+
+#: src/ui/rooms/row.rs:145
+msgid "Marked as unread"
+msgstr ""
+
+#: src/ui/search/in_room.rs:38 src/ui/search/in_room.rs:60
+msgid "Search this room"
+msgstr ""
+
+#: src/ui/search/in_room.rs:41
+msgid "Older match"
+msgstr ""
+
+#: src/ui/search/in_room.rs:42
+msgid "Newer match"
+msgstr ""
+
+#: src/ui/search/in_room.rs:46
+msgid "Go to a date"
+msgstr ""
+
+#: src/ui/search/in_room.rs:150
+msgid "No match"
+msgstr ""
+
+#: src/ui/search/in_room.rs:151
+#, rust-format
+msgid "{at} of {count}"
+msgstr ""
+
+#: src/ui/search/in_room.rs:169
+msgid "No message on or after that day"
+msgstr ""
+
+#: src/ui/search/mod.rs:40
+msgid "Search"
+msgstr ""
+
+#: src/ui/search/mod.rs:105
+msgid "Messages"
+msgstr ""
+
+#: src/ui/search/mod.rs:111
+msgid "Nothing found"
 msgstr ""
 
 #: src/ui/window.rs:35

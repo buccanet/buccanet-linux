@@ -2,7 +2,7 @@
 //! message or of the draft, and the unread badge.
 
 use adw::prelude::*;
-use buccanet_sdk::RoomInfo;
+use buccanet_sdk::{NotificationLevel, RoomInfo};
 use gtk::gdk;
 
 use crate::i18n::{tr, tr_f};
@@ -32,6 +32,9 @@ pub fn room_name(room: &RoomInfo) -> String {
 }
 
 pub fn preview(room: &RoomInfo) -> Preview {
+    if room.locked {
+        return Preview { prefix: None, text: tr("Locked"), draft: false };
+    }
     if let Some(draft) = &room.draft {
         return Preview { prefix: Some(tr("Draft:")), text: one_line(draft), draft: true };
     }
@@ -89,6 +92,13 @@ fn title_line(room: &RoomInfo, name: &str) -> gtk::Box {
         .css_classes(["heading"])
         .build();
     line.append(&title);
+    for (shown, icon, said) in state_icons(room) {
+        if shown {
+            let image = gtk::Image::builder().icon_name(icon).tooltip_text(&said).css_classes(["room-state", "dim-label"]).build();
+            image.update_property(&[gtk::accessible::Property::Label(&said)]);
+            line.append(&image);
+        }
+    }
     let time = format::local_of_ms(room.last_activity_ms).map(|moment| format::contextual(&moment, &format::now())).unwrap_or_default();
     let time = gtk::Label::builder().label(time).css_classes(["caption", "numeric", "dim-label", "room-time"]).build();
     if room.unread > 0 {
@@ -97,6 +107,15 @@ fn title_line(room: &RoomInfo, name: &str) -> gtk::Box {
     }
     line.append(&time);
     line
+}
+
+/// Pinned, muted and locked, each shown when it applies.
+fn state_icons(room: &RoomInfo) -> [(bool, &'static str, String); 3] {
+    [
+        (room.pinned_at_ms.is_some(), "view-pin-symbolic", tr("Pinned")),
+        (room.notifications != NotificationLevel::Every, "notifications-disabled-symbolic", tr("Muted")),
+        (room.locked, "system-lock-screen-symbolic", tr("Locked")),
+    ]
 }
 
 fn preview_line(room: &RoomInfo) -> gtk::Box {
@@ -116,12 +135,18 @@ fn preview_line(room: &RoomInfo) -> gtk::Box {
         .css_classes(["dim-label"])
         .build();
     line.append(&text);
-    if room.unread > 0 {
+    if room.unread > 0 || room.marked_unread {
+        // Marked unread with nothing new: a dot without a count.
+        let count = if room.unread > 0 { room.unread.to_string() } else { String::new() };
         let badge = gtk::Label::builder()
-            .label(room.unread.to_string())
+            .label(count)
             .valign(gtk::Align::Center)
             .css_classes(["caption-heading", "numeric", "unread-badge"])
             .build();
+        if room.unread == 0 {
+            badge.add_css_class("dot");
+            badge.set_tooltip_text(Some(&tr("Marked as unread")));
+        }
         line.append(&badge);
     }
     line

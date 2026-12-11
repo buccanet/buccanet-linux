@@ -369,6 +369,7 @@ dependencies = [
 name = "buccanet-linux"
 version = "0.1.0"
 dependencies = [
+ "argon2",
  "async-channel",
  "buccanet-sdk",
  "gettext-rs",
@@ -377,6 +378,7 @@ dependencies = [
  "libadwaita",
  "linkify",
  "oo7",
+ "rand_core 0.6.4",
  "serde",
  "serde_json",
  "tokio",

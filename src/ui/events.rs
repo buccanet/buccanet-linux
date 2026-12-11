@@ -7,6 +7,7 @@ use buccanet_sdk::{Activity, ChatMessage, ClientEvent, RoomInfo};
 use gtk::glib;
 
 use super::chat::Chat;
+use super::notifications::Notifier;
 use super::{acting, contacts, devices, invitations, plain_toast};
 use crate::i18n::{tr, tr_f};
 use crate::session::{Host, on_runtime};
@@ -35,7 +36,13 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             }
         }
         ClientEvent::Message { message } => {
-            chat.conversation.add(with_delivery(chat, message).await);
+            chat.conversation.add(with_delivery(chat, message.clone()).await);
+            chat.refresh_rooms().await;
+            Notifier::message(chat, message);
+        }
+        ClientEvent::ReactionReceived { room_id, emoji, name, excerpt, .. } => Notifier::reaction(chat, &room_id, &emoji, &name, &excerpt),
+        ClientEvent::ListsUpdated { lists } => {
+            chat.set_lists(lists);
             chat.refresh_rooms().await;
         }
         ClientEvent::Outgoing { message } => {
