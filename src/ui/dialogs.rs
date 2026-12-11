@@ -137,24 +137,38 @@ pub fn people(chat: &Rc<Chat>) {
     for request in chat.pending.borrow().iter().filter(|request| request.room_id == room_id) {
         list.append(&pending_row(chat, &room_id, request));
     }
-    for member in &room.members {
-        let row = member_row(member);
-        if let Some(action) = super::contacts::member_action(chat, member) {
-            row.add_suffix(&action);
-        }
-        list.append(&row);
-    }
     let dialog = adw::AlertDialog::new(
         Some(&tr("People")),
         Some(&tr("Messages and names are end to end encrypted with MLS. The relay stores sealed messages and knows no member list.")),
     );
+    for member in &room.members {
+        list.append(&member_row(chat, &dialog, member));
+    }
     dialog.set_extra_child(Some(&list));
     dialog.add_response("close", &tr("Close"));
     dialog.present(Some(&chat.toasts));
 }
 
+/// A member with the contact action; activating the row opens the member's sheet.
+fn member_row(chat: &Rc<Chat>, dialog: &adw::AlertDialog, member: &MemberInfo) -> adw::ActionRow {
+    let row = member_line(member);
+    if let Some(action) = super::contacts::member_action(chat, member) {
+        row.add_suffix(&action);
+    }
+    if member.verified {
+        row.add_suffix(&gtk::Image::builder().icon_name("security-high-symbolic").tooltip_text(tr("Verified")).build());
+    }
+    row.set_activatable(true);
+    let (chat, dialog, device_id) = (chat.clone(), dialog.clone(), member.device_id.clone());
+    row.connect_activated(move |_| {
+        dialog.close();
+        super::room_info::member_sheet(&chat, &device_id);
+    });
+    row
+}
+
 /// Names are chosen by the devices that join, so rows show them as plain text.
-fn member_row(member: &MemberInfo) -> adw::ActionRow {
+fn member_line(member: &MemberInfo) -> adw::ActionRow {
     let role = match (member.kind == DeviceKind::Agent, member.admin) {
         (true, true) => tr("agent, admin"),
         (true, false) => tr("agent"),

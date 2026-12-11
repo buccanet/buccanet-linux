@@ -22,7 +22,8 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
             match request {
                 Request::Typing { room_id, active } => typing(&chat.client, room_id, active),
                 Request::Draft { room_id, text } => keep_draft(&chat.client, room_id, text).await,
-                Request::Send { room_id, text } => send(&chat, room_id, text).await,
+                Request::Send { room_id, text, reply_to } => send(&chat, room_id, text, reply_to).await,
+                Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
             }
         }
     });
@@ -43,18 +44,41 @@ async fn keep_draft(client: &Client, room_id: String, text: String) {
     }
 }
 
-/// Queues the text: its bubble shows at once with a clock, and the outbox sends it. A text the
-/// SDK cannot queue goes back to the composer.
-async fn send(chat: &Rc<Chat>, room_id: String, text: String) {
+/// Queues the text, as a reply when it answers a message: its bubble shows at once with a
+/// clock, and the outbox sends it. A text the SDK cannot queue goes back to the composer.
+async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<String>) {
     let client = chat.client.clone();
     let (room, queued_text) = (room_id.clone(), text.clone());
-    match on_runtime(async move { client.queue_text(&room, &queued_text).await }).await {
+    let queued = on_runtime(async move {
+        match reply_to {
+            Some(target) => client.queue_reply(&room, &queued_text, &target).await,
+            None => client.queue_text(&room, &queued_text).await,
+        }
+    });
+    match queued.await {
         Ok(message) => {
             chat.conversation.add(message);
             chat.refresh_rooms().await;
         }
         Err(error) => {
             chat.composer.give_back(&room_id, &text);
+            chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
+        }
+    }
+}
+
+/// Saves an edit: the bubble changes in place and shows Edited. A refused edit comes back to the
+/// composer.
+async fn edit(chat: &Rc<Chat>, room_id: String, message_id: String, text: String) {
+    let client = chat.client.clone();
+    let (room, id, new_text) = (room_id.clone(), message_id.clone(), text.clone());
+    match on_runtime(async move { client.edit_message(&room, &id, &new_text).await }).await {
+        Ok(message) => {
+            chat.conversation.replace(message);
+            chat.refresh_rooms().await;
+        }
+        Err(error) => {
+            chat.composer.start_edit(&message_id, &text);
             chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
         }
     }
@@ -96,7 +120,9 @@ async fn discard_message(chat: &Rc<Chat>, message_id: String) {
     let (client, id) = (chat.client.clone(), message_id.clone());
     match on_runtime(async move { client.discard_message(&room_id, &id).await }).await {
         Ok(()) => {
-            chat.conversation.discard(&message_id);
+            if let Some(room_id) = chat.conversation.room() {
+                chat.conversation.remove(&room_id, &[message_id]);
+            }
             chat.refresh_rooms().await;
         }
         Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),

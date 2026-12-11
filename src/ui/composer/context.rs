@@ -1,0 +1,90 @@
+//! What the composer's text is for besides a new message: a reply, shown as a quote card above
+//! the field, or an edit, shown as a banner with Cancel. Each room keeps its own.
+
+use buccanet_sdk::ChatMessage;
+use gtk::prelude::*;
+
+use crate::i18n::{tr, tr_f};
+
+/// The most characters of the quoted text the card shows.
+const EXCERPT_CHARS: usize = 120;
+
+#[derive(Debug, Clone, PartialEq)]
+pub enum Context {
+    Reply {
+        message_id: String,
+        author: String,
+        excerpt: String,
+    },
+    /// `before` is what the field held when editing started, given back after.
+    Edit {
+        message_id: String,
+        before: String,
+    },
+}
+
+impl Context {
+    pub fn reply(message: &ChatMessage) -> Self {
+        let author = if message.own { tr("You") } else { message.author_name.clone() };
+        let excerpt: String = crate::ui::rich_text::plain(&message.text)
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .chars()
+            .take(EXCERPT_CHARS)
+            .collect();
+        Self::Reply { message_id: message.id.clone(), author, excerpt }
+    }
+}
+
+/// The card above the field: an icon, what the text is for, and a button that takes it away.
+pub struct Banner {
+    pub widget: gtk::Revealer,
+    icon: gtk::Image,
+    title: gtk::Label,
+    excerpt: gtk::Label,
+    pub close: gtk::Button,
+}
+
+impl Banner {
+    pub fn new() -> Self {
+        let icon = gtk::Image::builder().valign(gtk::Align::Center).css_classes(["accent"]).build();
+        let title = gtk::Label::builder().xalign(0.0).css_classes(["caption-heading", "accent"]).build();
+        let excerpt = gtk::Label::builder()
+            .xalign(0.0)
+            .ellipsize(gtk::pango::EllipsizeMode::End)
+            .single_line_mode(true)
+            .css_classes(["caption", "dim-label"])
+            .build();
+        let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).build();
+        lines.append(&title);
+        lines.append(&excerpt);
+        let close =
+            gtk::Button::builder().icon_name("window-close-symbolic").valign(gtk::Align::Center).css_classes(["flat", "circular"]).build();
+        close.set_widget_name("composer-context-close");
+        let card = gtk::Box::builder().css_classes(["composer-context"]).build();
+        card.append(&icon);
+        card.append(&lines);
+        card.append(&close);
+        let widget = gtk::Revealer::builder().transition_type(gtk::RevealerTransitionType::SlideUp).child(&card).build();
+        Self { widget, icon, title, excerpt, close }
+    }
+
+    pub fn show(&self, context: Option<&Context>) {
+        let Some(context) = context else {
+            self.widget.set_reveal_child(false);
+            return;
+        };
+        let (icon, title, excerpt, close) = match context {
+            Context::Reply { author, excerpt, .. } => {
+                ("mail-reply-sender-symbolic", tr_f("Reply to {name}", &[("name", author)]), excerpt.clone(), tr("Remove the quote"))
+            }
+            Context::Edit { .. } => ("document-edit-symbolic", tr("Edit message"), tr("Enter saves the change"), tr("Cancel editing")),
+        };
+        self.icon.set_icon_name(Some(icon));
+        self.title.set_label(&title);
+        self.excerpt.set_label(&excerpt);
+        self.close.set_tooltip_text(Some(&close));
+        self.widget.set_reveal_child(true);
+    }
+}

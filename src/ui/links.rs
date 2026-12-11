@@ -1,35 +1,21 @@
-//! Message text as Pango markup, with web addresses, email addresses and phone numbers made
-//! into links. Punctuation that closes a sentence stays outside the link.
+//! Web addresses, email addresses and phone numbers in a message's text, as spans that link
+//! somewhere. Punctuation that closes a sentence stays outside the link.
 
-use gtk::glib::markup_escape_text;
 use linkify::{LinkFinder, LinkKind};
 
-/// A span of the text that links somewhere.
+/// A span of the text that links somewhere, in byte offsets.
 #[derive(Debug, PartialEq)]
-struct Link {
-    start: usize,
-    end: usize,
-    href: String,
+pub struct Link {
+    pub start: usize,
+    pub end: usize,
+    pub href: String,
 }
 
 /// The fewest and most digits a phone number holds, as E.164 counts them.
 const PHONE_DIGITS: std::ops::RangeInclusive<usize> = 8..=15;
 
-/// The text escaped for Pango, with its links as `<a href>`.
-pub fn markup(text: &str) -> String {
-    let mut out = String::with_capacity(text.len() + 32);
-    let mut at = 0;
-    for link in links(text) {
-        out.push_str(&markup_escape_text(&text[at..link.start]));
-        let shown = markup_escape_text(&text[link.start..link.end]);
-        out.push_str(&format!("<a href=\"{}\">{shown}</a>", markup_escape_text(&link.href)));
-        at = link.end;
-    }
-    out.push_str(&markup_escape_text(&text[at..]));
-    out
-}
-
-fn links(text: &str) -> Vec<Link> {
+/// Every link in the text, in order.
+pub fn find(text: &str) -> Vec<Link> {
     let mut found: Vec<Link> = LinkFinder::new()
         .links(text)
         .map(|link| {
@@ -101,37 +87,36 @@ fn phone_at(text: &str, chars: &[(usize, char)], index: usize) -> Option<(Link, 
 mod tests {
     use super::*;
 
+    fn linked(text: &str) -> Vec<(&str, String)> {
+        find(text).into_iter().map(|link| (&text[link.start..link.end], link.href)).collect()
+    }
+
     #[test]
     fn a_web_address_links_without_the_closing_punctuation() {
-        assert_eq!(markup("See https://buccanet.chat/join."), "See <a href=\"https://buccanet.chat/join\">https://buccanet.chat/join</a>.");
+        assert_eq!(linked("See https://buccanet.chat/join."), [("https://buccanet.chat/join", "https://buccanet.chat/join".into())]);
     }
 
     #[test]
     fn an_address_in_parentheses_keeps_its_own_parentheses_only() {
         let text = "(https://en.wikipedia.org/wiki/Rust_(language))";
-        assert!(markup(text).ends_with("</a>)"));
+        assert_eq!(linked(text)[0].0, "https://en.wikipedia.org/wiki/Rust_(language)");
     }
 
     #[test]
     fn an_email_address_opens_the_mail_app() {
-        assert_eq!(markup("Write to ilan@example.org!"), "Write to <a href=\"mailto:ilan@example.org\">ilan@example.org</a>!");
+        assert_eq!(linked("Write to ilan@example.org!"), [("ilan@example.org", "mailto:ilan@example.org".into())]);
     }
 
     #[test]
     fn phone_numbers_link_with_their_separators_and_dial_digits() {
-        assert_eq!(markup("Call 06 12 34 56 78, thanks"), "Call <a href=\"tel:0612345678\">06 12 34 56 78</a>, thanks");
-        assert_eq!(markup("+33 6.12.34.56.78."), "<a href=\"tel:+33612345678\">+33 6.12.34.56.78</a>.");
+        assert_eq!(linked("Call 06 12 34 56 78, thanks"), [("06 12 34 56 78", "tel:0612345678".into())]);
+        assert_eq!(linked("+33 6.12.34.56.78."), [("+33 6.12.34.56.78", "tel:+33612345678".into())]);
     }
 
     #[test]
     fn dates_versions_and_short_numbers_stay_text() {
         for text in ["On 2026-12-11", "version 0.2.0", "code 0612", "id a0612345678"] {
-            assert_eq!(markup(text), markup_escape_text(text).to_string(), "{text}");
+            assert!(find(text).is_empty(), "{text}");
         }
-    }
-
-    #[test]
-    fn text_is_escaped_for_markup() {
-        assert_eq!(markup("<b>&</b>"), "&lt;b&gt;&amp;&lt;/b&gt;");
     }
 }

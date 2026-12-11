@@ -78,8 +78,8 @@ mod imp {
 
     /// How many lines the text renders in when wrapped at `width`, and the width of the last.
     fn lines_at(text: &gtk::Label, width: i32) -> (i32, i32) {
-        // The text without its markup: links change no metrics, and Pango has no `<a>` tag.
-        let layout = text.create_pango_layout(Some(&text.text()));
+        // A copy of the label's own layout, with its styles: bold and code text run wider.
+        let layout = text.layout().copy();
         layout.set_wrap(text.wrap_mode());
         layout.set_width(width * pango::SCALE);
         let lines = layout.line_count();

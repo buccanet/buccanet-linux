@@ -1,0 +1,134 @@
+//! The open room in the chat view: which room shows, its conversation, composer and header with
+//! the pinned bar, read again from `rooms()` whenever the SDK says something changed.
+
+use std::rc::Rc;
+
+use buccanet_sdk::RoomInfo;
+use gtk::glib;
+
+use super::acting::selection_bar;
+use super::chat::Chat;
+use super::rooms::room_name;
+use crate::i18n::tr_f;
+use crate::session::on_runtime;
+
+/// Where the composer's text goes: the person in a direct chat, the room otherwise.
+fn placeholder(room: &RoomInfo) -> String {
+    let name = room_name(room);
+    if room.peer.is_some() { tr_f("Message {name}", &[("name", &name)]) } else { tr_f("Message {room}", &[("room", &name)]) }
+}
+
+/// The names the member picker offers: the others in a group, and everyone for an admin.
+fn mention_names(room: &RoomInfo) -> Vec<String> {
+    if room.peer.is_some() {
+        return Vec::new();
+    }
+    let mut names: Vec<String> = room.members.iter().filter(|member| !member.own).map(|member| member.name.clone()).collect();
+    names.sort_by_key(|name| name.to_lowercase());
+    names.dedup();
+    if room.admin {
+        names.extend(["all".to_string(), "everyone".to_string()]);
+    }
+    names
+}
+
+impl Chat {
+    /// Opens a room: its conversation, its draft and its header. `focus` puts the keyboard in
+    /// the composer, when the person asked for the room.
+    pub fn open_room(self: &Rc<Self>, room_id: &str, focus: bool) {
+        let Some(room) = self.show_room(room_id) else { return };
+        if self.conversation.room().as_deref() != Some(room_id) {
+            self.conversation.open(&room);
+        }
+        if focus {
+            self.split.set_show_content(true);
+            self.composer.focus();
+        }
+    }
+
+    /// Opens a room at one of its messages: a starred message, a search hit.
+    pub fn open_room_at(self: &Rc<Self>, room_id: &str, message_id: &str) {
+        let Some(room) = self.show_room(room_id) else { return };
+        if self.conversation.room().as_deref() == Some(room_id) {
+            self.conversation.jump_to(message_id);
+        } else {
+            self.conversation.open_at(&room, message_id);
+        }
+        self.split.set_show_content(true);
+    }
+
+    /// Everything but the conversation's messages: selection, draft, header.
+    fn show_room(self: &Rc<Self>, room_id: &str) -> Option<RoomInfo> {
+        let room = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned()?;
+        if self.selected.borrow().as_deref() != Some(room_id) {
+            selection_bar::finish(self);
+        }
+        *self.selected.borrow_mut() = Some(room_id.to_string());
+        self.room_list.select(Some(room_id));
+        self.composer.switch_to(Some(room_id), room.draft.as_deref());
+        self.content.set_visible_child_name("conversation");
+        self.update_header();
+        Some(room)
+    }
+
+    /// The open room as last read.
+    pub fn open_room_info(&self) -> Option<RoomInfo> {
+        let selected = self.selected.borrow().clone()?;
+        self.rooms.borrow().iter().find(|room| room.room_id == selected).cloned()
+    }
+
+    /// Reads the rooms again, in the SDK's order, and redraws what changed.
+    pub async fn refresh_rooms(self: &Rc<Self>) {
+        let client = self.client.clone();
+        let mut rooms = on_runtime(async move { client.rooms().await }).await;
+        // The person's devices room carries no conversation: it stays out of the list.
+        rooms.retain(|room| !room.devices);
+        *self.rooms.borrow_mut() = rooms.clone();
+        let selected = self.selected.borrow().clone().filter(|id| rooms.iter().any(|room| &room.room_id == id));
+        self.room_list.set(rooms.clone(), selected.as_deref());
+        match (selected, rooms.first()) {
+            (Some(_), _) => self.update_header(),
+            (None, Some(first)) => self.open_room(&first.room_id, false),
+            (None, None) => self.close_room(),
+        }
+    }
+
+    fn close_room(self: &Rc<Self>) {
+        *self.selected.borrow_mut() = None;
+        selection_bar::finish(self);
+        self.conversation.close();
+        self.composer.switch_to(None, None);
+        self.content.set_visible_child_name("empty");
+        self.title.set_title("");
+        self.title.set_subtitle("");
+        self.pinned.hide();
+    }
+
+    /// The room's name over who is in it, or over who types now; its pins; whether the person
+    /// may write.
+    pub fn update_header(&self) {
+        let Some(room_id) = self.selected.borrow().clone() else { return };
+        let Some(room) = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else { return };
+        self.title.set_title(&room_name(&room));
+        self.composer.set_placeholder(&placeholder(&room));
+        self.composer.set_mention_names(mention_names(&room));
+        self.composer.set_may_write(room.may_write);
+        self.conversation.set_members(&room);
+        self.pinned.show(&room);
+        let typing = super::events::typing_line(&room, &self.client.activity(&room_id));
+        let members = room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", ");
+        self.title.set_subtitle(&typing.unwrap_or(members));
+    }
+
+    /// At each local midnight, "Today" becomes "Yesterday" in every list.
+    pub fn follow_midnight(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        let wait = super::format::seconds_to_midnight(&super::format::now());
+        glib::timeout_add_seconds_local_once(wait, move || {
+            let Some(chat) = weak.upgrade() else { return };
+            chat.room_list.refresh_times(chat.selected.borrow().as_deref());
+            chat.conversation.refresh_days();
+            chat.follow_midnight();
+        });
+    }
+}

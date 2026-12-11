@@ -28,6 +28,14 @@
   --tick-read-color: var(--accent-color);
   --failure-color: var(--error-color);
   --draft-color: var(--error-color);
+  --dimmed-opacity: 0.45;
+  --highlight-bg-color: color-mix(in srgb, var(--accent-bg-color) 35%, transparent);
+  --quote-bg-color: color-mix(in srgb, currentColor 8%, transparent);
+  --quote-edge-color: var(--accent-color);
+  --pill-bg-color: color-mix(in srgb, var(--view-fg-color) 8%, var(--view-bg-color));
+  --pill-mine-bg-color: color-mix(in srgb, var(--accent-bg-color) 25%, var(--view-bg-color));
+  --pill-mine-edge-color: var(--accent-color);
+  --motion-quick: 180ms;
 }
 
 /* Sidebar */
@@ -189,11 +197,166 @@
   margin-left: var(--space-1);
 }
 
+/* Acting on messages */
+
+.message-column {
+  border-spacing: var(--space-1);
+}
+
+.message-row {
+  border-spacing: var(--space-1);
+}
+
+.message-row .hover-action {
+  opacity: 0;
+  transition: opacity var(--motion-quick) ease-out;
+}
+
+.message-row:hover .hover-action,
+.message-row .hover-action:focus-visible {
+  opacity: 1;
+}
+
+.message-row.selecting .hover-action {
+  opacity: 0;
+}
+
+.acting .bubble:not(.focused),
+.acting .reactions,
+.acting .day-separator,
+.acting .system-note {
+  opacity: var(--dimmed-opacity);
+  transition: opacity var(--motion-quick) ease-out;
+}
+
+.bubble.highlighted {
+  box-shadow: 0 0 0 3px var(--highlight-bg-color);
+  transition: box-shadow 400ms ease-out;
+}
+
+.quote-button {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  border-radius: var(--radius-joined);
+}
+
+.quote {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-joined);
+  border-left: 3px solid var(--quote-edge-color);
+  background-color: var(--quote-bg-color);
+}
+
+.forwarded {
+  margin-bottom: var(--space-1);
+  border-spacing: var(--space-1);
+}
+
+.deleted-note {
+  font-style: italic;
+  color: var(--meta-fg-color);
+}
+
+.unsupported-note {
+  margin-top: var(--space-1);
+}
+
+.meta-icon {
+  -gtk-icon-size: 12px;
+}
+
+.reactions {
+  border-spacing: var(--space-1);
+  margin: 0 var(--space-2);
+}
+
+.reaction-pill {
+  min-height: 24px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background-color: var(--pill-bg-color);
+}
+
+.reaction-pill.mine {
+  background-color: var(--pill-mine-bg-color);
+  box-shadow: inset 0 0 0 1px var(--pill-mine-edge-color);
+}
+
+@keyframes pill-in {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+
+.reaction-pill.appearing {
+  animation: pill-in var(--motion-quick) ease-out;
+}
+
+.react-bar {
+  padding: var(--space-1);
+  border-spacing: var(--space-1);
+}
+
+.react-choice {
+  font-size: 1.4em;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.react-choice.mine {
+  background-color: var(--pill-mine-bg-color);
+}
+
+.reaction-filters {
+  margin-bottom: var(--space-2);
+}
+
+.sheet-body {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+}
+
+.system-note {
+  margin: var(--space-3) var(--space-6) 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: var(--radius-pill);
+  color: var(--meta-fg-color);
+}
+
+.pinned-bar {
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  border-radius: 0;
+  border-bottom: 1px solid var(--separator-bg-color);
+}
+
+.pinned-content {
+  border-spacing: var(--space-3);
+}
+
+.selection-mode {
+  background-color: var(--highlight-bg-color);
+}
+
 /* Composer */
 
 .composer {
   padding: var(--space-2) var(--space-3);
   border-spacing: var(--space-2);
+}
+
+.composer-line {
+  border-spacing: var(--space-2);
+}
+
+.composer-context {
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3);
+  border-spacing: var(--space-3);
+  border-radius: var(--radius-joined);
+  border-left: 3px solid var(--quote-edge-color);
+  background-color: var(--quote-bg-color);
+}
+
+.composer-notice {
+  padding: var(--space-2);
 }
 
 .composer-field {
@@ -216,3 +379,20 @@
   border-spacing: var(--space-4);
 }
 
+
+/* Members */
+
+.member-identity {
+  padding: var(--space-2) 0 var(--space-4);
+  border-spacing: var(--space-2);
+}
+
+.member-name {
+  border-spacing: var(--space-2);
+}
+
+.safety-number {
+  padding: var(--space-4);
+  font-size: 1.25em;
+  letter-spacing: 1px;
+}

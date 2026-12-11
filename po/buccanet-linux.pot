@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 05:40+0200\n"
+"POT-Creation-Date: 2026-12-11 07:45+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,62 +18,289 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 
-#: src/ui/chat.rs:31 src/ui/dialogs.rs:45
+#: src/ui/acting/delete.rs:42
+#, rust-format
+msgid "Delete this message?"
+msgid_plural "Delete {count} messages?"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/delete.rs:45
+msgid "It disappears from your devices. Others still see it."
+msgid_plural "They disappear from your devices. Others still see them."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/delete.rs:52
+msgid ""
+"Delete for everyone leaves a note in its place for every member. Delete for "
+"me hides it on your devices only."
+msgid_plural ""
+"Delete for everyone leaves a note in their place for every member. Delete "
+"for me hides them on your devices only."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
+#: src/ui/acting/selection_bar.rs:29 src/ui/dialogs.rs:34
+#: src/ui/room_info/mod.rs:44 src/ui/room_info/report.rs:27
+#: src/ui/room_info/report.rs:86
+msgid "Cancel"
+msgstr ""
+
+#: src/ui/acting/delete.rs:60
+msgid "Delete for me"
+msgstr ""
+
+#: src/ui/acting/delete.rs:62
+msgid "Delete for everyone"
+msgstr ""
+
+#: src/ui/acting/delete.rs:98
+#, rust-format
+msgid "{count} message deleted"
+msgid_plural "{count} messages deleted"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/delete.rs:99
+msgid "Undo"
+msgstr ""
+
+#: src/ui/acting/forward.rs:29 src/ui/composer/mod.rs:75
+msgid "Send"
+msgstr ""
+
+#: src/ui/acting/forward.rs:31
+msgid "Search rooms"
+msgstr ""
+
+#: src/ui/acting/forward.rs:46
+#, rust-format
+msgid "Forward {count} message"
+msgid_plural "Forward {count} messages"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/forward.rs:112
+#, rust-format
+msgid "{count} message forwarded"
+msgid_plural "{count} messages forwarded"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/menu.rs:51
+msgid "Reply"
+msgstr ""
+
+#: src/ui/acting/menu.rs:52 src/ui/acting/selection_bar.rs:32
+msgid "Copy"
+msgstr ""
+
+#: src/ui/acting/menu.rs:53 src/ui/acting/selection_bar.rs:33
+msgid "Forward"
+msgstr ""
+
+#: src/ui/acting/menu.rs:54
+msgid "Unstar"
+msgstr ""
+
+#: src/ui/acting/menu.rs:54 src/ui/acting/selection_bar.rs:34
+msgid "Star"
+msgstr ""
+
+#: src/ui/acting/menu.rs:55
+msgid "Unpin"
+msgstr ""
+
+#: src/ui/acting/menu.rs:55
+msgid "Pin"
+msgstr ""
+
+#: src/ui/acting/menu.rs:56
+msgid "Edit"
+msgstr ""
+
+#: src/ui/acting/menu.rs:57
+msgid "Info"
+msgstr ""
+
+#: src/ui/acting/menu.rs:58
+msgid "Select"
+msgstr ""
+
+#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:35
+msgid "Delete"
+msgstr ""
+
+#: src/ui/acting/menu.rs:82
+msgid "More reactions"
+msgstr ""
+
+#: src/ui/acting/mod.rs:126
+msgid "Copied"
+msgstr ""
+
+#: src/ui/acting/pins.rs:24
+msgid "Pin for how long?"
+msgstr ""
+
+#: src/ui/acting/pins.rs:24
+msgid "Everyone in the room sees the pin under its name."
+msgstr ""
+
+#: src/ui/acting/pins.rs:26
+msgid "24 hours"
+msgstr ""
+
+#: src/ui/acting/pins.rs:26
+msgid "7 days"
+msgstr ""
+
+#: src/ui/acting/pins.rs:26
+msgid "30 days"
+msgstr ""
+
+#: src/ui/acting/pins.rs:110
+msgid "Pinned message"
+msgstr ""
+
+#: src/ui/acting/pins.rs:113
+#, rust-format
+msgid "Pinned message {at} of {count}"
+msgstr ""
+
+#: src/ui/acting/selection_bar.rs:66
+#, rust-format
+msgid "{count} selected"
+msgid_plural "{count} selected"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/acting/sheets.rs:46
+msgid "Reactions"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:55 src/ui/composer/context.rs:28
+msgid "You"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:59
+msgid "Click to take it back"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:74
+#, rust-format
+msgid "All {count}"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:109
+msgid "How far each member got with your message."
+msgstr ""
+
+#: src/ui/acting/sheets.rs:116
+msgid "Message info"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:136
+msgid "Nobody else is in this room yet"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:143 src/ui/conversation/bubble_parts.rs:163
+msgid "Read"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:144 src/ui/conversation/bubble_parts.rs:162
+msgid "Delivered"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:145
+msgid "Not received yet"
+msgstr ""
+
+#: src/ui/acting/starred.rs:34 src/ui/chat.rs:59
+msgid "Starred messages"
+msgstr ""
+
+#: src/ui/acting/starred.rs:38
+msgid "No starred messages"
+msgstr ""
+
+#: src/ui/acting/starred.rs:39
+msgid "Star a message from its menu to find it here."
+msgstr ""
+
+#: src/ui/chat.rs:33 src/ui/dialogs.rs:45
 msgid "New room"
 msgstr ""
 
-#: src/ui/chat.rs:32
+#: src/ui/chat.rs:34
 msgid "Join from a link"
 msgstr ""
 
-#: src/ui/chat.rs:33
+#: src/ui/chat.rs:35
 msgid "Invite"
 msgstr ""
 
-#: src/ui/chat.rs:34 src/ui/dialogs.rs:148
+#: src/ui/chat.rs:36 src/ui/dialogs.rs:141
 msgid "People"
 msgstr ""
 
-#: src/ui/chat.rs:35 src/ui/contacts.rs:25
+#: src/ui/chat.rs:37 src/ui/contacts.rs:25
 msgid "Contacts"
 msgstr ""
 
-#: src/ui/chat.rs:36 src/ui/devices.rs:26
+#: src/ui/chat.rs:38 src/ui/devices.rs:26
 msgid "Devices"
 msgstr ""
 
-#: src/ui/chat.rs:51
-#, rust-format
-msgid "Message {name}"
+#: src/ui/chat.rs:60
+msgid "Main menu"
 msgstr ""
 
-#: src/ui/chat.rs:51
-#, rust-format
-msgid "Message {room}"
-msgstr ""
-
-#: src/ui/chat.rs:122
+#: src/ui/chat.rs:146
 msgid "Connecting…"
 msgstr ""
 
-#: src/ui/chat.rs:137
+#: src/ui/chat.rs:164
 msgid "Rooms"
 msgstr ""
 
-#: src/ui/chat.rs:138
+#: src/ui/chat.rs:165
 msgid "Conversation"
 msgstr ""
 
-#: src/ui/chat.rs:165
+#: src/ui/chat.rs:193
 msgid "No room open"
 msgstr ""
 
-#: src/ui/chat.rs:165
+#: src/ui/chat.rs:193
 msgid "Pick a room, or make one with the + button."
 msgstr ""
 
-#: src/ui/composer.rs:60
-msgid "Send"
+#: src/ui/composer/context.rs:80
+#, rust-format
+msgid "Reply to {name}"
+msgstr ""
+
+#: src/ui/composer/context.rs:80
+msgid "Remove the quote"
+msgstr ""
+
+#: src/ui/composer/context.rs:82
+msgid "Edit message"
+msgstr ""
+
+#: src/ui/composer/context.rs:82
+msgid "Enter saves the change"
+msgstr ""
+
+#: src/ui/composer/context.rs:82
+msgid "Cancel editing"
+msgstr ""
+
+#: src/ui/composer/mod.rs:382
+msgid "Only admins can send messages"
 msgstr ""
 
 #: src/ui/contacts.rs:21
@@ -85,7 +312,7 @@ msgid "A direct chat or an invitation from a contact opens at once."
 msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
-#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:152
+#: src/ui/dialogs.rs:119 src/ui/dialogs.rs:148
 msgid "Close"
 msgstr ""
 
@@ -116,7 +343,7 @@ msgstr[1] ""
 msgid "Message"
 msgstr ""
 
-#: src/ui/contacts.rs:86
+#: src/ui/contacts.rs:86 src/ui/room_info/mod.rs:44
 msgid "Remove"
 msgstr ""
 
@@ -135,6 +362,64 @@ msgstr ""
 
 #: src/ui/contacts.rs:187
 msgid "Contact link copied. Whoever opens it can add you and message you."
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:39
+msgid "Forwarded"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:47
+#: src/ui/conversation/bubble_parts.rs:78 src/ui/rooms/row.rs:52
+msgid "This message was deleted"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:125
+msgid "Update Buccanet to see this message"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:136
+msgid "Starred"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:139
+msgid "Disappears"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:142
+msgid "Edited"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:160
+msgid "Sending"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:161
+msgid "Sent"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:164
+#: src/ui/conversation/bubble_parts.rs:199
+msgid "Not sent"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:203
+msgid "Retry"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:203
+msgid "Discard"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:48
+msgid "Unread messages"
+msgstr ""
+
+#: src/ui/conversation/bubble.rs:136
+msgid "Message actions"
+msgstr ""
+
+#: src/ui/conversation/mod.rs:404
+msgid "Jump to the latest message"
 msgstr ""
 
 #: src/ui/devices.rs:21
@@ -167,7 +452,7 @@ msgstr ""
 msgid "Unlink"
 msgstr ""
 
-#: src/ui/devices.rs:106 src/ui/dialogs.rs:168
+#: src/ui/devices.rs:106 src/ui/dialogs.rs:182
 #, rust-format
 msgid "{name} asks to join"
 msgstr ""
@@ -177,7 +462,7 @@ msgstr ""
 msgid "Its screen shows {code}. Let it in once the codes match."
 msgstr ""
 
-#: src/ui/devices.rs:110 src/ui/dialogs.rs:169
+#: src/ui/devices.rs:110 src/ui/dialogs.rs:183
 msgid "Let in"
 msgstr ""
 
@@ -203,10 +488,6 @@ msgstr ""
 msgid ""
 "Your other device shows the same code: let this computer in there. Keep "
 "Buccanet open meanwhile."
-msgstr ""
-
-#: src/ui/dialogs.rs:34
-msgid "Cancel"
 msgstr ""
 
 #: src/ui/dialogs.rs:45
@@ -258,70 +539,84 @@ msgstr ""
 msgid "Copy invite"
 msgstr ""
 
-#: src/ui/dialogs.rs:149
+#: src/ui/dialogs.rs:142
 msgid ""
 "Messages and names are end to end encrypted with MLS. The relay stores "
 "sealed messages and knows no member list."
 msgstr ""
 
-#: src/ui/dialogs.rs:159
+#: src/ui/dialogs.rs:159 src/ui/room_info/member.rs:68
+msgid "Verified"
+msgstr ""
+
+#: src/ui/dialogs.rs:173
 msgid "agent, admin"
 msgstr ""
 
-#: src/ui/dialogs.rs:160
+#: src/ui/dialogs.rs:174
 msgid "agent"
 msgstr ""
 
-#: src/ui/dialogs.rs:161
+#: src/ui/dialogs.rs:175
 msgid "person, admin"
 msgstr ""
 
-#: src/ui/dialogs.rs:162
+#: src/ui/dialogs.rs:176
 msgid "person"
 msgstr ""
 
-#: src/ui/events.rs:49
+#: src/ui/events.rs:63
 #, rust-format
 msgid "{name} shared {count} earlier messages"
 msgstr ""
 
-#: src/ui/events.rs:67
+#: src/ui/events.rs:81
 msgid "Open Devices to compare its code."
 msgstr ""
 
-#: src/ui/events.rs:67
+#: src/ui/events.rs:81
 msgid "Open People to let them in."
 msgstr ""
 
-#: src/ui/events.rs:68
+#: src/ui/events.rs:82
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr ""
 
-#: src/ui/events.rs:72
+#: src/ui/events.rs:86
 msgid "Your request to join was declined."
 msgstr ""
 
-#: src/ui/events.rs:81
+#: src/ui/events.rs:95
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 
-#: src/ui/events.rs:114
+#: src/ui/events.rs:118
+#, rust-format
+msgid "Your edit was not saved: {reason}"
+msgstr ""
+
+#: src/ui/events.rs:119
+#, rust-format
+msgid "That change was not made: {reason}"
+msgstr ""
+
+#: src/ui/events.rs:141
 msgid "Offline"
 msgstr ""
 
-#: src/ui/events.rs:132
+#: src/ui/events.rs:159
 #, rust-format
 msgid "{name} is typing…"
 msgstr ""
 
-#: src/ui/events.rs:133
+#: src/ui/events.rs:160
 #, rust-format
 msgid "{first} and {second} are typing…"
 msgstr ""
 
-#: src/ui/events.rs:134
+#: src/ui/events.rs:161
 msgid "Several people are typing…"
 msgstr ""
 
@@ -384,8 +679,266 @@ msgstr ""
 msgid "Asked to join. The room opens once {name}'s device lets you in."
 msgstr ""
 
-#: src/ui/mod.rs:29
+#: src/ui/mod.rs:35
 msgid "You're already in this room."
+msgstr ""
+
+#: src/ui/notes.rs:13
+#, rust-format
+msgid "{name} joined"
+msgstr ""
+
+#: src/ui/notes.rs:14
+#, rust-format
+msgid "{name} left"
+msgstr ""
+
+#: src/ui/notes.rs:15
+#, rust-format
+msgid "{name} is now an admin"
+msgstr ""
+
+#: src/ui/notes.rs:16
+#, rust-format
+msgid "{name} is no longer an admin"
+msgstr ""
+
+#: src/ui/notes.rs:17
+#, rust-format
+msgid "The room is now called {title}"
+msgstr ""
+
+#: src/ui/notes.rs:18
+msgid "The room description changed"
+msgstr ""
+
+#: src/ui/notes.rs:19
+msgid "The room photo changed"
+msgstr ""
+
+#: src/ui/notes.rs:20
+msgid "Only admins can send messages now"
+msgstr ""
+
+#: src/ui/notes.rs:21
+msgid "Everyone can send messages now"
+msgstr ""
+
+#: src/ui/notes.rs:22
+msgid "Messages no longer disappear"
+msgstr ""
+
+#: src/ui/notes.rs:23
+#, rust-format
+msgid "Messages now disappear after {duration}"
+msgstr ""
+
+#: src/ui/notes.rs:24
+msgid "New members now receive earlier messages"
+msgstr ""
+
+#: src/ui/notes.rs:25
+msgid "New members no longer receive earlier messages"
+msgstr ""
+
+#: src/ui/notes.rs:32
+#, rust-format
+msgid "{count} day"
+msgid_plural "{count} days"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/notes.rs:34
+#, rust-format
+msgid "{count} hour"
+msgid_plural "{count} hours"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/room_info/member.rs:52
+msgid "Agent, admin"
+msgstr ""
+
+#: src/ui/room_info/member.rs:53
+msgid "Agent"
+msgstr ""
+
+#: src/ui/room_info/member.rs:54
+msgid "Person, admin"
+msgstr ""
+
+#: src/ui/room_info/member.rs:55
+msgid "Person"
+msgstr ""
+
+#: src/ui/room_info/member.rs:72
+msgid "One of your devices"
+msgstr ""
+
+#: src/ui/room_info/member.rs:93
+msgid "Safety number"
+msgstr ""
+
+#: src/ui/room_info/member.rs:95
+#, rust-format
+msgid ""
+"Compare these digits with the ones {name} sees for you, in person or on a "
+"call. When they match, nobody sits between you."
+msgstr ""
+
+#: src/ui/room_info/member.rs:106
+msgid "Mark as verified"
+msgstr ""
+
+#: src/ui/room_info/member.rs:130
+msgid "In this room"
+msgstr ""
+
+#: src/ui/room_info/member.rs:132
+msgid "Silence"
+msgstr ""
+
+#: src/ui/room_info/member.rs:133
+msgid "Their messages do not notify you in this room."
+msgstr ""
+
+#: src/ui/room_info/member.rs:145
+msgid "Contact"
+msgstr ""
+
+#: src/ui/room_info/member.rs:163 src/ui/room_info/report.rs:27
+#: src/ui/room_info/report.rs:124
+msgid "Block"
+msgstr ""
+
+#: src/ui/room_info/member.rs:168 src/ui/room_info/report.rs:86
+msgid "Report"
+msgstr ""
+
+#: src/ui/room_info/mod.rs:20
+msgid "Remove as admin"
+msgstr ""
+
+#: src/ui/room_info/mod.rs:20
+msgid "Make admin"
+msgstr ""
+
+#: src/ui/room_info/mod.rs:33
+msgid "Remove from room"
+msgstr ""
+
+#: src/ui/room_info/mod.rs:41
+#, rust-format
+msgid "Remove {name}?"
+msgstr ""
+
+#: src/ui/room_info/mod.rs:42
+msgid ""
+"They stop receiving this room's messages. They can ask to join again with an "
+"invite link."
+msgstr ""
+
+#: src/ui/room_info/report.rs:22
+#, rust-format
+msgid "Block {name}?"
+msgstr ""
+
+#: src/ui/room_info/report.rs:24
+msgid ""
+"Their invitations are deleted unread on all your devices and they leave your "
+"contacts. They are not told, and nothing is reported."
+msgstr ""
+
+#: src/ui/room_info/report.rs:42
+#, rust-format
+msgid "{name} is blocked."
+msgstr ""
+
+#: src/ui/room_info/report.rs:51
+msgid "Spam"
+msgstr ""
+
+#: src/ui/room_info/report.rs:52
+msgid "Harassment"
+msgstr ""
+
+#: src/ui/room_info/report.rs:53
+msgid "Sexual content"
+msgstr ""
+
+#: src/ui/room_info/report.rs:54
+msgid "Violence"
+msgstr ""
+
+#: src/ui/room_info/report.rs:55
+msgid "Illegal content"
+msgstr ""
+
+#: src/ui/room_info/report.rs:56
+msgid "Something else"
+msgstr ""
+
+#: src/ui/room_info/report.rs:63
+#, rust-format
+msgid "Report {name}"
+msgstr ""
+
+#: src/ui/room_info/report.rs:64
+msgid ""
+"The relay's operator receives the reason, your words and who they are. "
+"Nobody is blocked by a report."
+msgstr ""
+
+#: src/ui/room_info/report.rs:83
+msgid "What happened (optional)"
+msgstr ""
+
+#: src/ui/room_info/report.rs:117
+msgid "Report sent."
+msgstr ""
+
+#: src/ui/room_info/report.rs:121
+msgid "Report sent"
+msgstr ""
+
+#: src/ui/room_info/report.rs:122
+#, rust-format
+msgid "Block {name} as well? Their invitations stop reaching you."
+msgstr ""
+
+#: src/ui/room_info/report.rs:124
+msgid "Not now"
+msgstr ""
+
+#: src/ui/room_view.rs:18
+#, rust-format
+msgid "Message {name}"
+msgstr ""
+
+#: src/ui/room_view.rs:18
+#, rust-format
+msgid "Message {room}"
+msgstr ""
+
+#: src/ui/rooms/row.rs:31
+msgid "Untitled room"
+msgstr ""
+
+#: src/ui/rooms/row.rs:36
+msgid "Draft:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:39
+msgid "No messages yet"
+msgstr ""
+
+#: src/ui/rooms/row.rs:45
+msgid "You:"
+msgstr ""
+
+#: src/ui/rooms/row.rs:48
+#, rust-format
+msgid "{name}:"
 msgstr ""
 
 #: src/ui/window.rs:35
@@ -414,61 +967,4 @@ msgstr ""
 
 #: src/ui/window.rs:106
 msgid "Creating your keys…"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:40
-msgid "Unread messages"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:125
-msgid "Sending"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:126
-msgid "Sent"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:127
-msgid "Delivered"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:128
-msgid "Read"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:129 src/ui/conversation/bubble.rs:139
-msgid "Not sent"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:143
-msgid "Retry"
-msgstr ""
-
-#: src/ui/conversation/bubble.rs:143
-msgid "Discard"
-msgstr ""
-
-#: src/ui/conversation/mod.rs:338
-msgid "Jump to the latest message"
-msgstr ""
-
-#: src/ui/rooms/row.rs:31
-msgid "Untitled room"
-msgstr ""
-
-#: src/ui/rooms/row.rs:36
-msgid "Draft:"
-msgstr ""
-
-#: src/ui/rooms/row.rs:39
-msgid "No messages yet"
-msgstr ""
-
-#: src/ui/rooms/row.rs:42
-msgid "You:"
-msgstr ""
-
-#: src/ui/rooms/row.rs:45
-#, rust-format
-msgid "{name}:"
 msgstr ""

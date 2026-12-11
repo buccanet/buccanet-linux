@@ -1,13 +1,18 @@
 //! The open conversation: a virtualised list of rows read a page at a time. Rows change in
 //! place by message id; older pages come in above the viewport without moving it; a message
 //! that arrives while the person reads older ones waits behind the jump to latest button.
+//! `jumping` goes to one message and back, `selection` holds the messages the person selects.
 
 mod bubble;
 mod bubble_body;
-mod links;
+mod bubble_parts;
+pub mod context;
+mod jumping;
+mod selection;
 mod timeline;
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::rc::Rc;
 
 use buccanet_sdk::{ChatMessage, Client, RoomInfo};
@@ -16,6 +21,7 @@ use gtk::prelude::*;
 
 use super::list_model::{ListMirror, value_of};
 use crate::session::on_runtime;
+use context::RowContext;
 use timeline::{Row, Shape};
 
 /// Messages read per page, and messages shown above the first unread one.
@@ -40,6 +46,13 @@ struct State {
     at_bottom: bool,
     new_below: u32,
     read_up_to: u64,
+    /// The shown messages stop before the newest: the list came from a jump.
+    more_after: bool,
+    loading_newer: bool,
+    /// The message a jump landed on, highlighted for a moment.
+    highlight: Option<String>,
+    /// The messages selected, while the person selects.
+    selection: Option<BTreeSet<String>>,
 }
 
 pub struct Conversation {
@@ -51,21 +64,23 @@ pub struct Conversation {
     jump: gtk::Revealer,
     jump_count: gtk::Label,
     state: RefCell<State>,
+    pub context: Rc<RowContext>,
 }
 
 impl Conversation {
     pub fn new(client: Client) -> Rc<Self> {
         let rows = ListMirror::new();
+        let context = RowContext::new();
         let view = gtk::ListView::builder()
             .model(&gtk::NoSelection::new(Some(rows.model().clone())))
-            .factory(&factory())
+            .factory(&factory(&context))
             .css_classes(["timeline"])
             .build();
         let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&view).build();
         let (jump, jump_button, jump_count) = jump_button();
         let widget = gtk::Overlay::builder().child(&scroller).build();
         widget.add_overlay(&jump);
-        let conversation = Rc::new(Self { widget, client, view, scroller, rows, jump, jump_count, state: RefCell::default() });
+        let conversation = Rc::new(Self { widget, client, view, scroller, rows, jump, jump_count, state: RefCell::default(), context });
         conversation.follow_scrolling(&jump_button);
         conversation
     }
@@ -92,7 +107,7 @@ impl Conversation {
         let weak = Rc::downgrade(self);
         jump_button.connect_clicked(move |_| {
             if let Some(conversation) = weak.upgrade() {
-                conversation.scroll_to_end();
+                conversation.go_to_latest();
             }
         });
     }
@@ -106,10 +121,24 @@ impl Conversation {
         let unread_after = (room.unread > 0).then_some(room.read_seq);
         *self.state.borrow_mut() =
             State { room: Some(room.room_id.clone()), direct: room.peer.is_some(), unread_after, ..State::default() };
+        self.set_members(room);
         self.rows.apply(Vec::new());
         self.jump.set_reveal_child(false);
-        let limit = (room.unread + UNREAD_CONTEXT).clamp(PAGE, PAGE_MAX);
-        let (this, room_id, client) = (self.clone(), room.room_id.clone(), self.client.clone());
+        self.load_newest((room.unread + UNREAD_CONTEXT).clamp(PAGE, PAGE_MAX), None);
+    }
+
+    /// Who is in the room, for the names of mentions.
+    pub fn set_members(&self, room: &RoomInfo) {
+        if self.room().as_deref() == Some(room.room_id.as_str()) {
+            *self.context.members.borrow_mut() = room.members.clone();
+        }
+    }
+
+    /// Reads the newest page with the outbox, then goes to the unread separator or the end, or
+    /// to `then` once it shows.
+    fn load_newest(self: &Rc<Self>, limit: u32, then: Option<String>) {
+        let Some(room_id) = self.room() else { return };
+        let (this, client) = (self.clone(), self.client.clone());
         glib::spawn_future_local(async move {
             let id = room_id.clone();
             let loaded = on_runtime(async move {
@@ -122,13 +151,17 @@ impl Conversation {
             }
             {
                 let mut state = this.state.borrow_mut();
-                state.more_before = page.more_before;
+                (state.more_before, state.more_after) = (page.more_before, false);
+                state.messages.clear();
                 for message in page.messages.into_iter().chain(outbox) {
                     timeline::merge(&mut state.messages, message);
                 }
             }
             this.redraw();
-            this.settle();
+            match then {
+                Some(id) => this.jump_to(&id),
+                None => this.settle(),
+            }
         });
     }
 
@@ -144,8 +177,13 @@ impl Conversation {
     fn redraw(self: &Rc<Self>) {
         let (rows, stick) = {
             let state = self.state.borrow();
-            let rows = timeline::rows(&state.messages, &Shape { unread_after: state.unread_after, direct: state.direct });
-            (rows, state.settled && state.at_bottom)
+            let shape = Shape {
+                unread_after: state.unread_after,
+                direct: state.direct,
+                highlight: state.highlight.as_deref(),
+                selection: state.selection.as_ref(),
+            };
+            (timeline::rows(&state.messages, &shape), state.settled && state.at_bottom && !state.more_after)
         };
         self.rows.apply(rows);
         if stick {
@@ -186,6 +224,14 @@ impl Conversation {
         if self.room().as_deref() != Some(message.room_id.as_str()) {
             return;
         }
+        if self.state.borrow().more_after {
+            // The list shows older messages after a jump: the new one waits behind the button.
+            if !message.own {
+                self.state.borrow_mut().new_below += 1;
+            }
+            self.show_jump();
+            return;
+        }
         let (follow, arrived) = {
             let mut state = self.state.borrow_mut();
             let arrived = !state.messages.iter().any(|shown| shown.id == message.id);
@@ -217,9 +263,24 @@ impl Conversation {
         self.redraw();
     }
 
-    pub fn discard(self: &Rc<Self>, message_id: &str) {
-        self.state.borrow_mut().messages.retain(|message| message.id != message_id);
+    /// Messages that left the room's list: discarded, deleted for the person, or expired. The
+    /// reader stays where they are.
+    pub fn remove(self: &Rc<Self>, room_id: &str, ids: &[String]) {
+        if self.room().as_deref() != Some(room_id) {
+            return;
+        }
+        let mut state = self.state.borrow_mut();
+        timeline::remove(&mut state.messages, ids);
+        if let Some(selection) = state.selection.as_mut() {
+            selection.retain(|id| !ids.contains(id));
+        }
+        drop(state);
         self.redraw();
+    }
+
+    /// A message shown now, by id.
+    pub fn message(&self, message_id: &str) -> Option<ChatMessage> {
+        self.state.borrow().messages.iter().find(|message| message.id == message_id).cloned()
     }
 
     /// The others received and read up to these seqs.
@@ -241,24 +302,28 @@ impl Conversation {
         let adjustment = self.scroller.vadjustment();
         let from_bottom = adjustment.upper() - adjustment.page_size() - adjustment.value();
         let near_top = adjustment.value() < adjustment.page_size().max(NEAR_EDGE);
-        let older = {
+        let (older, newer) = {
             let mut state = self.state.borrow_mut();
             state.at_bottom = from_bottom <= NEAR_EDGE;
-            if state.at_bottom {
+            if state.at_bottom && !state.more_after {
                 state.new_below = 0;
             }
-            state.settled && near_top && state.more_before && !state.loading_older
+            let older = state.settled && near_top && state.more_before && !state.loading_older;
+            (older, state.settled && state.at_bottom && state.more_after && !state.loading_newer)
         };
         self.show_jump();
         if older {
             self.load_older();
+        }
+        if newer {
+            self.load_newer();
         }
         self.mark_read();
     }
 
     fn show_jump(&self) {
         let state = self.state.borrow();
-        self.jump.set_reveal_child(state.settled && !state.at_bottom);
+        self.jump.set_reveal_child(state.settled && (!state.at_bottom || state.more_after));
         self.jump_count.set_visible(state.new_below > 0);
         self.jump_count.set_label(&state.new_below.to_string());
     }
@@ -294,7 +359,8 @@ impl Conversation {
         let (room_id, newest) = {
             let state = self.state.borrow();
             let newest = timeline::newest_seq(&state.messages).filter(|seq| *seq > state.read_up_to);
-            (state.room.clone(), newest.filter(|_| state.at_bottom && state.settled && window_active))
+            let visible = state.at_bottom && state.settled && !state.more_after && window_active;
+            (state.room.clone(), newest.filter(|_| visible))
         };
         let (Some(room_id), Some(seq)) = (room_id, newest) else { return };
         self.state.borrow_mut().read_up_to = seq;
@@ -308,7 +374,7 @@ impl Conversation {
 }
 
 /// Each row's slot is emptied and filled on bind, so recycled rows hold nothing stale.
-fn factory() -> gtk::SignalListItemFactory {
+fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
     factory.connect_setup(|_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
@@ -316,13 +382,14 @@ fn factory() -> gtk::SignalListItemFactory {
         item.set_focusable(false);
         item.set_child(Some(&gtk::Box::new(gtk::Orientation::Vertical, 0)));
     });
-    factory.connect_bind(|_, item| {
+    let context = context.clone();
+    factory.connect_bind(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         let (Some(slot), Some(row)) = (item.child().and_downcast::<gtk::Box>(), item.item().and_then(|object| value_of::<Row>(&object)))
         else {
             return;
         };
-        bubble::fill(&slot, &row);
+        bubble::fill(&slot, &row, &context);
     });
     factory
 }

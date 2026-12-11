@@ -1,6 +1,9 @@
 //! The conversation as rows: messages keyed by id, a separator where each day starts and where
-//! unread messages start, and consecutive messages of one author grouped. Pure functions, so
-//! the rows can be computed again after any insertion, removal or change.
+//! unread messages start, what happened to the room as a quiet line, and consecutive messages of
+//! one author grouped. Pure functions, so the rows can be computed again after any insertion,
+//! removal or change.
+
+use std::collections::BTreeSet;
 
 use buccanet_sdk::{ChatMessage, Delivery};
 
@@ -10,6 +13,8 @@ use crate::ui::format::{Day, local_of_iso};
 pub enum Row {
     Day(Day),
     Unread,
+    /// What happened to the room: a member joined, a setting changed.
+    System(Box<ChatMessage>),
     Message(Box<Entry>),
 }
 
@@ -20,14 +25,23 @@ pub struct Entry {
     /// The first message of a run by one author: more space above, and the name in a group.
     pub starts_group: bool,
     pub show_author: bool,
+    /// Shown briefly after a jump to the message.
+    pub highlighted: bool,
+    /// While messages are being selected: whether this one is.
+    pub selected: Option<bool>,
 }
 
 /// How the rows are drawn around the messages.
-pub struct Shape {
+#[derive(Default)]
+pub struct Shape<'a> {
     /// Unread messages start after this seq, frozen when the room opened.
     pub unread_after: Option<u64>,
     /// A direct chat names nobody above the bubbles.
     pub direct: bool,
+    /// The message a jump landed on.
+    pub highlight: Option<&'a str>,
+    /// The messages selected, while the person selects.
+    pub selection: Option<&'a BTreeSet<String>>,
 }
 
 pub fn rows(messages: &[ChatMessage], shape: &Shape) -> Vec<Row> {
@@ -45,23 +59,35 @@ pub fn rows(messages: &[ChatMessage], shape: &Shape) -> Vec<Row> {
             unread_placed = true;
             broken = true;
         }
+        if message.system.is_some() {
+            rows.push(Row::System(Box::new(message.clone())));
+            // A note between two messages of one author starts a new group.
+            previous = Some((message, day));
+            continue;
+        }
         let starts_group = broken || previous.is_some_and(|(before, _)| !same_author(before, message));
         rows.push(Row::Message(Box::new(Entry {
             message: message.clone(),
             starts_group,
             show_author: starts_group && !message.own && !shape.direct,
+            highlighted: shape.highlight == Some(message.id.as_str()),
+            selected: shape.selection.map(|selection| selection.contains(&message.id)),
         })));
         previous = Some((message, day));
     }
     rows
 }
 
+/// Notes about the room never count as unread.
 fn unread_starts(message: &ChatMessage, unread_after: Option<u64>) -> bool {
-    unread_after.is_some_and(|after| !message.own && message.seq > after)
+    unread_after.is_some_and(|after| !message.own && message.system.is_none() && message.seq > after)
 }
 
-/// The person's devices write as one author; anyone else by device.
+/// The person's devices write as one author; anyone else by device. A note has no author.
 fn same_author(a: &ChatMessage, b: &ChatMessage) -> bool {
+    if a.system.is_some() || b.system.is_some() {
+        return false;
+    }
     (a.own && b.own) || (!a.own && !b.own && a.sender_device_id == b.sender_device_id)
 }
 
@@ -113,6 +139,11 @@ pub fn raise(messages: &mut [ChatMessage], delivered_seq: u64, read_seq: u64) {
     }
 }
 
+/// Takes messages out of the list, those deleted for the person or gone with their timer.
+pub fn remove(messages: &mut Vec<ChatMessage>, ids: &[String]) {
+    messages.retain(|message| !ids.contains(&message.id));
+}
+
 /// The newest seq among the messages, what reading the room up to its end means.
 pub fn newest_seq(messages: &[ChatMessage]) -> Option<u64> {
     messages.iter().map(|message| message.seq).filter(|seq| *seq > 0).max()
@@ -120,7 +151,7 @@ pub fn newest_seq(messages: &[ChatMessage]) -> Option<u64> {
 
 #[cfg(test)]
 mod tests {
-    use buccanet_sdk::DeviceKind;
+    use buccanet_sdk::SystemEvent;
 
     use super::*;
 
@@ -131,15 +162,11 @@ mod tests {
             seq,
             sender_device_id: sender.into(),
             author_name: sender.into(),
-            author_kind: DeviceKind::Human,
             text: id.into(),
             at: at.into(),
             own,
-            shared: false,
-            mentions: Vec::new(),
-            unreadable: false,
             delivery: own.then_some(Delivery::Sent),
-            failure: None,
+            ..ChatMessage::default()
         }
     }
 
@@ -151,6 +178,7 @@ mod tests {
             .map(|row| match row {
                 Row::Day(_) => "day".to_string(),
                 Row::Unread => "unread".to_string(),
+                Row::System(_) => "note".to_string(),
                 Row::Message(entry) => format!("{}{}", entry.message.id, if entry.starts_group { "*" } else { "" }),
             })
             .collect()
@@ -161,14 +189,14 @@ mod tests {
         let list = [message("a", 1, "x", false, NOON), message("b", 2, "x", false, NOON), message("c", 3, "y", false, NOON)];
         let more = [message("d", 4, "y", false, NEXT_NOON)];
         let all: Vec<_> = list.iter().chain(&more).cloned().collect();
-        let shape = Shape { unread_after: None, direct: false };
+        let shape = Shape::default();
         assert_eq!(kinds(&rows(&all, &shape)), ["day", "a*", "b", "c*", "day", "d*"]);
     }
 
     #[test]
     fn the_unread_separator_sits_before_the_first_unread_message_of_others() {
         let list = [message("a", 1, "x", false, NOON), message("b", 2, "me", true, NOON), message("c", 3, "x", false, NOON)];
-        let shape = Shape { unread_after: Some(1), direct: false };
+        let shape = Shape { unread_after: Some(1), ..Shape::default() };
         assert_eq!(kinds(&rows(&list, &shape)), ["day", "a*", "b*", "unread", "c*"]);
     }
 
@@ -176,7 +204,7 @@ mod tests {
     fn names_show_once_per_group_and_never_in_a_direct_chat() {
         let list = [message("a", 1, "x", false, NOON), message("b", 2, "x", false, NOON)];
         let names = |direct| -> Vec<bool> {
-            rows(&list, &Shape { unread_after: None, direct })
+            rows(&list, &Shape { direct, ..Shape::default() })
                 .iter()
                 .filter_map(|row| if let Row::Message(entry) = row { Some(entry.show_author) } else { None })
                 .collect()
@@ -215,5 +243,26 @@ mod tests {
         assert_eq!(list[2].delivery, None);
         raise(&mut list, 1, 0);
         assert_eq!(list[0].delivery, Some(Delivery::Read));
+    }
+
+    #[test]
+    fn a_note_about_the_room_splits_a_group_and_never_starts_unread() {
+        let mut note = message("n", 2, "", false, NOON);
+        note.system = Some(SystemEvent::TitleChanged { title: "New".into() });
+        let list = [message("a", 1, "x", false, NOON), note, message("b", 3, "x", false, NOON)];
+        let shape = Shape { unread_after: Some(1), ..Shape::default() };
+        assert_eq!(kinds(&rows(&list, &shape)), ["day", "a*", "note", "unread", "b*"]);
+    }
+
+    #[test]
+    fn a_selection_marks_every_message_and_a_jump_highlights_one() {
+        let list = [message("a", 1, "x", false, NOON), message("b", 2, "x", false, NOON)];
+        let chosen = BTreeSet::from(["b".to_string()]);
+        let shape = Shape { highlight: Some("a"), selection: Some(&chosen), ..Shape::default() };
+        let entries: Vec<(bool, Option<bool>)> = rows(&list, &shape)
+            .iter()
+            .filter_map(|row| if let Row::Message(entry) = row { Some((entry.highlighted, entry.selected)) } else { None })
+            .collect();
+        assert_eq!(entries, [(true, Some(false)), (false, Some(true))]);
     }
 }

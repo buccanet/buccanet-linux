@@ -38,6 +38,9 @@ pub fn preview(room: &RoomInfo) -> Preview {
     let Some(message) = &room.last_message else {
         return Preview { prefix: None, text: tr("No messages yet"), draft: false };
     };
+    if let Some(event) = &message.system {
+        return Preview { prefix: None, text: crate::ui::notes::note(event), draft: false };
+    }
     let prefix = if message.own {
         Some(tr("You:"))
     } else if room.peer.is_none() {
@@ -46,11 +49,12 @@ pub fn preview(room: &RoomInfo) -> Preview {
     } else {
         None
     };
-    Preview { prefix, text: one_line(&message.text), draft: false }
+    let text = if message.deleted { tr("This message was deleted") } else { one_line(&message.text) };
+    Preview { prefix, text, draft: false }
 }
 
 fn one_line(text: &str) -> String {
-    text.split_whitespace().collect::<Vec<_>>().join(" ")
+    crate::ui::rich_text::plain(text).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 /// Fills a list row's slot with the room's widgets. Names and texts come from other devices:
@@ -125,45 +129,28 @@ fn preview_line(room: &RoomInfo) -> gtk::Box {
 
 #[cfg(test)]
 mod tests {
-    use buccanet_sdk::{ChatMessage, DeviceKind, RoomPolicy};
+    use buccanet_sdk::{ChatMessage, RoomPolicy};
 
     use super::*;
 
     fn room(peer: Option<&str>, last: Option<(&str, bool)>, draft: Option<&str>) -> RoomInfo {
-        let last_message = last.map(|(author, own)| ChatMessage {
+        let mut room: RoomInfo = serde_json::from_value(serde_json::json!({
+            "roomId": "r", "title": "Room", "policy": RoomPolicy::default(), "members": [], "admin": false, "lastSeq": 1, "rules": null
+        }))
+        .expect("a room");
+        room.last_message = last.map(|(author, own)| ChatMessage {
             room_id: "r".into(),
             id: "m".into(),
             seq: 1,
-            sender_device_id: "d".into(),
             author_name: author.into(),
-            author_kind: DeviceKind::Human,
             text: "Hello\nthere".into(),
             at: "2026-12-11T12:00:00Z".into(),
             own,
-            shared: false,
-            mentions: Vec::new(),
-            unreadable: false,
-            delivery: None,
-            failure: None,
+            ..ChatMessage::default()
         });
-        RoomInfo {
-            room_id: "r".into(),
-            title: Some("Room".into()),
-            policy: RoomPolicy::default(),
-            members: Vec::new(),
-            admin: false,
-            last_seq: 1,
-            rules: None,
-            listed: false,
-            read_seq: 0,
-            unread: 0,
-            peer: peer.map(str::to_string),
-            devices: false,
-            notifications: Default::default(),
-            last_activity_ms: 0,
-            last_message,
-            draft: draft.map(str::to_string),
-        }
+        room.peer = peer.map(str::to_string);
+        room.draft = draft.map(str::to_string);
+        room
     }
 
     #[test]

@@ -6,14 +6,16 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{Client, ClientEvent, Contact, DeviceInfo, PendingJoin, RoomInfo};
-use gtk::glib;
+use buccanet_sdk::{ChatMessage, Client, ClientEvent, Contact, DeviceInfo, PendingJoin, RoomInfo};
+use gtk::{gio, glib};
 
+use super::acting::pins::PinnedBar;
+use super::acting::selection_bar::{self, SelectionBar};
 use super::composer::Composer;
 use super::conversation::Conversation;
-use super::rooms::{RoomList, room_name};
-use super::{contacts, devices, dialogs, invitations};
-use crate::i18n::{tr, tr_f};
+use super::rooms::RoomList;
+use super::{acting, contacts, devices, dialogs, invitations};
+use crate::i18n::tr;
 use crate::session::on_runtime;
 
 struct Buttons {
@@ -45,29 +47,49 @@ fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
     button
 }
 
-/// Where the composer's text goes: the person in a direct chat, the room otherwise.
-fn placeholder(room: &RoomInfo) -> String {
-    let name = room_name(room);
-    if room.peer.is_some() { tr_f("Message {name}", &[("name", &name)]) } else { tr_f("Message {room}", &[("room", &name)]) }
-}
-
 fn text_button(label: &str, name: &str) -> gtk::Button {
     let button = gtk::Button::with_label(label);
     button.set_widget_name(name);
     button
 }
 
+/// The sidebar's menu: what is not a room.
+fn main_menu() -> gtk::MenuButton {
+    let menu = gio::Menu::new();
+    menu.append(Some(&tr("Starred messages")), Some("chat.starred"));
+    let button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text(tr("Main menu")).build();
+    button.set_widget_name("main-menu");
+    button
+}
+
+/// Escape ends a selection; otherwise it goes on to whatever else it closes.
+fn escape_ends_selection(chat: &Rc<Chat>) -> gtk::Shortcut {
+    let weak = Rc::downgrade(chat);
+    let callback = gtk::CallbackAction::new(move |_, _| match weak.upgrade() {
+        Some(chat) if chat.conversation.selecting() => {
+            selection_bar::finish(&chat);
+            glib::Propagation::Stop
+        }
+        _ => glib::Propagation::Proceed,
+    });
+    gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string("Escape"), Some(callback))
+}
+
 pub struct Chat {
     pub client: Client,
     buttons: Buttons,
     pub toasts: adw::ToastOverlay,
-    split: adw::NavigationSplitView,
+    pub(super) split: adw::NavigationSplitView,
     pub title: adw::WindowTitle,
     pub status: adw::WindowTitle,
-    room_list: Rc<RoomList>,
+    pub(super) room_list: Rc<RoomList>,
     pub conversation: Rc<Conversation>,
     pub composer: Rc<Composer>,
-    content: gtk::Stack,
+    pub(super) content: gtk::Stack,
+    /// The room's header, or the selection header while selecting.
+    pub header_stack: gtk::Stack,
+    pub selection_bar: SelectionBar,
+    pub pinned: Rc<PinnedBar>,
     pub rooms: RefCell<Vec<RoomInfo>>,
     pub selected: RefCell<Option<String>>,
     pub pending: RefCell<Vec<PendingJoin>>,
@@ -86,6 +108,8 @@ pub struct Panels {
     pub contacts: RefCell<Option<gtk::ListBox>>,
     pub devices: RefCell<Option<gtk::ListBox>>,
     pub code: RefCell<Option<adw::AlertDialog>>,
+    /// The open message info sheet: its message and the list of receipts.
+    pub receipts: RefCell<Option<(ChatMessage, gtk::ListBox)>>,
 }
 
 impl Chat {
@@ -122,6 +146,9 @@ impl Chat {
             status: adw::WindowTitle::new("Buccanet", &tr("Connecting…")),
             composer,
             content: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
+            header_stack: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
+            selection_bar: SelectionBar::new(),
+            pinned: PinnedBar::new(),
             rooms: RefCell::new(Vec::new()),
             selected: RefCell::new(None),
             pending: RefCell::new(Vec::new()),
@@ -143,6 +170,7 @@ impl Chat {
     fn sidebar(&self) -> adw::ToolbarView {
         let header = adw::HeaderBar::builder().title_widget(&self.status).build();
         header.pack_start(&self.buttons.join);
+        header.pack_end(&main_menu());
         header.pack_end(&self.buttons.new_room);
         let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["sidebar-column"]).build();
         column.append(&self.invitations_list);
@@ -165,8 +193,11 @@ impl Chat {
             adw::StatusPage::builder().title(tr("No room open")).description(tr("Pick a room, or make one with the + button.")).build();
         self.content.add_named(&empty, Some("empty"));
         self.content.add_named(&self.conversation.widget, Some("conversation"));
+        self.header_stack.add_named(&header, Some("room"));
+        self.header_stack.add_named(&self.selection_bar.widget, Some("selection"));
         let content = adw::ToolbarView::new();
-        content.add_top_bar(&header);
+        content.add_top_bar(&self.header_stack);
+        content.add_top_bar(&self.pinned.widget);
         content.set_content(Some(&self.content));
         content.add_bottom_bar(&self.composer.widget);
         content
@@ -187,13 +218,39 @@ impl Chat {
             button.connect_clicked(move |_| action(&chat));
         }
         self.add_shortcuts();
+        self.add_actions();
         self.follow_window_focus();
+        self.selection_bar.connect(self);
+        self.pinned.connect(self);
+        let weak = Rc::downgrade(self);
+        self.conversation.context.set_sink(Rc::new(move |event| {
+            if let Some(chat) = weak.upgrade() {
+                acting::on_row_event(&chat, event);
+            }
+        }));
         let weak = Rc::downgrade(self);
         self.room_list.connect_open(move |room_id| {
             if let Some(chat) = weak.upgrade() {
                 chat.open_room(&room_id, true);
             }
         });
+    }
+
+    /// What the main menu names: `chat.starred`.
+    fn add_actions(self: &Rc<Self>) {
+        let group = gio::SimpleActionGroup::new();
+        let entries: [(&str, ChatAction); 1] = [("starred", acting::starred::open)];
+        for (name, action) in entries {
+            let entry = gio::SimpleAction::new(name, None);
+            let weak = Rc::downgrade(self);
+            entry.connect_activate(move |_, _| {
+                if let Some(chat) = weak.upgrade() {
+                    action(&chat);
+                }
+            });
+            group.add_action(&entry);
+        }
+        self.toasts.insert_action_group("chat", Some(&group));
     }
 
     /// Messages shown while the window was in the background count as read once it is back.
@@ -227,73 +284,8 @@ impl Chat {
             });
             controller.add_shortcut(gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string(trigger), Some(callback)));
         }
+        controller.add_shortcut(escape_ends_selection(self));
         self.toasts.add_controller(controller);
-    }
-
-    /// Opens a room: its conversation, its draft and its header. `focus` puts the keyboard in
-    /// the composer, when the person asked for the room.
-    pub fn open_room(self: &Rc<Self>, room_id: &str, focus: bool) {
-        let Some(room) = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else { return };
-        *self.selected.borrow_mut() = Some(room_id.to_string());
-        self.room_list.select(Some(room_id));
-        self.composer.switch_to(Some(room_id), room.draft.as_deref());
-        if self.conversation.room().as_deref() != Some(room_id) {
-            self.conversation.open(&room);
-        }
-        self.content.set_visible_child_name("conversation");
-        self.update_header();
-        if focus {
-            self.split.set_show_content(true);
-            self.composer.focus();
-        }
-    }
-
-    /// Reads the rooms again, in the SDK's order, and redraws what changed.
-    pub async fn refresh_rooms(self: &Rc<Self>) {
-        let client = self.client.clone();
-        let mut rooms = on_runtime(async move { client.rooms().await }).await;
-        // The person's devices room carries no conversation: it stays out of the list.
-        rooms.retain(|room| !room.devices);
-        *self.rooms.borrow_mut() = rooms.clone();
-        let selected = self.selected.borrow().clone().filter(|id| rooms.iter().any(|room| &room.room_id == id));
-        self.room_list.set(rooms.clone(), selected.as_deref());
-        match (selected, rooms.first()) {
-            (Some(_), _) => self.update_header(),
-            (None, Some(first)) => self.open_room(&first.room_id, false),
-            (None, None) => self.close_room(),
-        }
-    }
-
-    fn close_room(&self) {
-        *self.selected.borrow_mut() = None;
-        self.conversation.close();
-        self.composer.switch_to(None, None);
-        self.content.set_visible_child_name("empty");
-        self.title.set_title("");
-        self.title.set_subtitle("");
-    }
-
-    /// The room's name over who is in it, or over who types now.
-    pub fn update_header(&self) {
-        let Some(room_id) = self.selected.borrow().clone() else { return };
-        let Some(room) = self.rooms.borrow().iter().find(|room| room.room_id == room_id).cloned() else { return };
-        self.title.set_title(&room_name(&room));
-        self.composer.set_placeholder(&placeholder(&room));
-        let typing = super::events::typing_line(&room, &self.client.activity(&room_id));
-        let members = room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", ");
-        self.title.set_subtitle(&typing.unwrap_or(members));
-    }
-
-    /// At each local midnight, "Today" becomes "Yesterday" in every list.
-    fn follow_midnight(self: &Rc<Self>) {
-        let weak = Rc::downgrade(self);
-        let wait = super::format::seconds_to_midnight(&super::format::now());
-        glib::timeout_add_seconds_local_once(wait, move || {
-            let Some(chat) = weak.upgrade() else { return };
-            chat.room_list.refresh_times(chat.selected.borrow().as_deref());
-            chat.conversation.refresh_days();
-            chat.follow_midnight();
-        });
     }
 
     pub async fn load_pending(&self) {

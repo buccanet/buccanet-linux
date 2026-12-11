@@ -1,3 +1,4 @@
+mod acting;
 pub mod chat;
 mod composer;
 pub mod contacts;
@@ -7,7 +8,12 @@ pub mod dialogs;
 mod events;
 mod format;
 pub mod invitations;
+mod links;
 mod list_model;
+mod notes;
+mod rich_text;
+mod room_info;
+mod room_view;
 mod rooms;
 mod sending;
 pub mod window;

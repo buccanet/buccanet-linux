@@ -1,29 +1,37 @@
-//! The widgets of one conversation row: a day separator, the unread separator, or a message
-//! bubble with its author, text, time and ticks. A recycled row is emptied before it is filled,
-//! so it never shows a previous message.
+//! The widgets of one conversation row: a day separator, the unread separator, a quiet note
+//! about the room, or a message bubble with its author, quote, text, time, ticks and reactions.
+//! A recycled row is emptied before it is filled, so it never shows a previous message. The
+//! person's gestures on a bubble go to the row context.
+
+use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, Delivery, DeviceKind};
-use gtk::glib;
+use buccanet_sdk::{ChatMessage, Delivery};
+use gtk::{gdk, glib};
 
 use super::bubble_body::BubbleBody;
-use super::links;
+use super::bubble_parts as parts;
+use super::context::{RowContext, RowEvent};
 use super::timeline::{Entry, Row};
 use crate::i18n::tr;
 use crate::ui::format::{self, Day};
+use crate::ui::notes;
 
-/// The widest a line of text runs in a bubble, in characters, for comfortable reading.
-const LINE_MAX_CHARS: i32 = 56;
+/// The quick emoji a double tap sends.
+pub const FIRST_QUICK_EMOJI: &str = "👍";
+/// How far a finger drags a bubble to the right, in pixels, to reply to it.
+const SWIPE_TO_REPLY: f64 = 64.0;
 
 /// Fills a list row's slot with the widgets of `row`.
-pub fn fill(slot: &gtk::Box, row: &Row) {
+pub fn fill(slot: &gtk::Box, row: &Row, context: &Rc<RowContext>) {
     while let Some(child) = slot.first_child() {
         slot.remove(&child);
     }
     let widget: gtk::Widget = match row {
         Row::Day(day) => day_separator(*day).upcast(),
         Row::Unread => unread_separator().upcast(),
-        Row::Message(entry) => message_row(entry).upcast(),
+        Row::System(message) => system_note(message).upcast(),
+        Row::Message(entry) => message_row(entry, context).upcast(),
     };
     slot.append(&widget);
 }
@@ -48,102 +56,133 @@ fn rule() -> gtk::Separator {
     gtk::Separator::builder().hexpand(true).valign(gtk::Align::Center).build()
 }
 
-fn message_row(entry: &Entry) -> gtk::Box {
+/// What happened to the room, centred and quiet.
+fn system_note(message: &ChatMessage) -> gtk::Label {
+    let text = message.system.as_ref().map(notes::note).unwrap_or_default();
+    gtk::Label::builder()
+        .label(text)
+        .halign(gtk::Align::Center)
+        .justify(gtk::Justification::Center)
+        .wrap(true)
+        .css_classes(["caption", "system-note"])
+        .build()
+}
+
+/// The bubble's column beside the hover button, and a check while selecting.
+fn message_row(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     let message = &entry.message;
-    let column = gtk::Box::builder()
-        .orientation(gtk::Orientation::Vertical)
-        .halign(if message.own { gtk::Align::End } else { gtk::Align::Start })
-        .css_classes(["message-row"])
-        .build();
+    let row =
+        gtk::Box::builder().css_classes(["message-row"]).halign(if message.own { gtk::Align::End } else { gtk::Align::Start }).build();
     if entry.starts_group {
-        column.add_css_class("starts-group");
+        row.add_css_class("starts-group");
     }
+    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["message-column"]).build();
     if entry.show_author {
-        column.append(&author(message));
+        column.append(&parts::author(message));
     }
-    column.append(&bubble(entry));
-    column
+    let bubble = bubble(entry, context);
+    column.append(&bubble);
+    if !message.reactions.is_empty() && !message.deleted {
+        column.append(&parts::reactions(message, context));
+    }
+    let more = hover_button(&bubble, message, context);
+    if let Some(selected) = entry.selected {
+        row.add_css_class("selecting");
+        row.append(&gtk::CheckButton::builder().active(selected).can_target(false).valign(gtk::Align::Center).build());
+        toggles_on_click(&row, message, context);
+    }
+    if message.own {
+        row.append(&more);
+        row.append(&column);
+    } else {
+        row.append(&column);
+        row.append(&more);
+    }
+    add_gestures(&bubble, message, context);
+    row
 }
 
-/// Names are chosen by each member's device, so they show as plain text.
-fn author(message: &ChatMessage) -> gtk::Label {
-    let label = gtk::Label::builder().label(&message.author_name).xalign(0.0).css_classes(["caption-heading", "author"]).build();
-    if message.author_kind == DeviceKind::Agent {
-        label.add_css_class("accent");
-    }
-    label
-}
-
-fn bubble(entry: &Entry) -> gtk::Box {
+fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     let message = &entry.message;
     let bubble = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["bubble"]).build();
     bubble.add_css_class(if message.own { "own" } else { "other" });
     if !entry.starts_group {
         bubble.add_css_class("continues");
     }
-    bubble.append(&BubbleBody::new(&text(message), &meta(message)));
+    if entry.highlighted {
+        bubble.add_css_class("highlighted");
+    }
+    if message.forwarded && !message.deleted {
+        bubble.append(&parts::forwarded());
+    }
+    if let (Some(quoted), false) = (&message.reply_to, message.deleted) {
+        bubble.append(&parts::quote(quoted, context));
+    }
+    bubble.append(&BubbleBody::new(&parts::text(message, context), &parts::meta(message)));
+    if message.unsupported {
+        bubble.append(&parts::unsupported_note());
+    }
     if message.delivery == Some(Delivery::Failed) {
         bubble.add_css_class("failed");
-        bubble.append(&failed_actions(message));
+        bubble.append(&parts::failed_actions(message));
     }
     bubble
 }
 
-fn text(message: &ChatMessage) -> gtk::Label {
-    let label = gtk::Label::builder()
-        .xalign(0.0)
-        .wrap(true)
-        .wrap_mode(gtk::pango::WrapMode::WordChar)
-        .max_width_chars(LINE_MAX_CHARS)
-        .selectable(true)
-        .css_classes(["body"])
+/// The button beside a bubble that opens its actions, shown while the pointer is over the row.
+fn hover_button(bubble: &gtk::Box, message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Button {
+    let button = gtk::Button::builder()
+        .icon_name("view-more-symbolic")
+        .tooltip_text(tr("Message actions"))
+        .valign(gtk::Align::Center)
+        .css_classes(["flat", "circular", "hover-action"])
         .build();
-    // The SDK words a message this device could not decrypt in `text`; it reads as a notice.
-    if message.unreadable {
-        label.set_label(&message.text);
-        label.set_selectable(false);
-        label.add_css_class("dim-label");
-    } else {
-        label.set_markup(&links::markup(&message.text));
-    }
-    label
+    let (anchor, context, message) = (bubble.clone().upcast::<gtk::Widget>(), context.clone(), message.clone());
+    button.connect_clicked(move |_| context.emit(RowEvent::Menu { anchor: anchor.clone(), message: message.clone() }));
+    button
 }
 
-/// The time, and for the person's own messages the tick that says how far it got.
-fn meta(message: &ChatMessage) -> gtk::Box {
-    let meta = gtk::Box::builder().valign(gtk::Align::End).css_classes(["meta"]).build();
-    let time = format::local_of_iso(&message.at).map(|moment| format::clock(&moment)).unwrap_or_default();
-    meta.append(&gtk::Label::builder().label(time).css_classes(["caption", "numeric"]).build());
-    if let Some(delivery) = message.delivery {
-        meta.append(&tick(delivery));
-    }
-    meta
+/// Right click and long press open the actions; on a touch screen a double tap reacts and a
+/// swipe to the right replies.
+fn add_gestures(bubble: &gtk::Box, message: &ChatMessage, context: &Rc<RowContext>) {
+    let menu = gtk::GestureClick::builder().button(gdk::BUTTON_SECONDARY).propagation_phase(gtk::PropagationPhase::Capture).build();
+    let (anchor, sink, shown) = (bubble.clone(), context.clone(), message.clone());
+    menu.connect_pressed(move |gesture, _, _, _| {
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        sink.emit(RowEvent::Menu { anchor: anchor.clone().upcast(), message: shown.clone() });
+    });
+    bubble.add_controller(menu);
+    let hold = gtk::GestureLongPress::builder().touch_only(true).build();
+    let (anchor, sink, shown) = (bubble.clone(), context.clone(), message.clone());
+    hold.connect_pressed(move |_, _, _| sink.emit(RowEvent::Menu { anchor: anchor.clone().upcast(), message: shown.clone() }));
+    bubble.add_controller(hold);
+    let taps = gtk::GestureClick::builder().touch_only(true).build();
+    let (sink, shown) = (context.clone(), message.clone());
+    taps.connect_pressed(move |_, presses, _, _| {
+        if presses == 2 {
+            sink.emit(RowEvent::React { message: shown.clone(), emoji: FIRST_QUICK_EMOJI.into() });
+        }
+    });
+    bubble.add_controller(taps);
+    let swipe = gtk::GestureDrag::builder().touch_only(true).build();
+    let (sink, shown) = (context.clone(), message.clone());
+    swipe.connect_drag_end(move |_, x, y| {
+        if x > SWIPE_TO_REPLY && y.abs() < x / 2.0 {
+            sink.emit(RowEvent::Reply(shown.clone()));
+        }
+    });
+    bubble.add_controller(swipe);
 }
 
-fn tick(delivery: Delivery) -> gtk::Image {
-    let (icon, state, said) = match delivery {
-        Delivery::Pending => ("buccanet-pending-symbolic", "pending", tr("Sending")),
-        Delivery::Sent => ("buccanet-sent-symbolic", "sent", tr("Sent")),
-        Delivery::Delivered => ("buccanet-delivered-symbolic", "delivered", tr("Delivered")),
-        Delivery::Read => ("buccanet-delivered-symbolic", "read", tr("Read")),
-        Delivery::Failed => ("buccanet-failed-symbolic", "failed", tr("Not sent")),
-    };
-    let image = gtk::Image::builder().icon_name(icon).css_classes(["tick", state]).tooltip_text(&said).build();
-    image.update_property(&[gtk::accessible::Property::Label(&said)]);
-    image
-}
-
-/// Under a message the relay refused: what happened, Retry and Discard. The text stays.
-fn failed_actions(message: &ChatMessage) -> gtk::Box {
-    let row = gtk::Box::builder().css_classes(["failed-actions"]).build();
-    let note = gtk::Label::builder().label(tr("Not sent")).hexpand(true).xalign(0.0).css_classes(["caption", "failure-note"]).build();
-    note.set_tooltip_text(message.failure.as_deref());
-    row.append(&note);
-    let target = glib::Variant::from(message.id.as_str());
-    for (label, action) in [(tr("Retry"), "conversation.retry"), (tr("Discard"), "conversation.discard")] {
-        let button =
-            gtk::Button::builder().label(label).action_name(action).action_target(&target).css_classes(["flat", "caption"]).build();
-        row.append(&button);
-    }
-    row
+/// While selecting, a click anywhere on the row selects or unselects its message.
+fn toggles_on_click(row: &gtk::Box, message: &ChatMessage, context: &Rc<RowContext>) {
+    let click = gtk::GestureClick::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
+    let (context, id) = (context.clone(), message.id.clone());
+    click.connect_released(move |gesture, _, _, _| {
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        let (context, id) = (context.clone(), id.clone());
+        // The list may redraw this row: the toggle waits until the click is done.
+        glib::idle_add_local_once(move || context.emit(RowEvent::Toggle(id)));
+    });
+    row.add_controller(click);
 }

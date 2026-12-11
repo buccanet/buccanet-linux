@@ -7,7 +7,7 @@ use buccanet_sdk::{Activity, ChatMessage, ClientEvent, RoomInfo};
 use gtk::glib;
 
 use super::chat::Chat;
-use super::{contacts, devices, invitations, plain_toast};
+use super::{acting, contacts, devices, invitations, plain_toast};
 use crate::i18n::{tr, tr_f};
 use crate::session::{Host, on_runtime};
 
@@ -42,7 +42,21 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.conversation.replace(message);
             chat.refresh_rooms().await;
         }
-        ClientEvent::Delivery { room_id, delivered_seq, read_seq } => chat.conversation.delivered(&room_id, delivered_seq, read_seq),
+        ClientEvent::Delivery { room_id, delivered_seq, read_seq } => {
+            chat.conversation.delivered(&room_id, delivered_seq, read_seq);
+            acting::refresh_receipts(chat);
+        }
+        ClientEvent::MessageUpdated { message } => {
+            chat.conversation.replace(message);
+            chat.refresh_rooms().await;
+        }
+        ClientEvent::MessagesRemoved { room_id, ids } => {
+            chat.conversation.remove(&room_id, &ids);
+            chat.refresh_rooms().await;
+        }
+        ClientEvent::ChangeRefused { room_id, message_id, change, text, reason } => {
+            refused(chat, &room_id, &message_id, &change, text, &reason)
+        }
         ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => chat.refresh_rooms().await,
         ClientEvent::HistoryImported { room_id, count, shared_by } => {
             let count = count.to_string();
@@ -95,6 +109,19 @@ async fn with_delivery(chat: &Chat, message: ChatMessage) -> ChatMessage {
     let (client, room_id, id) = (chat.client.clone(), message.room_id.clone(), message.id.clone());
     let window = on_runtime(async move { client.message_window(&room_id, &id, 0).await }).await;
     window.ok().flatten().and_then(|page| page.messages.into_iter().next()).unwrap_or(message)
+}
+
+/// A change the relay refused: the SDK puts the message back as it was, and a refused edit's
+/// text goes back to the composer to try again.
+fn refused(chat: &Rc<Chat>, room_id: &str, message_id: &str, change: &str, text: Option<String>, reason: &str) {
+    let said = match change {
+        "edit" => tr_f("Your edit was not saved: {reason}", &[("reason", reason)]),
+        _ => tr_f("That change was not made: {reason}", &[("reason", reason)]),
+    };
+    chat.toasts.add_toast(plain_toast(&said));
+    if let (Some(text), Some(true)) = (text, chat.selected.borrow().as_deref().map(|open| open == room_id)) {
+        chat.composer.start_edit(message_id, &text);
+    }
 }
 
 /// Reads the open conversation again after a history share filled it in.

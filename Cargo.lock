@@ -377,6 +377,8 @@ dependencies = [
  "libadwaita",
  "linkify",
  "oo7",
+ "serde",
+ "serde_json",
  "tokio",
 ]
 

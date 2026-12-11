@@ -1,0 +1,58 @@
+//! What the rows of a conversation share: who is in the room, for mentions, and where the
+//! person's gestures on a row go. Rows are built by the list's factory, far from the chat, so
+//! they report what the person did as a `RowEvent` and the chat acts on it.
+
+use std::cell::RefCell;
+use std::rc::Rc;
+
+use buccanet_sdk::{ChatMessage, MemberInfo};
+
+/// What the person did on a row.
+pub enum RowEvent {
+    /// Right click, long press or the hover button: the message's actions.
+    Menu { anchor: gtk::Widget, message: ChatMessage },
+    /// A double tap reacts with the first quick emoji.
+    React { message: ChatMessage, emoji: String },
+    /// A tap on a reaction pill: who reacted.
+    Reactions(ChatMessage),
+    /// A swipe to the right on a bubble.
+    Reply(ChatMessage),
+    /// A tap on a quote: the message it quotes.
+    Quote(String),
+    /// A tap on a message while selecting.
+    Toggle(String),
+    /// A tap on a mentioned name: the member's sheet, by device id.
+    Member(String),
+    /// A tap on `@all`: the room's people.
+    Everyone,
+}
+
+pub type Sink = Rc<dyn Fn(RowEvent)>;
+
+/// Shared by every row of the open room.
+pub struct RowContext {
+    sink: RefCell<Option<Sink>>,
+    pub members: RefCell<Vec<MemberInfo>>,
+}
+
+impl RowContext {
+    pub fn new() -> Rc<Self> {
+        Rc::new(Self { sink: RefCell::new(None), members: RefCell::new(Vec::new()) })
+    }
+
+    pub fn set_sink(&self, sink: Sink) {
+        *self.sink.borrow_mut() = Some(sink);
+    }
+
+    /// Hands an event to the chat; the sink is cloned out first, so the chat may redraw rows.
+    pub fn emit(&self, event: RowEvent) {
+        let sink = self.sink.borrow().clone();
+        if let Some(sink) = sink {
+            sink(event);
+        }
+    }
+
+    pub fn member_name(&self, device_id: &str) -> Option<String> {
+        self.members.borrow().iter().find(|member| member.device_id == device_id).map(|member| member.name.clone())
+    }
+}
