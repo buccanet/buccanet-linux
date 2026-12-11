@@ -1,9 +1,9 @@
-//! New room, join, invite and people, as libadwaita dialogs, and the pieces other dialogs share.
+//! Join, invite and people, as libadwaita dialogs, and the pieces other dialogs share.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{DeviceKind, MemberInfo, PendingJoin, RoomPolicy, invite_message};
+use buccanet_sdk::{DeviceKind, MemberInfo, PendingJoin, invite_message};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -39,29 +39,6 @@ fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &st
 
 pub fn toast(chat: &Chat, text: &str) {
     chat.toasts.add_toast(plain_toast(text));
-}
-
-pub fn new_room(chat: &Rc<Chat>) {
-    let (dialog, entry) = entry_dialog(&tr("New room"), &tr("Joins wait for your approval."), &tr("Name"), "room-title", &tr("Create"));
-    let field = entry.clone();
-    let handler = chat.clone();
-    dialog.connect_response(Some("confirm"), move |_, _| {
-        let title = entry.text().trim().to_string();
-        let chat = handler.clone();
-        glib::spawn_future_local(async move {
-            let client = chat.client.clone();
-            let title = (!title.is_empty()).then_some(title);
-            match on_runtime(async move { client.create_room(title, RoomPolicy::default()).await }).await {
-                Ok(room) => {
-                    chat.refresh_rooms().await;
-                    chat.open_room(&room.room_id, true);
-                }
-                Err(error) => toast(&chat, &super::failure_text(&error)),
-            }
-        });
-    });
-    dialog.present(Some(&chat.toasts));
-    focus_later(&field);
 }
 
 pub fn join(chat: &Rc<Chat>) {

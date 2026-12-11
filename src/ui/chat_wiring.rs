@@ -9,7 +9,9 @@ use gtk::{gio, glib};
 use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::filters::Filter;
-use super::{acting, contacts, devices, dialogs, gatherings, invitations, lists, media, notifications, preferences, room_info, rooms};
+use super::{
+    acting, contacts, devices, dialogs, gatherings, invitations, lists, media, new_group, notifications, preferences, room_info, rooms,
+};
 
 /// What a keyboard shortcut opens.
 type ChatAction = fn(&Rc<Chat>);
@@ -37,19 +39,7 @@ fn search_room(chat: &Rc<Chat>) {
 impl Chat {
     /// Wires buttons once the chat is shared, so handlers can reach it.
     pub(super) fn wire(self: &Rc<Self>) {
-        let actions: [(&gtk::Button, ChatAction); 7] = [
-            (&self.buttons.details, room_info::open_details),
-            (&self.buttons.new_room, dialogs::new_room),
-            (&self.buttons.join, dialogs::join),
-            (&self.buttons.invite, dialogs::invite),
-            (&self.buttons.people, dialogs::people),
-            (&self.buttons.contacts, contacts::open),
-            (&self.buttons.devices, devices::open),
-        ];
-        for (button, action) in actions {
-            let chat = self.clone();
-            button.connect_clicked(move |_| action(&chat));
-        }
+        self.wire_buttons();
         self.add_shortcuts();
         self.add_actions();
         self.follow_window_focus();
@@ -61,17 +51,7 @@ impl Chat {
                 acting::on_row_event(&chat, event);
             }
         }));
-        let weak = Rc::downgrade(self);
-        self.room_list.connect_open(move |room_id| {
-            let Some(chat) = weak.upgrade() else { return };
-            // A room where the person was mentioned opens at the first mention not yet read.
-            let mention =
-                chat.rooms.borrow().iter().find(|room| room.room_id == room_id).and_then(|room| room.first_unread_mention.clone());
-            match mention {
-                Some(message_id) => chat.open_room_at(&room_id, &message_id),
-                None => chat.open_room(&room_id, true),
-            }
-        });
+        self.wire_room_opening();
         self.wire_rooms();
         self.search.connect(self);
         self.room_search.connect(self);
@@ -82,6 +62,37 @@ impl Chat {
         self.locked_unlock.connect_clicked(move |_| {
             if let Some(chat) = weak.upgrade() {
                 chat.ask_to_unlock();
+            }
+        });
+    }
+
+    /// The header's and the sidebar's buttons, each opening its dialog.
+    fn wire_buttons(self: &Rc<Self>) {
+        let actions: [(&gtk::Button, ChatAction); 7] = [
+            (&self.buttons.details, room_info::open_details),
+            (&self.buttons.new_room, new_group::open),
+            (&self.buttons.join, dialogs::join),
+            (&self.buttons.invite, dialogs::invite),
+            (&self.buttons.people, dialogs::people),
+            (&self.buttons.contacts, contacts::open),
+            (&self.buttons.devices, devices::open),
+        ];
+        for (button, action) in actions {
+            let chat = self.clone();
+            button.connect_clicked(move |_| action(&chat));
+        }
+    }
+
+    /// A room where the person was mentioned opens at the first mention not yet read.
+    fn wire_room_opening(self: &Rc<Self>) {
+        let weak = Rc::downgrade(self);
+        self.room_list.connect_open(move |room_id| {
+            let Some(chat) = weak.upgrade() else { return };
+            let mention =
+                chat.rooms.borrow().iter().find(|room| room.room_id == room_id).and_then(|room| room.first_unread_mention.clone());
+            match mention {
+                Some(message_id) => chat.open_room_at(&room_id, &message_id),
+                None => chat.open_room(&room_id, true),
             }
         });
     }
@@ -164,7 +175,7 @@ impl Chat {
         let controller = gtk::ShortcutController::new();
         controller.set_scope(gtk::ShortcutScope::Global);
         let actions: [(&str, ChatAction); 6] = [
-            ("<Control>n", dialogs::new_room),
+            ("<Control>n", new_group::open),
             ("<Control>j", dialogs::join),
             ("<Control>k", contacts::open),
             ("<Control>d", devices::open),

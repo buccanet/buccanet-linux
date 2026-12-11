@@ -16,6 +16,7 @@ mod list_model;
 mod lists;
 mod lock;
 mod media;
+mod new_group;
 mod notes;
 mod notifications;
 mod preferences;

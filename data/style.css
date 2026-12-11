@@ -716,3 +716,15 @@
 .search-kinds {
   margin: var(--space-2) var(--space-2) 0;
 }
+
+/* New group: the chosen people as chips above the search. */
+.group-chips {
+  margin-bottom: var(--space-2);
+}
+
+.group-chip {
+  padding-left: var(--space-3);
+  border-radius: 999px;
+  background: alpha(currentColor, 0.08);
+  border-spacing: var(--space-1);
+}

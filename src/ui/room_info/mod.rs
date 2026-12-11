@@ -4,6 +4,7 @@
 mod details;
 mod member;
 mod report;
+pub mod rows;
 mod shared;
 
 use std::rc::Rc;

@@ -23,7 +23,7 @@ pub struct Buttons {
 impl Buttons {
     pub fn new() -> Self {
         Self {
-            new_room: icon_button("list-add-symbolic", &tr("New room"), "new-room"),
+            new_room: icon_button("list-add-symbolic", &tr("New group"), "new-room"),
             join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
             invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
             people: icon_button("system-users-symbolic", &tr("People"), "people"),

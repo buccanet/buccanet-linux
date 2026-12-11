@@ -9,12 +9,12 @@ use adw::prelude::*;
 use buccanet_sdk::{NotificationLevel, RoomInfo, SettingsEdit};
 use gtk::glib;
 
-use super::shared;
+use super::{rows, shared};
 use crate::i18n::tr;
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
 use crate::ui::rooms::room_name;
-use crate::ui::{lock, notes, plain_toast};
+use crate::ui::{lock, plain_toast};
 
 const PHOTO_SIZE: i32 = 96;
 /// The levels offered, in order, with the names the menu uses.
@@ -25,8 +25,6 @@ const LEVELS: [NotificationLevel; 5] = [
     NotificationLevel::Hourly,
     NotificationLevel::Off,
 ];
-/// How long messages last: off, a day, a week, ninety days.
-const DISAPPEARING: [u32; 4] = [0, 86_400, 7 * 86_400, 90 * 86_400];
 
 pub fn open(chat: &Rc<Chat>) {
     let Some(room) = chat.open_room_info() else { return };
@@ -158,22 +156,14 @@ fn load_photo(chat: &Rc<Chat>, room_id: &str, avatar: &adw::Avatar) {
 
 /// A picture of the admin's, cropped to its middle square and made small, as the room's photo.
 fn choose_photo(chat: &Rc<Chat>, room_id: String, avatar: adw::Avatar) {
-    let filter = gtk::FileFilter::new();
-    filter.add_mime_type("image/*");
-    let filters = gtk::gio::ListStore::new::<gtk::FileFilter>();
-    filters.append(&filter);
-    let dialog = gtk::FileDialog::builder().title(tr("Change photo…")).filters(&filters).modal(true).build();
     let parent = chat.toasts.root().and_downcast::<gtk::Window>();
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
-        let Ok(file) = dialog.open_future(parent.as_ref()).await else { return };
-        let Ok((bytes, _)) = file.load_contents_future().await else { return };
-        let bytes = bytes.to_vec();
-        let set = on_runtime(async move {
-            let photo = crate::ui::media::prepare::square_photo(&bytes).map_err(buccanet_sdk::SdkError::Invalid)?;
-            client.set_room_photo(&room_id, photo).await.map(|_| ())
-        })
-        .await;
+        let Some(photo) = rows::pick_photo(parent.as_ref()).await else { return };
+        let set = match photo {
+            Ok(photo) => on_runtime(async move { client.set_room_photo(&room_id, photo).await.map(|_| ()) }).await,
+            Err(reason) => Err(buccanet_sdk::SdkError::Invalid(reason)),
+        };
         report(&chat, set);
         let Some(room) = chat.open_room_info() else { return };
         load_photo(&chat, &room.room_id, &avatar);
@@ -210,7 +200,7 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
 fn for_you(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder().title(tr("For you")).build();
     let names = [tr("Every message"), tr("Mentions only"), tr("At most every 10 minutes"), tr("At most every hour"), tr("Off")];
-    let level = choice(&tr("Notifications"), &names, LEVELS.iter().position(|level| *level == room.notifications).unwrap_or(0));
+    let level = rows::choice(&tr("Notifications"), &names, LEVELS.iter().position(|level| *level == room.notifications).unwrap_or(0));
     let (handler, room_id) = (chat.clone(), room.room_id.clone());
     level.connect_selected_notify(move |row| {
         let (chat, client, room, chosen) = (handler.clone(), handler.client.clone(), room_id.clone(), LEVELS[row.selected() as usize]);
@@ -230,33 +220,23 @@ fn for_you(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
     group
 }
 
-fn choice(title: &str, names: &[String], selected: usize) -> adw::ComboRow {
-    let model = gtk::StringList::new(&names.iter().map(String::as_str).collect::<Vec<_>>());
-    adw::ComboRow::builder().title(title).model(&model).selected(selected as u32).build()
-}
-
 /// Who may write, how long messages last, and what new members receive.
 fn settings(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
     let group =
         adw::PreferencesGroup::builder().title(tr("Settings")).description(tr("Every member sees a change in the conversation.")).build();
-    let writers = choice(&tr("Who can send messages"), &[tr("Everyone"), tr("Only admins")], usize::from(room.admins_only));
-    writers.set_widget_name("admins-only");
+    let writers = rows::writers_row(room.admins_only);
     let (handler, room_id) = (chat.clone(), room.room_id.clone());
     writers.connect_selected_notify(move |row| {
-        edit(&handler, &room_id, SettingsEdit { admins_only: Some(row.selected() == 1), ..SettingsEdit::default() })
+        edit(&handler, &room_id, SettingsEdit { admins_only: Some(rows::admins_only_of(row)), ..SettingsEdit::default() })
     });
     group.add(&writers);
-    let lengths: Vec<String> = DISAPPEARING.iter().map(|secs| if *secs == 0 { tr("Off") } else { notes::duration(*secs) }).collect();
-    let at = DISAPPEARING.iter().position(|secs| *secs == room.disappearing_secs).unwrap_or(0);
-    let disappearing = choice(&tr("Disappearing messages"), &lengths, at);
-    disappearing.set_widget_name("disappearing");
+    let disappearing = rows::disappearing_row(room.disappearing_secs);
     let (handler, room_id) = (chat.clone(), room.room_id.clone());
     disappearing.connect_selected_notify(move |row| {
-        let secs = DISAPPEARING[row.selected() as usize];
-        edit(&handler, &room_id, SettingsEdit { disappearing_secs: Some(secs), ..SettingsEdit::default() });
+        edit(&handler, &room_id, SettingsEdit { disappearing_secs: Some(rows::disappearing_of(row)), ..SettingsEdit::default() });
     });
     group.add(&disappearing);
-    let history = adw::SwitchRow::builder().title(tr("New members receive earlier messages")).active(room.share_history).build();
+    let history = rows::history_row(room.share_history);
     let (handler, room_id) = (chat.clone(), room.room_id.clone());
     history.connect_active_notify(move |row| {
         edit(&handler, &room_id, SettingsEdit { share_history: Some(row.is_active()), ..SettingsEdit::default() })
