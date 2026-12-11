@@ -16,6 +16,8 @@ const AVATAR_SIZE: i32 = 40;
 pub struct RoomRow {
     pub room: RoomInfo,
     pub photo: Option<gdk::Texture>,
+    /// The length of the room's voice draft, when it keeps one.
+    pub voice_draft: Option<u64>,
 }
 
 /// The preview line: who wrote, or that it is a draft, then the text on one line.
@@ -31,9 +33,14 @@ pub fn room_name(room: &RoomInfo) -> String {
     room.name().unwrap_or_else(|| tr("Untitled room"))
 }
 
-pub fn preview(room: &RoomInfo) -> Preview {
+/// `voice_draft` is the length of the room's voice draft, when it keeps one.
+pub fn preview(room: &RoomInfo, voice_draft: Option<u64>) -> Preview {
     if room.locked {
         return Preview { prefix: None, text: tr("Locked"), draft: false };
+    }
+    if let Some(length) = voice_draft {
+        let text = tr_f("Voice message {length}", &[("length", &crate::ui::conversation::duration(length))]);
+        return Preview { prefix: Some(tr("Draft:")), text, draft: true };
     }
     if let Some(draft) = &room.draft {
         return Preview { prefix: Some(tr("Draft:")), text: one_line(draft), draft: true };
@@ -58,6 +65,12 @@ pub fn preview(room: &RoomInfo) -> Preview {
 
 /// The text of a message, or what it carries when it has no text.
 pub fn described(message: &ChatMessage) -> String {
+    if let Some(poll) = &message.poll {
+        return tr_f("Poll: {question}", &[("question", &one_line(&poll.question))]);
+    }
+    if let Some(event) = &message.event {
+        return tr_f("Event: {title}", &[("title", &one_line(&event.info.title))]);
+    }
     let text = one_line(&message.text);
     if !text.is_empty() || message.attachments.is_empty() {
         return text;
@@ -84,9 +97,7 @@ fn one_line(text: &str) -> String {
 /// Fills a list row's slot with the room's widgets. Names and texts come from other devices:
 /// plain text only.
 pub fn fill(slot: &gtk::Box, row: &RoomRow) {
-    while let Some(child) = slot.first_child() {
-        slot.remove(&child);
-    }
+    crate::ui::clear_box(slot);
     let room = &row.room;
     let name = room_name(room);
     let avatar = adw::Avatar::builder().size(AVATAR_SIZE).text(&name).show_initials(true).build();
@@ -98,7 +109,7 @@ pub fn fill(slot: &gtk::Box, row: &RoomRow) {
         .css_classes(["room-lines"])
         .build();
     lines.append(&title_line(room, &name));
-    lines.append(&preview_line(room));
+    lines.append(&preview_line(room, row.voice_draft));
     slot.append(&avatar);
     slot.append(&lines);
 }
@@ -139,9 +150,9 @@ fn state_icons(room: &RoomInfo) -> [(bool, &'static str, String); 3] {
     ]
 }
 
-fn preview_line(room: &RoomInfo) -> gtk::Box {
+fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
     let line = gtk::Box::builder().css_classes(["room-preview-line"]).build();
-    let preview = preview(room);
+    let preview = preview(room, voice_draft);
     if let Some(prefix) = &preview.prefix {
         let label = gtk::Label::builder().label(prefix).max_width_chars(12).ellipsize(gtk::pango::EllipsizeMode::End).build();
         label.add_css_class(if preview.draft { "draft-prefix" } else { "dim-label" });
@@ -210,19 +221,25 @@ mod tests {
 
     #[test]
     fn a_group_names_the_author_by_first_name() {
-        let shown = preview(&room(None, Some(("Ada Lovelace", false)), None));
+        let shown = preview(&room(None, Some(("Ada Lovelace", false)), None), None);
         assert_eq!((shown.prefix.as_deref(), shown.text.as_str()), (Some("Ada:"), "Hello there"));
     }
 
     #[test]
     fn the_person_reads_you_and_a_direct_chat_names_nobody() {
-        assert_eq!(preview(&room(None, Some(("Me", true)), None)).prefix.as_deref(), Some("You:"));
-        assert_eq!(preview(&room(Some("p"), Some(("Ada", false)), None)).prefix, None);
+        assert_eq!(preview(&room(None, Some(("Me", true)), None), None).prefix.as_deref(), Some("You:"));
+        assert_eq!(preview(&room(Some("p"), Some(("Ada", false)), None), None).prefix, None);
     }
 
     #[test]
     fn a_draft_takes_the_place_of_the_newest_message() {
-        let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")));
+        let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None);
         assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true });
+    }
+
+    #[test]
+    fn a_voice_draft_shows_with_its_length() {
+        let shown = preview(&room(None, Some(("Ada", false)), Some("half")), Some(5_000));
+        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "Voice message 0:05".into(), draft: true });
     }
 }

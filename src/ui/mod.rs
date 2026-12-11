@@ -30,6 +30,7 @@ mod wallpaper;
 pub mod window;
 
 use buccanet_sdk::{ALREADY_MEMBER_CODE, SdkError};
+use gtk::prelude::*;
 
 use crate::i18n::tr;
 
@@ -42,9 +43,24 @@ pub fn plain_toast(text: &str) -> adw::Toast {
 /// What the app says about a failed call: its own sentence for a code the person acts on, the
 /// core's words otherwise.
 pub fn failure_text(error: &SdkError) -> String {
-    match error.code() {
-        Some(ALREADY_MEMBER_CODE) => tr("You're already in this room."),
+    match (error.code(), error) {
+        (Some(ALREADY_MEMBER_CODE), _) => tr("You're already in this room."),
+        // The core's reason is a sentence for the person; its kind is for logs.
+        (_, SdkError::Invalid(reason)) => sentence(reason),
         _ => error.to_string(),
+    }
+}
+
+/// The text with its first letter in capitals.
+fn sentence(text: &str) -> String {
+    let mut letters = text.chars();
+    letters.next().map(|first| first.to_uppercase().chain(letters).collect()).unwrap_or_default()
+}
+
+/// Empties a box, child by child.
+pub fn clear_box(container: &gtk::Box) {
+    while let Some(child) = container.first_child() {
+        container.remove(&child);
     }
 }
 

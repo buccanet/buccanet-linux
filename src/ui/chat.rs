@@ -9,6 +9,7 @@ use buccanet_sdk::media_store::FileStore;
 use buccanet_sdk::{ChatList, ChatMessage, Client, ClientEvent, Contact, DeviceInfo, PendingJoin, RoomInfo};
 use gtk::prelude::*;
 
+use super::acting::ReactionsSheet;
 use super::acting::pins::PinnedBar;
 use super::acting::selection_bar::SelectionBar;
 use super::chat_layout::{Buttons, locked_page};
@@ -70,6 +71,8 @@ pub struct Panels {
     pub code: RefCell<Option<adw::AlertDialog>>,
     /// The open message info sheet: its message and the list of receipts.
     pub receipts: RefCell<Option<(ChatMessage, gtk::ListBox)>>,
+    /// The open reactions sheet, which follows its message.
+    pub reactions: RefCell<Option<Rc<ReactionsSheet>>>,
 }
 
 impl Chat {

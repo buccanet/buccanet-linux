@@ -35,39 +35,9 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
                 chat.open_room(&room.room_id, true);
             }
         }
-        ClientEvent::Message { message } => {
-            chat.reminders.plan(chat, &message);
-            chat.conversation.add(with_delivery(chat, message.clone()).await);
-            chat.refresh_rooms().await;
-            Notifier::message(chat, message);
-        }
-        ClientEvent::ReactionReceived { room_id, emoji, name, excerpt, .. } => Notifier::reaction(chat, &room_id, &emoji, &name, &excerpt),
         ClientEvent::ListsUpdated { lists } => {
             chat.set_lists(lists);
             chat.refresh_rooms().await;
-        }
-        ClientEvent::Outgoing { message } => {
-            chat.conversation.replace(message);
-            chat.refresh_rooms().await;
-        }
-        ClientEvent::Delivery { room_id, delivered_seq, read_seq } => {
-            chat.conversation.delivered(&room_id, delivered_seq, read_seq);
-            acting::refresh_receipts(chat);
-        }
-        ClientEvent::MessageUpdated { message } => {
-            chat.reminders.plan(chat, &message);
-            chat.conversation.replace(message);
-            chat.refresh_rooms().await;
-        }
-        ClientEvent::Transfer { room_id, message_id, attachment_id, done, total } => {
-            chat.conversation.transfer(&room_id, &message_id, &attachment_id, done, total);
-        }
-        ClientEvent::MessagesRemoved { room_id, ids } => {
-            chat.conversation.remove(&room_id, &ids);
-            chat.refresh_rooms().await;
-        }
-        ClientEvent::ChangeRefused { room_id, message_id, change, text, reason } => {
-            refused(chat, &room_id, &message_id, &change, text, &reason)
         }
         ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => chat.refresh_rooms().await,
         ClientEvent::HistoryImported { room_id, count, shared_by } => {
@@ -82,6 +52,44 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
         ClientEvent::Error { message } => eprintln!("buccanet: {message}"),
         // `follow` handles it before any other.
         ClientEvent::DeviceUnknown => {}
+        other => on_message_event(chat, other).await,
+    }
+}
+
+/// Messages arriving, going out, changing, moving and leaving.
+async fn on_message_event(chat: &Rc<Chat>, event: ClientEvent) {
+    match event {
+        ClientEvent::Message { message } => {
+            chat.reminders.plan(chat, &message);
+            chat.conversation.add(with_delivery(chat, message.clone()).await);
+            chat.refresh_rooms().await;
+            Notifier::message(chat, message);
+        }
+        ClientEvent::ReactionReceived { room_id, emoji, name, excerpt, .. } => Notifier::reaction(chat, &room_id, &emoji, &name, &excerpt),
+        ClientEvent::Outgoing { message } => {
+            chat.conversation.replace(message);
+            chat.refresh_rooms().await;
+        }
+        ClientEvent::Delivery { room_id, delivered_seq, read_seq } => {
+            chat.conversation.delivered(&room_id, delivered_seq, read_seq);
+            acting::refresh_receipts(chat);
+        }
+        ClientEvent::MessageUpdated { message } => {
+            chat.reminders.plan(chat, &message);
+            acting::follow_reactions(chat, &message.id);
+            chat.conversation.replace(message);
+            chat.refresh_rooms().await;
+        }
+        ClientEvent::Transfer { room_id, message_id, attachment_id, done, total } => {
+            chat.conversation.transfer(&room_id, &message_id, &attachment_id, done, total);
+        }
+        ClientEvent::MessagesRemoved { room_id, ids } => {
+            chat.conversation.remove(&room_id, &ids);
+            chat.refresh_rooms().await;
+        }
+        ClientEvent::ChangeRefused { room_id, message_id, change, text, reason } => {
+            refused(chat, &room_id, &message_id, &change, text, &reason)
+        }
         other => on_membership_event(chat, other).await,
     }
 }

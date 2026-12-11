@@ -7,11 +7,11 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, Delivery, DeviceKind, Quote};
+use buccanet_sdk::{ChatMessage, Delivery, DeviceKind, Quote, ReactionCount};
 use gtk::glib;
 
 use super::context::{RowContext, RowEvent};
-use crate::i18n::tr;
+use crate::i18n::{ntr_f, tr};
 use crate::ui::format;
 use crate::ui::rich_text::{self, EVERYONE_HREF, MEMBER_HREF, Mention};
 
@@ -19,6 +19,9 @@ use crate::ui::rich_text::{self, EVERYONE_HREF, MEMBER_HREF, Mention};
 const LINE_MAX_CHARS: i32 = 56;
 /// The longest a quote's excerpt shows, in characters, before it ends with an ellipsis.
 const EXCERPT_MAX_CHARS: i32 = 48;
+/// The most emoji a message's pills show; past that, the most given ones show with a pill for
+/// the rest.
+const PILLS_MAX: usize = 6;
 
 thread_local! {
     /// The emoji each message's pills showed last, so only a new one animates in.
@@ -136,29 +139,10 @@ pub fn link_preview(preview: &buccanet_sdk::LinkPreview) -> gtk::Button {
         );
     }
     let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["link-lines"]).build();
-    if let Some(title) = &preview.title {
-        lines.append(
-            &gtk::Label::builder()
-                .label(title)
-                .xalign(0.0)
-                .wrap(true)
-                .lines(2)
-                .ellipsize(gtk::pango::EllipsizeMode::End)
-                .css_classes(["heading"])
-                .build(),
-        );
-    }
-    if let Some(description) = &preview.description {
-        lines.append(
-            &gtk::Label::builder()
-                .label(description)
-                .xalign(0.0)
-                .wrap(true)
-                .lines(2)
-                .ellipsize(gtk::pango::EllipsizeMode::End)
-                .css_classes(["caption"])
-                .build(),
-        );
+    for (text, class) in [(&preview.title, "heading"), (&preview.description, "caption")] {
+        if let Some(text) = text {
+            lines.append(&link_line(text, class));
+        }
     }
     let site = preview.url.split('/').nth(2).unwrap_or(&preview.url).to_string();
     lines.append(&gtk::Label::builder().label(site).xalign(0.0).css_classes(["caption", "dim-label"]).build());
@@ -170,6 +154,11 @@ pub fn link_preview(preview: &buccanet_sdk::LinkPreview) -> gtk::Button {
         gtk::UriLauncher::new(&url).launch(parent.as_ref(), None::<&gtk::gio::Cancellable>, |_| {});
     });
     button
+}
+
+/// A line of a link preview: two lines at most, then an ellipsis.
+fn link_line(text: &str, class: &str) -> gtk::Label {
+    gtk::Label::builder().label(text).xalign(0.0).wrap(true).lines(2).ellipsize(gtk::pango::EllipsizeMode::End).css_classes([class]).build()
 }
 
 /// Under a message of a type this version cannot show.
@@ -221,29 +210,52 @@ fn tick(delivery: Delivery) -> gtk::Image {
     image
 }
 
-/// Pills under the bubble: each emoji with its count, the person's own highlighted. A pill that
-/// was not there before grows in.
+/// Pills under the bubble: each emoji with its count in tabular figures, the person's own
+/// highlighted, and past `PILLS_MAX` emoji a last pill counting the reactions left out. A pill
+/// that was not there before grows in. Each opens who reacted.
 pub fn reactions(message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Box {
     let line = gtk::Box::builder().css_classes(["reactions"]).halign(if message.own { gtk::Align::End } else { gtk::Align::Start }).build();
     let shown_before = PILLS_SHOWN.with(|shown| shown.borrow().get(&message.id).cloned());
-    for reaction in &message.reactions {
-        let pill = gtk::Button::builder()
-            .label(format!("{} {}", reaction.emoji, reaction.count))
-            .css_classes(["reaction-pill", "caption", "numeric"])
-            .build();
+    let (shown, left_out) = pills_of(&message.reactions);
+    for reaction in shown {
+        let pill = reaction_pill(&format!("{} {}", reaction.emoji, reaction.count), message, context);
         if reaction.mine {
             pill.add_css_class("mine");
         }
         if shown_before.as_ref().is_some_and(|before| !before.contains(&reaction.emoji)) {
             pill.add_css_class("appearing");
         }
-        let (context, message) = (context.clone(), message.clone());
-        pill.connect_clicked(move |_| context.emit(RowEvent::Reactions(message.clone())));
         line.append(&pill);
+    }
+    if left_out > 0 {
+        let more = reaction_pill(&format!("+{left_out}"), message, context);
+        more.set_tooltip_text(Some(&ntr_f("{count} more reaction", "{count} more reactions", left_out, &[])));
+        line.append(&more);
     }
     let emoji = message.reactions.iter().map(|reaction| reaction.emoji.clone()).collect();
     PILLS_SHOWN.with(|shown| shown.borrow_mut().insert(message.id.clone(), emoji));
     line
+}
+
+fn reaction_pill(label: &str, message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Button {
+    let pill = gtk::Button::builder().label(label).css_classes(["reaction-pill", "caption", "numeric"]).build();
+    let (context, message) = (context.clone(), message.clone());
+    pill.connect_clicked(move |_| context.emit(RowEvent::Reactions(message.clone())));
+    pill
+}
+
+/// The pills that show, in the message's order, and how many reactions the others hold. Past
+/// `PILLS_MAX` emoji, the most given ones keep a pill and the person's own stays in view.
+fn pills_of(reactions: &[ReactionCount]) -> (Vec<&ReactionCount>, u32) {
+    if reactions.len() <= PILLS_MAX {
+        return (reactions.iter().collect(), 0);
+    }
+    let mut ranked: Vec<usize> = (0..reactions.len()).collect();
+    ranked.sort_by_key(|&index| (std::cmp::Reverse(reactions[index].mine), std::cmp::Reverse(reactions[index].count)));
+    let mut kept: Vec<usize> = ranked[..PILLS_MAX - 1].to_vec();
+    kept.sort_unstable();
+    let left_out = (0..reactions.len()).filter(|index| !kept.contains(index)).map(|index| reactions[index].count).sum();
+    (kept.into_iter().map(|index| &reactions[index]).collect(), left_out)
 }
 
 /// Under a message the relay refused: what happened, Retry and Discard. The text stays.
@@ -259,4 +271,29 @@ pub fn failed_actions(message: &ChatMessage) -> gtk::Box {
         row.append(&button);
     }
     row
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn counts(list: &[(&str, u32, bool)]) -> Vec<ReactionCount> {
+        list.iter().map(|&(emoji, count, mine)| ReactionCount { emoji: emoji.into(), count, mine }).collect()
+    }
+
+    #[test]
+    fn a_few_emoji_all_show() {
+        let reactions = counts(&[("👍", 3, false), ("❤️", 1, true)]);
+        assert_eq!(pills_of(&reactions), (reactions.iter().collect(), 0));
+    }
+
+    #[test]
+    fn past_the_cap_the_most_given_and_the_own_show_in_order() {
+        let reactions =
+            counts(&[("a", 1, false), ("b", 9, false), ("c", 2, true), ("d", 1, false), ("e", 7, false), ("f", 5, false), ("g", 4, false)]);
+        let (shown, left_out) = pills_of(&reactions);
+        let emoji: Vec<&str> = shown.iter().map(|reaction| reaction.emoji.as_str()).collect();
+        assert_eq!(emoji, ["b", "c", "e", "f", "g"]);
+        assert_eq!(left_out, 2);
+    }
 }

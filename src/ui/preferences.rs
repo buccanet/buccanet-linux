@@ -1,9 +1,11 @@
 //! Preferences: whether archived rooms stay archived when a message arrives, on every device
-//! of the person, and the passcode that opens locked rooms on this computer.
+//! of the person; what this device shares with the members of its rooms, each reciprocal as the
+//! SDK keeps it; link previews; and the passcode that opens locked rooms on this computer.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
+use buccanet_sdk::Privacy;
 use gtk::glib;
 
 use super::chat::Chat;
@@ -14,13 +16,18 @@ use crate::session::on_runtime;
 pub fn open(chat: &Rc<Chat>) {
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
-        let keep = on_runtime(async move { client.keep_archived().await }).await;
-        show(&chat, keep);
+        let (keep, privacy) = on_runtime(async move { (client.keep_archived().await, client.privacy().await) }).await;
+        let page = adw::PreferencesPage::new();
+        page.add(&rooms_group(&chat, keep));
+        page.add(&privacy_group(&chat, privacy));
+        page.add(&lock_group(&chat));
+        let dialog = adw::PreferencesDialog::new();
+        dialog.add(&page);
+        dialog.present(Some(&chat.toasts));
     });
 }
 
-fn show(chat: &Rc<Chat>, keep: bool) {
-    let page = adw::PreferencesPage::new();
+fn rooms_group(chat: &Rc<Chat>, keep: bool) -> adw::PreferencesGroup {
     let rooms = adw::PreferencesGroup::builder().title(tr("Rooms")).build();
     let keep_row = adw::SwitchRow::builder()
         .title(tr("Keep archived rooms archived"))
@@ -38,26 +45,39 @@ fn show(chat: &Rc<Chat>, keep: bool) {
         });
     });
     rooms.add(&keep_row);
-    page.add(&rooms);
-    page.add(&privacy_group(chat));
-    let privacy = adw::PreferencesGroup::builder()
-        .title(tr("Locked rooms"))
-        .description(tr("Lock a room from its menu in the room list. It opens only after this passcode."))
-        .build();
-    let passcode =
-        adw::ButtonRow::builder().title(if lock::has_passcode() { tr("Change passcode") } else { tr("Choose a passcode") }).build();
-    let handler = chat.clone();
-    passcode.connect_activated(move |_| change_passcode(&handler));
-    privacy.add(&passcode);
-    page.add(&privacy);
-    let dialog = adw::PreferencesDialog::new();
-    dialog.add(&page);
-    dialog.present(Some(&chat.toasts));
+    rooms
 }
 
-/// Link previews, off until the person turns them on.
-fn privacy_group(chat: &Rc<Chat>) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder().title(tr("Privacy")).build();
+/// What this device shares, each reciprocal, then link previews, off until turned on.
+fn privacy_group(chat: &Rc<Chat>, privacy: Privacy) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Privacy"))
+        .description(tr("What you stop sharing, you stop seeing from others too."))
+        .build();
+    let typing = sharing_row(&tr("Typing"), &tr("Members see when you type."), privacy.share_typing, "share-typing");
+    let read = sharing_row(&tr("Read receipts"), &tr("Members see how far you read."), privacy.share_read, "share-read");
+    let presence = sharing_row(&tr("Online status"), &tr("Members see when you are online."), privacy.share_presence, "share-presence");
+    let rows = [typing.clone(), read.clone(), presence.clone()];
+    for row in &rows {
+        let (client, typing, read, presence) = (chat.client.clone(), typing.clone(), read.clone(), presence.clone());
+        row.connect_active_notify(move |_| {
+            let privacy = Privacy { share_typing: typing.is_active(), share_read: read.is_active(), share_presence: presence.is_active() };
+            let client = client.clone();
+            glib::spawn_future_local(on_runtime(async move { client.set_privacy(privacy).await }));
+        });
+        group.add(row);
+    }
+    group.add(&link_previews_row(chat));
+    group
+}
+
+fn sharing_row(title: &str, subtitle: &str, active: bool, name: &str) -> adw::SwitchRow {
+    let row = adw::SwitchRow::builder().title(title).subtitle(subtitle).active(active).build();
+    row.set_widget_name(name);
+    row
+}
+
+fn link_previews_row(chat: &Rc<Chat>) -> adw::SwitchRow {
     let previews = adw::SwitchRow::builder()
         .title(tr("Link previews"))
         .subtitle(tr(
@@ -75,7 +95,19 @@ fn privacy_group(chat: &Rc<Chat>) -> adw::PreferencesGroup {
         }
         handler.composer.set_link_previews(row.is_active());
     });
-    group.add(&previews);
+    previews
+}
+
+fn lock_group(chat: &Rc<Chat>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Locked rooms"))
+        .description(tr("Lock a room from its menu in the room list. It opens only after this passcode."))
+        .build();
+    let passcode =
+        adw::ButtonRow::builder().title(if lock::has_passcode() { tr("Change passcode") } else { tr("Choose a passcode") }).build();
+    let handler = chat.clone();
+    passcode.connect_activated(move |_| change_passcode(&handler));
+    group.add(&passcode);
     group
 }
 

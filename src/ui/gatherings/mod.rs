@@ -3,15 +3,13 @@
 
 mod event_form;
 mod poll_form;
+mod reminders;
 mod when;
 
-use std::cell::RefCell;
-use std::collections::HashSet;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, EventInfo, RsvpAnswer};
-use gtk::{gio, glib};
+use buccanet_sdk::{ChatMessage, EventInfo};
 
 use super::acting::apply;
 use super::chat::Chat;
@@ -20,9 +18,7 @@ use crate::i18n::{tr, tr_f};
 
 pub use event_form::{edit_event, new_event};
 pub use poll_form::new_poll;
-
-/// How long before an event its reminder shows, in seconds.
-const REMINDER_LEAD_SECS: i64 = 15 * 60;
+pub use reminders::Reminders;
 
 pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
     match event {
@@ -87,34 +83,4 @@ fn confirm_cancel(chat: &Rc<Chat>, message: ChatMessage) {
         apply(&handler, move |client| async move { client.update_event(&room, &id, info).await });
     });
     ask.present(Some(&chat.toasts));
-}
-
-/// The events already given a reminder in this session.
-#[derive(Default)]
-pub struct Reminders {
-    planned: RefCell<HashSet<String>>,
-}
-
-impl Reminders {
-    /// Plans a notification shortly before an event the person did not decline.
-    pub fn plan(&self, chat: &Rc<Chat>, message: &ChatMessage) {
-        let Some(event) = &message.event else { return };
-        if event.info.cancelled || event.mine == RsvpAnswer::Declined || !self.planned.borrow_mut().insert(message.id.clone()) {
-            return;
-        }
-        let Some(start) = crate::ui::format::local_of_iso(&event.info.starts_at) else { return };
-        let wait = start.to_unix() - REMINDER_LEAD_SECS - glib::real_time() / 1_000_000;
-        let Ok(wait) = u32::try_from(wait) else { return };
-        let (chat, title, at) = (Rc::downgrade(chat), event.info.title.clone(), when::clock_of(&event.info.starts_at));
-        let room_id = message.room_id.clone();
-        glib::timeout_add_seconds_local_once(wait, move || {
-            let Some(chat) = chat.upgrade() else { return };
-            let notification = gio::Notification::new(&title);
-            notification.set_body(Some(&tr_f("Starts at {time}", &[("time", &at)])));
-            notification.set_default_action_and_target_value("app.open-room", Some(&room_id.to_variant()));
-            if let Some(app) = chat.toasts.root().and_downcast::<gtk::Window>().and_then(|window| window.application()) {
-                app.send_notification(Some(&format!("event-{room_id}")), &notification);
-            }
-        });
-    }
 }

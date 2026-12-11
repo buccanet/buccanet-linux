@@ -1,6 +1,7 @@
 //! Recording a voice message from the composer. Holding the microphone records with a live
 //! waveform and a timer; sliding left cancels, sliding up locks. Locked, the recording pauses
-//! and resumes, and Stop gives a preview to play before sending or deleting it.
+//! and resumes, and Stop gives a preview to play before sending or deleting it. A preview is a
+//! draft of its room: the composer keeps it while the person reads elsewhere.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -20,14 +21,22 @@ const HOLD_MIN: Duration = Duration::from_millis(400);
 /// The live waveform's newest bars.
 const LIVE_BARS: usize = 48;
 
-/// Told whether the recorder takes the composer's place.
-type OnActive = Rc<dyn Fn(bool)>;
-/// Given a finished recording to send.
-type OnSend = Rc<dyn Fn(Recorded)>;
-/// Told what went wrong.
-type OnProblem = Rc<dyn Fn(String)>;
 /// What a button of the recorder does.
 type RecorderAction = fn(&Rc<Recorder>);
+/// Given the preview to keep, or None once it is gone.
+type OnDraft = Box<dyn Fn(Option<&Recorded>)>;
+
+/// What the composer hears from the recorder.
+pub struct Hooks {
+    /// Whether the recorder takes the composer's place.
+    pub active: Box<dyn Fn(bool)>,
+    /// A finished recording to send.
+    pub send: Box<dyn Fn(Recorded)>,
+    /// What went wrong.
+    pub problem: Box<dyn Fn(String)>,
+    /// The preview to keep as the room's draft, or None once it is sent or deleted.
+    pub draft: OnDraft,
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Phase {
@@ -43,6 +52,8 @@ pub struct Recorder {
     pub bar: gtk::Box,
     pub mic: gtk::Button,
     live: gtk::DrawingArea,
+    /// Shows while the microphone records.
+    dot: gtk::Image,
     timer: gtk::Label,
     hint: gtk::Label,
     pause: gtk::Button,
@@ -56,9 +67,7 @@ pub struct Recorder {
     recorded: RefCell<Option<Recorded>>,
     preview: RefCell<Option<gtk::MediaFile>>,
     peaks: Rc<RefCell<Vec<f64>>>,
-    on_active: RefCell<Option<OnActive>>,
-    on_send: RefCell<Option<OnSend>>,
-    on_problem: RefCell<Option<OnProblem>>,
+    hooks: RefCell<Option<Rc<Hooks>>>,
 }
 
 fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
@@ -85,6 +94,7 @@ impl Recorder {
             bar: gtk::Box::builder().css_classes(["recorder"]).hexpand(true).visible(false).build(),
             mic,
             live,
+            dot: gtk::Image::builder().icon_name("media-record-symbolic").css_classes(["recording-dot"]).build(),
             timer,
             hint,
             pause: icon_button("media-playback-pause-symbolic", &tr("Pause"), "recording-pause"),
@@ -98,29 +108,46 @@ impl Recorder {
             recorded: RefCell::default(),
             preview: RefCell::default(),
             peaks: Rc::default(),
-            on_active: RefCell::default(),
-            on_send: RefCell::default(),
-            on_problem: RefCell::default(),
+            hooks: RefCell::default(),
         });
         recorder.layout();
         recorder.wire();
         recorder
     }
 
-    pub fn connect(&self, active: impl Fn(bool) + 'static, send: impl Fn(Recorded) + 'static, problem: impl Fn(String) + 'static) {
-        *self.on_active.borrow_mut() = Some(Rc::new(active));
-        *self.on_send.borrow_mut() = Some(Rc::new(send));
-        *self.on_problem.borrow_mut() = Some(Rc::new(problem));
+    pub fn connect(&self, hooks: Hooks) {
+        *self.hooks.borrow_mut() = Some(Rc::new(hooks));
+    }
+
+    /// The hooks, cloned out so a hook may call back into the recorder.
+    fn hooks(&self) -> Option<Rc<Hooks>> {
+        self.hooks.borrow().clone()
+    }
+
+    /// Ends what is recorded or previewed, for the room the person leaves, and goes idle.
+    pub fn stash(&self) -> Option<Recorded> {
+        let recorded = match self.recording.take() {
+            Some(recording) => recording.finish().ok(),
+            None => self.recorded.take(),
+        };
+        self.reset();
+        recorded.filter(|recorded| recorded.duration_ms > 0)
+    }
+
+    /// Shows a room's kept draft as a preview.
+    pub fn restore(&self, recorded: Recorded) {
+        if self.phase.get() == Phase::Idle {
+            self.show_preview(recorded);
+        }
     }
 
     fn layout(&self) {
         self.send.add_css_class("suggested-action");
         self.send.remove_css_class("flat");
-        let dot = gtk::Image::builder().icon_name("media-record-symbolic").css_classes(["recording-dot"]).build();
         for widget in [
             self.delete.upcast_ref::<gtk::Widget>(),
             self.play.upcast_ref(),
-            dot.upcast_ref(),
+            self.dot.upcast_ref(),
             self.timer.upcast_ref(),
             self.live.upcast_ref(),
             self.hint.upcast_ref(),
@@ -201,11 +228,11 @@ impl Recorder {
         self.send.set_visible(matches!(phase, Phase::Locked | Phase::Paused | Phase::Preview));
         self.play.set_visible(phase == Phase::Preview);
         self.live.set_visible(recording || phase == Phase::Preview);
+        self.dot.set_visible(recording);
         // Held, the microphone stays under the finger; locked, the bar has its own buttons.
         self.mic.set_visible(matches!(phase, Phase::Idle | Phase::Holding));
-        let active = self.on_active.borrow().clone();
-        if let Some(active) = active {
-            active(phase != Phase::Idle);
+        if let Some(hooks) = self.hooks() {
+            (hooks.active)(phase != Phase::Idle);
         }
     }
 
@@ -276,18 +303,30 @@ impl Recorder {
         let Some(recording) = self.recording.take() else { return };
         match recording.finish() {
             Ok(recorded) => {
-                let path = glib::user_cache_dir().join("buccanet").join("preview.ogg");
-                if std::fs::write(&path, &recorded.bytes).is_ok() {
-                    *self.preview.borrow_mut() = Some(gtk::MediaFile::for_filename(&path));
+                if let Some(hooks) = self.hooks() {
+                    (hooks.draft)(Some(&recorded));
                 }
-                *self.recorded.borrow_mut() = Some(recorded);
-                self.set_phase(Phase::Preview);
+                self.show_preview(recorded);
             }
             Err(error) => {
                 self.problem(error);
                 self.set_phase(Phase::Idle);
             }
         }
+    }
+
+    /// The preview of a recording: its whole waveform, its length, and a file to listen to.
+    fn show_preview(&self, recorded: Recorded) {
+        let path = glib::user_cache_dir().join("buccanet").join("preview.ogg");
+        let _ = std::fs::create_dir_all(path.parent().expect("a folder"));
+        if std::fs::write(&path, &recorded.bytes).is_ok() {
+            *self.preview.borrow_mut() = Some(gtk::MediaFile::for_filename(&path));
+        }
+        *self.peaks.borrow_mut() = recorded.waveform.iter().map(|bar| 20.0 * (f64::from(*bar) / 255.0).log10()).collect();
+        self.timer.set_label(&crate::ui::conversation::duration(recorded.duration_ms));
+        self.live.queue_draw();
+        *self.recorded.borrow_mut() = Some(recorded);
+        self.set_phase(Phase::Preview);
     }
 
     fn listen(self: &Rc<Self>) {
@@ -307,15 +346,12 @@ impl Recorder {
             None => self.recorded.take().ok_or_else(|| "nothing recorded".to_string()),
         };
         self.reset();
+        let Some(hooks) = self.hooks() else { return };
+        (hooks.draft)(None);
         match recorded {
-            Ok(recorded) if recorded.duration_ms > 0 => {
-                let send = self.on_send.borrow().clone();
-                if let Some(send) = send {
-                    send(recorded);
-                }
-            }
+            Ok(recorded) if recorded.duration_ms > 0 => (hooks.send)(recorded),
             Ok(_) => {}
-            Err(error) => self.problem(error),
+            Err(error) => (hooks.problem)(error),
         }
     }
 
@@ -325,6 +361,9 @@ impl Recorder {
         }
         self.recorded.take();
         self.reset();
+        if let Some(hooks) = self.hooks() {
+            (hooks.draft)(None);
+        }
     }
 
     fn reset(&self) {
@@ -338,9 +377,8 @@ impl Recorder {
     }
 
     fn problem(&self, text: String) {
-        let problem = self.on_problem.borrow().clone();
-        if let Some(problem) = problem {
-            problem(text);
+        if let Some(hooks) = self.hooks() {
+            (hooks.problem)(text);
         }
     }
 }

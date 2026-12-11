@@ -27,6 +27,7 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
                 Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
                 Request::Media { room_id, caption, drafts } => send_media(&chat, room_id, caption, drafts).await,
                 Request::Paste => super::media::picker::paste(&chat),
+                Request::RoomsChanged => chat.refresh_rooms().await,
                 Request::Problem(text) => chat.toasts.add_toast(plain_toast(&text)),
             }
         }

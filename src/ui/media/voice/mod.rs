@@ -3,6 +3,7 @@
 //! messages in a row.
 
 pub mod bubble;
+pub mod drafts;
 pub mod player;
 pub mod record;
 pub mod recorder;

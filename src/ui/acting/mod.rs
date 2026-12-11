@@ -6,6 +6,7 @@ mod delete;
 mod forward;
 pub mod menu;
 pub mod pins;
+mod reactions_sheet;
 pub mod selection_bar;
 mod sheets;
 pub mod starred;
@@ -23,6 +24,7 @@ use super::{dialogs, plain_toast};
 use crate::i18n::tr;
 use crate::session::on_runtime;
 
+pub use reactions_sheet::{ReactionsSheet, follow as follow_reactions};
 pub use sheets::refresh_receipts;
 
 /// An action of the message menu.
@@ -60,7 +62,7 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
     match event {
         RowEvent::Menu { anchor, message } => open_menu(chat, anchor, message),
         RowEvent::React { message, emoji } => react(chat, &message, &emoji),
-        RowEvent::Reactions(message) => sheets::reactions(chat, &message),
+        RowEvent::Reactions(message) => reactions_sheet::open(chat, &message),
         RowEvent::Reply(message) if message.seq > 0 && !message.deleted => chat.composer.start_reply(&message),
         RowEvent::Quote(id) => chat.conversation.jump_to(&id),
         RowEvent::Toggle(id) => {
@@ -150,7 +152,10 @@ where
     let chat = chat.clone();
     glib::spawn_future_local(async move {
         match on_runtime(future).await {
-            Ok(message) => chat.conversation.replace(message),
+            Ok(message) => {
+                reactions_sheet::follow(&chat, &message.id);
+                chat.conversation.replace(message);
+            }
             Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
         }
     });

@@ -41,7 +41,7 @@ English is written in the code; `po/fr.po` holds French. After changing a string
 
 ```
 xgettext --language=Rust --from-code=UTF-8 --add-comments=Translators --keyword=tr --keyword=tr_f --keyword=ntr_f:1,2 \
-  --package-name=buccanet-linux -o po/buccanet-linux.pot src/*.rs src/ui/*.rs src/ui/*/*.rs
+  --package-name=buccanet-linux -o po/buccanet-linux.pot src/*.rs src/ui/*.rs src/ui/*/*.rs src/ui/*/*/*.rs
 msgmerge --update po/fr.po po/buccanet-linux.pot
 ```
 

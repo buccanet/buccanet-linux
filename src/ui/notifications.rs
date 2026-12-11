@@ -30,7 +30,7 @@ fn id_of(room_id: &str) -> String {
     format!("room-{room_id}")
 }
 
-fn application(chat: &Chat) -> Option<gio::Application> {
+pub fn application(chat: &Chat) -> Option<gio::Application> {
     chat.toasts.root().and_downcast::<gtk::Window>().and_then(|window| window.application()).map(|app| app.upcast())
 }
 
@@ -116,28 +116,24 @@ impl Notifier {
     }
 }
 
-fn add_actions(notification: &gio::Notification, room_id: &str) {
-    let target = room_id.to_variant();
-    notification.set_default_action_and_target_value("app.open-room", Some(&target));
-    notification.add_button_with_target_value(&tr("Reply"), "app.reply-room", Some(&target));
+/// GNotification carries no text field, so clicking the notification is the reply: it opens
+/// the room with the composer focused.
+pub fn add_actions(notification: &gio::Notification, room_id: &str) {
+    notification.set_default_action_and_target_value("app.open-room", Some(&room_id.to_variant()));
 }
 
-/// The application actions a notification names: open the room, or open it to reply.
+/// The application action a notification names: open the room, ready to answer.
 pub fn install_actions(chat: &Rc<Chat>) {
     let Some(app) = chat.toasts.root().and_downcast::<gtk::Window>().and_then(|window| window.application()) else { return };
-    for (name, focus) in [("open-room", false), ("reply-room", true)] {
-        let action = gio::SimpleAction::new(name, Some(glib::VariantTy::STRING));
-        let weak = Rc::downgrade(chat);
-        action.connect_activate(move |_, target| {
-            let (Some(chat), Some(room_id)) = (weak.upgrade(), target.and_then(|target| target.get::<String>())) else { return };
-            if let Some(window) = chat.toasts.root().and_downcast::<gtk::Window>() {
-                window.present();
-            }
-            chat.open_room(&room_id, true);
-            if focus {
-                chat.composer.focus();
-            }
-        });
-        app.add_action(&action);
-    }
+    let action = gio::SimpleAction::new("open-room", Some(glib::VariantTy::STRING));
+    let weak = Rc::downgrade(chat);
+    action.connect_activate(move |_, target| {
+        let (Some(chat), Some(room_id)) = (weak.upgrade(), target.and_then(|target| target.get::<String>())) else { return };
+        if let Some(window) = chat.toasts.root().and_downcast::<gtk::Window>() {
+            window.present();
+        }
+        chat.open_room(&room_id, true);
+        chat.composer.focus();
+    });
+    app.add_action(&action);
 }

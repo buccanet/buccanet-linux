@@ -138,7 +138,11 @@ impl RoomList {
             .borrow()
             .iter()
             .filter(|room| filters::shows(&filter, room))
-            .map(|room| RoomRow { room: room.clone(), photo: photo_of(room).and_then(|(key, _)| photos.get(&key).cloned().flatten()) })
+            .map(|room| RoomRow {
+                room: room.clone(),
+                photo: photo_of(room).and_then(|(key, _)| photos.get(&key).cloned().flatten()),
+                voice_draft: crate::ui::media::voice::drafts::length_ms(&room.room_id),
+            })
             .collect();
         drop(photos);
         self.show_archived(&filter);

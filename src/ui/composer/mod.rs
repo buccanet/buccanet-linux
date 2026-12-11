@@ -40,6 +40,8 @@ pub enum Request {
     Media { room_id: String, caption: String, drafts: Vec<AttachmentDraft> },
     /// The clipboard holds photos or files to send.
     Paste,
+    /// A voice draft came or went: the room list shows it.
+    RoomsChanged,
     /// Something to tell the person.
     Problem(String),
 }
@@ -76,50 +78,22 @@ impl Composer {
     pub fn new(requests: async_channel::Sender<Request>) -> Rc<Self> {
         let field = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).build();
         field.set_widget_name("composer");
-        let placeholder = gtk::Label::builder()
-            .halign(gtk::Align::Start)
-            .valign(gtk::Align::Start)
-            .can_target(false)
-            .ellipsize(gtk::pango::EllipsizeMode::End)
-            .css_classes(["dim-label", "composer-placeholder"])
-            .build();
-        let send = gtk::Button::builder()
-            .icon_name("buccanet-send-symbolic")
-            .tooltip_text(tr("Send"))
-            .valign(gtk::Align::End)
-            .sensitive(false)
-            .css_classes(["suggested-action", "circular"])
-            .build();
-        send.set_widget_name("send");
-        let banner = context::Banner::new();
-        let recorder = Recorder::new();
-        let (attach, area) = (media::attach_button(), context::field_area(&field, &placeholder));
-        let line = gtk::Box::builder().css_classes(["composer-line"]).build();
-        line.append(&attach);
-        line.append(&area);
-        line.append(&recorder.bar);
-        line.append(&recorder.mic);
-        line.append(&send);
-        let notice = gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build();
-        let widget = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build();
-        let link_card = link_card::LinkCard::new(crate::ui::settings::load().link_previews);
-        widget.append(&link_card.widget);
-        widget.append(&banner.widget);
-        widget.append(&line);
-        widget.append(&notice);
+        let placeholder = placeholder_label();
+        let field_area = context::field_area(&field, &placeholder);
         let picker = mentions::Picker::new(&field);
+        let recorder = Recorder::new();
         let composer = Rc::new(Self {
-            widget,
-            notice,
+            widget: gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build(),
+            notice: gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build(),
             field,
             placeholder,
-            send,
-            line,
-            attach,
-            field_area: area,
+            send: send_button(),
+            line: gtk::Box::builder().css_classes(["composer-line"]).build(),
+            attach: media::attach_button(),
+            field_area,
             recorder: recorder.clone(),
-            banner,
-            link_card,
+            banner: context::Banner::new(),
+            link_card: link_card::LinkCard::new(crate::ui::settings::load().link_previews),
             picker,
             room: RefCell::new(None),
             drafts: RefCell::new(HashMap::new()),
@@ -129,10 +103,25 @@ impl Composer {
             pause: RefCell::new(None),
             requests,
         });
+        composer.layout();
         composer.wire();
         composer.wire_media(&recorder);
         composer.show_mic(true);
         composer
+    }
+
+    /// The line holds attach, the field, the recorder and send; above it the link card and the
+    /// reply or edit banner, below it the notice for rooms where only admins write.
+    fn layout(&self) {
+        self.line.append(&self.attach);
+        self.line.append(&self.field_area);
+        self.line.append(&self.recorder.bar);
+        self.line.append(&self.recorder.mic);
+        self.line.append(&self.send);
+        self.widget.append(&self.link_card.widget);
+        self.widget.append(&self.banner.widget);
+        self.widget.append(&self.line);
+        self.widget.append(&self.notice);
     }
 
     fn wire(self: &Rc<Self>) {
@@ -261,8 +250,10 @@ impl Composer {
             return;
         }
         self.keep_draft();
+        self.keep_voice_draft();
         self.picker.close();
         *self.room.borrow_mut() = room_id.map(str::to_string);
+        self.show_voice_draft();
         let context = self.current_context();
         let draft = match &context {
             Some(Context::Edit { .. }) => None,
@@ -383,4 +374,26 @@ impl Composer {
     pub fn focus(&self) {
         self.field.grab_focus();
     }
+}
+
+fn placeholder_label() -> gtk::Label {
+    gtk::Label::builder()
+        .halign(gtk::Align::Start)
+        .valign(gtk::Align::Start)
+        .can_target(false)
+        .ellipsize(gtk::pango::EllipsizeMode::End)
+        .css_classes(["dim-label", "composer-placeholder"])
+        .build()
+}
+
+fn send_button() -> gtk::Button {
+    let send = gtk::Button::builder()
+        .icon_name("buccanet-send-symbolic")
+        .tooltip_text(tr("Send"))
+        .valign(gtk::Align::End)
+        .sensitive(false)
+        .css_classes(["suggested-action", "circular"])
+        .build();
+    send.set_widget_name("send");
+    send
 }

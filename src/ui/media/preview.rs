@@ -1,6 +1,7 @@
 //! The screen between picking and sending: the items numbered in the order they go, each shown
-//! large (photos in the editor with rotate, crop, drawing and undo), a caption, and HD for
-//! photos. Send prepares every item off the main thread and queues one message.
+//! large (photos in the editor with rotate, crop, drawing and undo), a caption for each, and HD
+//! for photos. Send prepares every item off the main thread and queues one message, or one per
+//! item when their captions differ.
 
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
@@ -17,7 +18,7 @@ use super::video;
 use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
-use crate::ui::plain_toast;
+use crate::ui::{clear_box, plain_toast};
 
 /// What a message carries at most.
 pub const ITEMS_MAX: usize = 10;
@@ -61,10 +62,16 @@ impl Item {
     }
 }
 
+/// An item with the caption written for it.
+struct Picked {
+    item: Item,
+    caption: String,
+}
+
 struct Sheet {
     chat: Rc<Chat>,
     room_id: String,
-    items: RefCell<Vec<Item>>,
+    items: RefCell<Vec<Picked>>,
     shown: Cell<usize>,
     dialog: adw::Dialog,
     strip: gtk::Box,
@@ -83,7 +90,7 @@ pub fn open(chat: &Rc<Chat>, items: Vec<Item>) {
     if items.is_empty() {
         return;
     }
-    let items: Vec<Item> = items.into_iter().take(ITEMS_MAX).collect();
+    let items: Vec<Picked> = items.into_iter().take(ITEMS_MAX).map(|item| Picked { item, caption: String::new() }).collect();
     let sheet = Rc::new(Sheet {
         chat: chat.clone(),
         room_id,
@@ -199,10 +206,8 @@ impl Sheet {
 
     /// The numbered items, the one shown highlighted, each with a button that takes it out.
     fn draw_strip(self: &Rc<Self>) {
-        while let Some(child) = self.strip.first_child() {
-            self.strip.remove(&child);
-        }
-        for (index, item) in self.items.borrow().iter().enumerate() {
+        clear_box(&self.strip);
+        for (index, Picked { item, .. }) in self.items.borrow().iter().enumerate() {
             let chip = gtk::Box::builder().css_classes(["linked"]).build();
             let pick =
                 gtk::ToggleButton::builder().label(format!("{} {}", index + 1, item.label())).active(index == self.shown.get()).build();
@@ -225,12 +230,16 @@ impl Sheet {
         }
     }
 
-    /// Keeps the edits of the photo shown, then shows another item.
+    /// Keeps the edits and caption of the item shown, then shows another item with its caption.
     fn show(self: &Rc<Self>, index: usize) {
         self.keep_edits();
         self.shown.set(index);
         let items = self.items.borrow();
-        let Some(item) = items.get(index) else { return };
+        let Some(Picked { item, caption }) = items.get(index) else { return };
+        self.caption.set_text(caption);
+        let placeholder =
+            if items.len() > 1 { tr_f("Caption for item {number}", &[("number", &(index + 1).to_string())]) } else { tr("Add a caption") };
+        self.caption.set_placeholder_text(Some(&placeholder));
         match item {
             Item::Photo { image, strokes, .. } => {
                 self.editor.set_image(image.clone(), strokes.clone());
@@ -256,8 +265,11 @@ impl Sheet {
     }
 
     fn keep_edits(&self) {
+        let mut items = self.items.borrow_mut();
+        let Some(picked) = items.get_mut(self.shown.get()) else { return };
+        picked.caption = self.caption.text().trim().to_string();
         let Some((image, edits)) = self.editor.take() else { return };
-        if let Some(Item::Photo { image: kept, strokes, .. }) = self.items.borrow_mut().get_mut(self.shown.get()) {
+        if let Item::Photo { image: kept, strokes, .. } = &mut picked.item {
             *kept = image;
             *strokes = edits;
         }
@@ -278,15 +290,16 @@ impl Sheet {
         self.show(next);
     }
 
-    /// Prepares every item off the main thread, then queues them as one message. The sheet
-    /// stays, with its items, when one cannot be prepared.
+    /// Prepares every item off the main thread, then queues them in the messages their captions
+    /// make. The sheet stays, with its items, when one cannot be prepared.
     fn send(self: &Rc<Self>) {
         if !self.send.is_sensitive() {
             return;
         }
         self.keep_edits();
-        let items = self.items.borrow().clone();
-        let (hd, caption) = (self.hd.is_active(), self.caption.text().trim().to_string());
+        let (items, captions): (Vec<Item>, Vec<String>) =
+            self.items.borrow().iter().map(|picked| (picked.item.clone(), picked.caption.clone())).unzip();
+        let hd = self.hd.is_active();
         self.send.set_sensitive(false);
         self.send.set_label(&tr("Preparing…"));
         let sheet = self.clone();
@@ -296,9 +309,12 @@ impl Sheet {
             })
             .await;
             match prepared {
-                Ok(drafts) => {
+                Ok(mut drafts) => {
                     sheet.dialog.close();
-                    crate::ui::sending::send_media(&sheet.chat, sheet.room_id.clone(), caption, drafts).await;
+                    for (caption, count) in messages_of(&captions) {
+                        let carried: Vec<AttachmentDraft> = drafts.drain(..count).collect();
+                        crate::ui::sending::send_media(&sheet.chat, sheet.room_id.clone(), caption, carried).await;
+                    }
                 }
                 Err(error) => {
                     sheet.chat.toasts.add_toast(plain_toast(&tr_f("Not sent: {reason}", &[("reason", &error)])));
@@ -316,6 +332,17 @@ fn tool(icon: &str, said: &str, name: &str) -> gtk::Button {
     button
 }
 
+/// The messages the items go in, as their caption and how many items each carries, in the order
+/// picked: one for them all when only the first item has words or every item has the same, else
+/// one per item with its own caption.
+fn messages_of(captions: &[String]) -> Vec<(String, usize)> {
+    let Some((first, rest)) = captions.split_first() else { return Vec::new() };
+    if rest.iter().all(|caption| caption.is_empty() || caption == first) {
+        return vec![(first.clone(), captions.len())];
+    }
+    captions.iter().map(|caption| (caption.clone(), 1)).collect()
+}
+
 /// Each item as an attachment: photos painted, resized and compressed; videos transcoded.
 fn prepare_all(items: Vec<Item>, hd: bool) -> Result<Vec<AttachmentDraft>, String> {
     items
@@ -331,4 +358,27 @@ fn prepare_all(items: Vec<Item>, hd: bool) -> Result<Vec<AttachmentDraft>, Strin
             Item::File { name, mime, bytes } => prepare::file_draft(bytes, name, mime),
         })
         .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn owned(captions: &[&str]) -> Vec<String> {
+        captions.iter().map(|caption| caption.to_string()).collect()
+    }
+
+    #[test]
+    fn one_caption_or_the_same_one_makes_one_message() {
+        assert_eq!(messages_of(&owned(&["Beach", "", ""])), vec![("Beach".to_string(), 3)]);
+        assert_eq!(messages_of(&owned(&["Beach", "Beach"])), vec![("Beach".to_string(), 2)]);
+        assert_eq!(messages_of(&owned(&["", ""])), vec![(String::new(), 2)]);
+    }
+
+    #[test]
+    fn different_captions_make_a_message_each() {
+        let groups = messages_of(&owned(&["Beach", "", "Dinner"]));
+        assert_eq!(groups, vec![("Beach".to_string(), 1), (String::new(), 1), ("Dinner".to_string(), 1)]);
+        assert_eq!(messages_of(&owned(&["", "Dinner"])).len(), 2);
+    }
 }
