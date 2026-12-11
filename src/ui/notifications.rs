@@ -73,7 +73,7 @@ impl Notifier {
     }
 
     fn add_line(&self, room: &RoomInfo, message: &ChatMessage) -> String {
-        let text = rich_text::plain(&message.text).split_whitespace().collect::<Vec<_>>().join(" ");
+        let text = super::rooms::described(message);
         let line = if room.peer.is_some() { text } else { format!("{}: {text}", message.author_name) };
         let mut lines = self.lines.borrow_mut();
         let kept = lines.entry(room.room_id.clone()).or_default();

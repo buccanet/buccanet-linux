@@ -43,6 +43,7 @@ pub fn open(chat: &Rc<Chat>, anchor: &gtk::Widget, room: &RoomInfo, lists: &[Cha
     menu.append_submenu(Some(&tr("Notifications")), &notifications);
     menu.append_submenu(Some(&tr("Lists")), &lists_menu(lists));
     let last = gio::Menu::new();
+    last.append(Some(&tr("Wallpaper and colour…")), Some("room.look"));
     last.append(Some(&if room.locked { tr("Unlock") } else { tr("Lock") }), Some("room.lock"));
     menu.append_section(None, &last);
     let popover = gtk::PopoverMenu::from_model(Some(&menu));
@@ -84,6 +85,8 @@ fn actions(chat: &Rc<Chat>, room: &RoomInfo, lists: &[ChatList]) -> gio::SimpleA
     let (locked, name) = (room.locked, crate::ui::rooms::room_name(room));
     let lock_id = id.clone();
     add(&group, chat, "lock", Box::new(move |chat| lock::toggle_room(chat, &lock_id, &name, locked)));
+    let look_id = id.clone();
+    add(&group, chat, "look", Box::new(move |chat| crate::ui::wallpaper::open(chat, &look_id)));
     group.add_action(&notify_action(chat, room));
     for (index, list) in lists.iter().enumerate() {
         group.add_action(&list_action(chat, room, index, list));

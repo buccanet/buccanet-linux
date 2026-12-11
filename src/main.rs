@@ -12,6 +12,10 @@ const APP_ID: &str = "chat.buccanet.Buccanet";
 
 fn main() -> gtk::glib::ExitCode {
     i18n::init();
+    // Voice, video and their previews run through GStreamer.
+    if let Err(error) = gst::init() {
+        eprintln!("buccanet: GStreamer is unavailable, voice and video will not work: {error}");
+    }
     // The stylesheet and symbolic icons: libadwaita and GTK find them under the app's base path.
     gtk::gio::resources_register_include!("buccanet.gresource").expect("the bundled resources");
     let runtime = tokio::runtime::Runtime::new().expect("a tokio runtime");

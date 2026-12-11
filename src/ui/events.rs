@@ -57,6 +57,9 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.conversation.replace(message);
             chat.refresh_rooms().await;
         }
+        ClientEvent::Transfer { room_id, message_id, attachment_id, done, total } => {
+            chat.conversation.transfer(&room_id, &message_id, &attachment_id, done, total);
+        }
         ClientEvent::MessagesRemoved { room_id, ids } => {
             chat.conversation.remove(&room_id, &ids);
             chat.refresh_rooms().await;

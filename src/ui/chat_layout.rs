@@ -96,6 +96,7 @@ impl Chat {
         content.add_top_bar(&self.header_stack);
         content.add_top_bar(&self.room_search.bar);
         content.add_top_bar(&self.pinned.widget);
+        content.add_top_bar(&self.player.bar);
         content.set_content(Some(&self.content));
         content.add_bottom_bar(&self.composer.widget);
         content

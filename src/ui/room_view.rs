@@ -137,6 +137,8 @@ impl Chat {
         self.composer.switch_to(Some(room_id), room.draft.as_deref());
         self.content.set_visible_child_name("conversation");
         self.update_header();
+        self.player.show_bar(self);
+        self.apply_look();
         Some(room)
     }
 

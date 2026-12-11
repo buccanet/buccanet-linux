@@ -19,7 +19,7 @@ use crate::i18n::{ntr_f, tr};
 use crate::session::on_runtime;
 use filters::Filter;
 use row::RoomRow;
-pub use row::room_name;
+pub use row::{described, room_name};
 
 /// What a right click on a room opens: its menu, on the row.
 type RoomMenu = Rc<dyn Fn(&gtk::Widget, RoomInfo)>;

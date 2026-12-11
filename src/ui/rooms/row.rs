@@ -2,10 +2,10 @@
 //! message or of the draft, and the unread badge.
 
 use adw::prelude::*;
-use buccanet_sdk::{NotificationLevel, RoomInfo};
+use buccanet_sdk::{AttachmentKind, ChatMessage, NotificationLevel, RoomInfo};
 use gtk::gdk;
 
-use crate::i18n::{tr, tr_f};
+use crate::i18n::{ntr_f, tr, tr_f};
 use crate::ui::format;
 
 /// The avatar's diameter in the room list.
@@ -52,8 +52,29 @@ pub fn preview(room: &RoomInfo) -> Preview {
     } else {
         None
     };
-    let text = if message.deleted { tr("This message was deleted") } else { one_line(&message.text) };
+    let text = if message.deleted { tr("This message was deleted") } else { described(message) };
     Preview { prefix, text, draft: false }
+}
+
+/// The text of a message, or what it carries when it has no text.
+pub fn described(message: &ChatMessage) -> String {
+    let text = one_line(&message.text);
+    if !text.is_empty() || message.attachments.is_empty() {
+        return text;
+    }
+    let first = &message.attachments[0];
+    match first.kind {
+        AttachmentKind::Image if message.attachments.len() > 1 => {
+            ntr_f("{count} photo", "{count} photos", message.attachments.len() as u32, &[])
+        }
+        AttachmentKind::Image => tr("Photo"),
+        AttachmentKind::Video => tr("Video"),
+        AttachmentKind::Voice | AttachmentKind::Audio => {
+            let length = crate::ui::conversation::duration(first.duration_ms.unwrap_or(0));
+            tr_f("Voice message {length}", &[("length", &length)])
+        }
+        AttachmentKind::File => first.name.clone().unwrap_or_else(|| tr("File")),
+    }
 }
 
 fn one_line(text: &str) -> String {

@@ -70,6 +70,7 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
         RowEvent::Reply(_) => {}
         RowEvent::Member(device_id) => super::room_info::member_sheet(chat, &device_id),
         RowEvent::Everyone => dialogs::people(chat),
+        media => super::media::on_row_event(chat, media),
     }
 }
 

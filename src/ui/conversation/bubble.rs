@@ -118,6 +118,10 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     if let (Some(quoted), false) = (&message.reply_to, message.deleted) {
         bubble.append(&parts::quote(quoted, context));
     }
+    if !message.attachments.is_empty() && !message.deleted {
+        bubble.add_css_class("with-media");
+        bubble.append(&super::attachments::attachments(message, context));
+    }
     bubble.append(&BubbleBody::new(&parts::text(message, context), &parts::meta(message)));
     if message.unsupported {
         bubble.append(&parts::unsupported_note());

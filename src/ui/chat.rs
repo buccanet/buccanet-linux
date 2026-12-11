@@ -7,12 +7,14 @@ use std::rc::Rc;
 
 use buccanet_sdk::media_store::FileStore;
 use buccanet_sdk::{ChatList, ChatMessage, Client, ClientEvent, Contact, DeviceInfo, PendingJoin, RoomInfo};
+use gtk::prelude::*;
 
 use super::acting::pins::PinnedBar;
 use super::acting::selection_bar::SelectionBar;
 use super::chat_layout::{Buttons, locked_page};
 use super::composer::Composer;
 use super::conversation::Conversation;
+use super::media::voice::player::Player;
 use super::notifications::Notifier;
 use super::rooms::RoomList;
 use super::rooms::filters::Chips;
@@ -46,6 +48,9 @@ pub struct Chat {
     /// The locked room opened with the passcode, until another room opens.
     pub(super) unlocked: RefCell<Option<String>>,
     pub notifier: Notifier,
+    pub player: Rc<Player>,
+    /// The picture wallpaper of the open room.
+    look_provider: gtk::CssProvider,
     pub lists: RefCell<Vec<ChatList>>,
     pub rooms: RefCell<Vec<RoomInfo>>,
     pub selected: RefCell<Option<String>>,
@@ -93,7 +98,10 @@ impl Chat {
 
     fn layout(toasts: &adw::ToastOverlay, client: Client, composer: Rc<Composer>) -> Self {
         let (locked_page, locked_unlock) = locked_page();
+        let conversation = Conversation::new(client.clone());
         let chat = Self {
+            player: Player::new(conversation.context.voice.clone()),
+            look_provider: super::wallpaper::provider(),
             room_list: RoomList::new(client.clone()),
             sidebar_stack: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
             search: Search::new(),
@@ -104,7 +112,7 @@ impl Chat {
             unlocked: RefCell::new(None),
             notifier: Notifier::default(),
             lists: RefCell::new(Vec::new()),
-            conversation: Conversation::new(client.clone()),
+            conversation,
             client,
             buttons: Buttons::new(),
             toasts: toasts.clone(),
@@ -132,6 +140,12 @@ impl Chat {
         chat.split.set_content(Some(&adw::NavigationPage::new(&chat.content_page(), &tr("Conversation"))));
         toasts.set_child(Some(&chat.split));
         chat
+    }
+
+    /// The open room's wallpaper and bubble colour.
+    pub fn apply_look(&self) {
+        let look = self.selected.borrow().as_deref().map(super::wallpaper::look_of).unwrap_or_default();
+        super::wallpaper::apply(self.conversation.widget.upcast_ref(), &self.look_provider, &look);
     }
 
     /// Shows the search results in place of the rooms, or the rooms again.

@@ -9,7 +9,7 @@ use gtk::{gio, glib};
 use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::filters::Filter;
-use super::{acting, contacts, devices, dialogs, invitations, lists, notifications, preferences, rooms};
+use super::{acting, contacts, devices, dialogs, invitations, lists, media, notifications, preferences, rooms};
 
 /// What a keyboard shortcut opens.
 type ChatAction = fn(&Rc<Chat>);
@@ -70,6 +70,8 @@ impl Chat {
         self.search.connect(self);
         self.room_search.connect(self);
         notifications::install_actions(self);
+        media::picker::accept_drops(self);
+        self.player.connect(self);
         let weak = Rc::downgrade(self);
         self.locked_unlock.connect_clicked(move |_| {
             if let Some(chat) = weak.upgrade() {
@@ -115,10 +117,15 @@ impl Chat {
         });
     }
 
-    /// What the main menu names: `chat.starred` and `chat.preferences`.
+    /// What the main menu and the attach menu name: starred messages, preferences, attaching.
     fn add_actions(self: &Rc<Self>) {
         let group = gio::SimpleActionGroup::new();
-        let entries: [(&str, ChatAction); 2] = [("starred", acting::starred::open), ("preferences", preferences::open)];
+        let entries: [(&str, ChatAction); 4] = [
+            ("starred", acting::starred::open),
+            ("preferences", preferences::open),
+            ("attach-media", media::picker::pick_media),
+            ("attach-file", media::picker::pick_files),
+        ];
         for (name, action) in entries {
             let entry = gio::SimpleAction::new(name, None);
             let weak = Rc::downgrade(self);

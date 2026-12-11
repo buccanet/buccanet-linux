@@ -5,7 +5,9 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
-use buccanet_sdk::{ChatMessage, MemberInfo};
+use buccanet_sdk::{ChatMessage, Client, MemberInfo};
+
+use crate::ui::media::cache::MediaCache;
 
 /// What the person did on a row.
 pub enum RowEvent {
@@ -25,6 +27,18 @@ pub enum RowEvent {
     Member(String),
     /// A tap on `@all`: the room's people.
     Everyone,
+    /// A tap on a photo or video: the viewer at that attachment.
+    Media { message: ChatMessage, index: usize },
+    /// Save a file attachment.
+    File { message: ChatMessage, index: usize },
+    /// Send again a message whose upload failed.
+    Retry(ChatMessage),
+    /// Play or pause a voice message.
+    Voice { message: ChatMessage, index: usize },
+    /// Move a voice message to a share of its length.
+    Seek { message: ChatMessage, index: usize, fraction: f64 },
+    /// The next playback speed for voice messages.
+    Speed,
 }
 
 pub type Sink = Rc<dyn Fn(RowEvent)>;
@@ -33,11 +47,14 @@ pub type Sink = Rc<dyn Fn(RowEvent)>;
 pub struct RowContext {
     sink: RefCell<Option<Sink>>,
     pub members: RefCell<Vec<MemberInfo>>,
+    pub client: Client,
+    pub media: Rc<MediaCache>,
+    pub voice: Rc<crate::ui::media::voice::VoiceState>,
 }
 
 impl RowContext {
-    pub fn new() -> Rc<Self> {
-        Rc::new(Self { sink: RefCell::new(None), members: RefCell::new(Vec::new()) })
+    pub fn new(client: Client) -> Rc<Self> {
+        Rc::new(Self { sink: RefCell::new(None), members: RefCell::new(Vec::new()), client, media: Rc::default(), voice: Rc::default() })
     }
 
     pub fn set_sink(&self, sink: Sink) {

@@ -5,6 +5,7 @@
 //! everything else. `context` holds the reply and edit banner, `mentions` the member picker.
 
 mod context;
+mod media;
 mod mentions;
 
 use std::cell::{Cell, RefCell};
@@ -12,11 +13,12 @@ use std::collections::HashMap;
 use std::rc::Rc;
 use std::time::Duration;
 
-use buccanet_sdk::ChatMessage;
+use buccanet_sdk::{AttachmentDraft, ChatMessage};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
 use crate::i18n::tr;
+use crate::ui::media::voice::recorder::Recorder;
 pub use context::Context;
 
 /// The tallest the field grows, in pixels, before its text scrolls.
@@ -34,6 +36,12 @@ pub enum Request {
     Edit { room_id: String, message_id: String, text: String },
     /// The person types in the room, or stopped.
     Typing { room_id: String, active: bool },
+    /// Send these attachments to the room, with a caption.
+    Media { room_id: String, caption: String, drafts: Vec<AttachmentDraft> },
+    /// The clipboard holds photos or files to send.
+    Paste,
+    /// Something to tell the person.
+    Problem(String),
 }
 
 pub struct Composer {
@@ -43,8 +51,12 @@ pub struct Composer {
     field: gtk::TextView,
     placeholder: gtk::Label,
     send: gtk::Button,
-    /// The field and the send button.
+    /// The attach button, the field, and the microphone or the send button.
     line: gtk::Box,
+    /// What the recorder takes the place of while it records.
+    attach: gtk::MenuButton,
+    field_area: gtk::Overlay,
+    recorder: Rc<Recorder>,
     banner: context::Banner,
     picker: mentions::Picker,
     room: RefCell<Option<String>>,
@@ -79,8 +91,13 @@ impl Composer {
             .build();
         send.set_widget_name("send");
         let banner = context::Banner::new();
+        let recorder = Recorder::new();
+        let (attach, area) = (media::attach_button(), field_area(&field, &placeholder));
         let line = gtk::Box::builder().css_classes(["composer-line"]).build();
-        line.append(&field_area(&field, &placeholder));
+        line.append(&attach);
+        line.append(&area);
+        line.append(&recorder.bar);
+        line.append(&recorder.mic);
         line.append(&send);
         let notice = gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build();
         let widget = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build();
@@ -95,6 +112,9 @@ impl Composer {
             placeholder,
             send,
             line,
+            attach,
+            field_area: area,
+            recorder: recorder.clone(),
             banner,
             picker,
             room: RefCell::new(None),
@@ -106,6 +126,8 @@ impl Composer {
             requests,
         });
         composer.wire();
+        composer.wire_media(&recorder);
+        composer.show_mic(true);
         composer
     }
 
@@ -174,20 +196,7 @@ impl Composer {
         keys
     }
 
-    fn picker_key(&self, key: gdk::Key) -> bool {
-        match key {
-            gdk::Key::Up | gdk::Key::Down => self.picker.step(key == gdk::Key::Down),
-            gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::Tab => match self.picker.chosen() {
-                Some(name) => self.insert_mention(&name),
-                None => return false,
-            },
-            gdk::Key::Escape => self.picker.close(),
-            _ => return false,
-        }
-        true
-    }
-
-    fn text(&self) -> String {
+    pub(super) fn text(&self) -> String {
         let buffer = self.field.buffer();
         buffer.text(&buffer.start_iter(), &buffer.end_iter(), false).to_string()
     }
@@ -204,6 +213,7 @@ impl Composer {
     fn changed(self: &Rc<Self>) {
         let text = self.text();
         self.send.set_sensitive(!text.trim().is_empty());
+        self.show_mic(text.is_empty());
         self.follow_mention();
         let Some(room_id) = self.room.borrow().clone() else { return };
         // An edit's text is no draft, and writing it is no typing.
@@ -223,36 +233,6 @@ impl Composer {
             }
         });
         self.pause.replace(Some(source));
-    }
-
-    /// Opens, moves or closes the member picker after each change of the text.
-    fn follow_mention(&self) {
-        let buffer = self.field.buffer();
-        let cursor = buffer.iter_at_mark(&buffer.get_insert());
-        let Some((at, query)) = query_at_cursor(&self.text(), cursor.offset()) else {
-            self.picker.close();
-            return;
-        };
-        let start = buffer.iter_at_offset(at as i32);
-        let place = self.field.iter_location(&start);
-        let (x, y) = self.field.buffer_to_window_coords(gtk::TextWindowType::Widget, place.x(), place.y());
-        self.picker.follow(&query, &gdk::Rectangle::new(x, y, place.width().max(1), place.height()));
-    }
-
-    /// Replaces the `@query` before the cursor with the name and a space.
-    fn insert_mention(&self, name: &str) {
-        let buffer = self.field.buffer();
-        let mut cursor = buffer.iter_at_mark(&buffer.get_insert());
-        let Some((at, _)) = query_at_cursor(&self.text(), cursor.offset()) else { return };
-        let mut start = buffer.iter_at_offset(at as i32);
-        buffer.delete(&mut start, &mut cursor);
-        buffer.insert(&mut start, &format!("@{name} "));
-        self.picker.close();
-    }
-
-    /// Who the picker offers in the open room; none outside groups.
-    pub fn set_mention_names(&self, names: Vec<String>) {
-        *self.picker.names.borrow_mut() = names;
     }
 
     /// Keeps the open room's draft now rather than after the pause.
@@ -383,13 +363,14 @@ impl Composer {
         self.notice.set_visible(!may_write);
     }
 
+    /// The room the composer writes to now.
+    pub fn room(&self) -> Option<String> {
+        self.room.borrow().clone()
+    }
+
     pub fn focus(&self) {
         self.field.grab_focus();
     }
-}
-
-fn query_at_cursor(text: &str, cursor: i32) -> Option<(usize, String)> {
-    mentions::query_at(text, usize::try_from(cursor).ok()?)
 }
 
 /// The field that grows with its text up to a height, then scrolls, under its placeholder.

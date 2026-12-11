@@ -1,6 +1,7 @@
 //! What the composer asks, done in the order asked: drafts and texts go to the SDK one after
 //! the other, so rapid sends keep their order and a draft never comes back after its text left.
-//! Retry and Discard on a failed bubble are the `conversation` actions.
+//! Photos, files and voice messages are queued the same way. Retry and Discard on a failed
+//! bubble are the `conversation` actions.
 
 use std::rc::Rc;
 
@@ -24,6 +25,9 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
                 Request::Draft { room_id, text } => keep_draft(&chat.client, room_id, text).await,
                 Request::Send { room_id, text, reply_to } => send(&chat, room_id, text, reply_to).await,
                 Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
+                Request::Media { room_id, caption, drafts } => send_media(&chat, room_id, caption, drafts).await,
+                Request::Paste => super::media::picker::paste(&chat),
+                Request::Problem(text) => chat.toasts.add_toast(plain_toast(&text)),
             }
         }
     });
@@ -64,6 +68,19 @@ async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<S
             chat.composer.give_back(&room_id, &text);
             chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
         }
+    }
+}
+
+/// Queues photos, videos, files or a voice message as one message: its bubble shows at once
+/// and the uploads follow.
+pub async fn send_media(chat: &Rc<Chat>, room_id: String, caption: String, drafts: Vec<buccanet_sdk::AttachmentDraft>) {
+    let client = chat.client.clone();
+    match on_runtime(async move { client.queue_media(&room_id, &caption, drafts, None).await }).await {
+        Ok(message) => {
+            chat.conversation.add(message);
+            chat.refresh_rooms().await;
+        }
+        Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
     }
 }
 

@@ -1,15 +1,19 @@
 //! The open conversation: a virtualised list of rows read a page at a time. Rows change in
 //! place by message id; older pages come in above the viewport without moving it; a message
 //! that arrives while the person reads older ones waits behind the jump to latest button.
-//! `jumping` goes to one message and back, `selection` holds the messages the person selects.
+//! `jumping` goes to one message and back, `selection` holds the messages the person selects,
+//! `media_rows` follows transfers and lists media and voice, `widgets` builds the rows.
 
+mod attachments;
 mod bubble;
 mod bubble_body;
 mod bubble_parts;
 pub mod context;
 mod jumping;
+mod media_rows;
 mod selection;
 mod timeline;
+mod widgets;
 
 use std::cell::RefCell;
 use std::collections::BTreeSet;
@@ -19,8 +23,9 @@ use buccanet_sdk::{ChatMessage, Client, RoomInfo};
 use gtk::glib;
 use gtk::prelude::*;
 
-use super::list_model::{ListMirror, value_of};
+use super::list_model::ListMirror;
 use crate::session::on_runtime;
+pub use attachments::{duration, ring};
 use context::RowContext;
 use timeline::{Row, Shape};
 
@@ -70,14 +75,14 @@ pub struct Conversation {
 impl Conversation {
     pub fn new(client: Client) -> Rc<Self> {
         let rows = ListMirror::new();
-        let context = RowContext::new();
+        let context = RowContext::new(client.clone());
         let view = gtk::ListView::builder()
             .model(&gtk::NoSelection::new(Some(rows.model().clone())))
-            .factory(&factory(&context))
+            .factory(&widgets::factory(&context))
             .css_classes(["timeline"])
             .build();
         let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&view).build();
-        let (jump, jump_button, jump_count) = jump_button();
+        let (jump, jump_button, jump_count) = widgets::jump_button();
         let widget = gtk::Overlay::builder().child(&scroller).build();
         widget.add_overlay(&jump);
         let conversation = Rc::new(Self { widget, client, view, scroller, rows, jump, jump_count, state: RefCell::default(), context });
@@ -371,44 +376,4 @@ impl Conversation {
             }
         });
     }
-}
-
-/// Each row's slot is emptied and filled on bind, so recycled rows hold nothing stale.
-fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
-    let factory = gtk::SignalListItemFactory::new();
-    factory.connect_setup(|_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
-        item.set_activatable(false);
-        item.set_focusable(false);
-        item.set_child(Some(&gtk::Box::new(gtk::Orientation::Vertical, 0)));
-    });
-    let context = context.clone();
-    factory.connect_bind(move |_, item| {
-        let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
-        let (Some(slot), Some(row)) = (item.child().and_downcast::<gtk::Box>(), item.item().and_then(|object| value_of::<Row>(&object)))
-        else {
-            return;
-        };
-        bubble::fill(&slot, &row, &context);
-    });
-    factory
-}
-
-/// The floating button that goes back to the newest message, with the count of new ones.
-fn jump_button() -> (gtk::Revealer, gtk::Button, gtk::Label) {
-    let count = gtk::Label::builder().css_classes(["caption-heading", "numeric", "jump-count"]).visible(false).build();
-    let content = gtk::Box::builder().halign(gtk::Align::Center).build();
-    content.append(&gtk::Image::from_icon_name("buccanet-jump-symbolic"));
-    content.append(&count);
-    let button =
-        gtk::Button::builder().child(&content).tooltip_text(crate::i18n::tr("Jump to the latest message")).css_classes(["osd"]).build();
-    let revealer = gtk::Revealer::builder()
-        .transition_type(gtk::RevealerTransitionType::Crossfade)
-        .transition_duration(150)
-        .halign(gtk::Align::End)
-        .valign(gtk::Align::End)
-        .css_classes(["jump-button"])
-        .child(&button)
-        .build();
-    (revealer, button, count)
 }

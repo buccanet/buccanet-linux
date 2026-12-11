@@ -1,6 +1,7 @@
 # Builds the Linux app, then a small image that runs it under a virtual display for tests.
 FROM rust:1.94-trixie AS build
 RUN apt-get update && apt-get install -y --no-install-recommends libgtk-4-dev libadwaita-1-dev gettext python3 python3-pil \
+    libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
     && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY Cargo.toml Cargo.lock build.rs ./
@@ -21,7 +22,9 @@ RUN for po in po/*.po; do \
 
 FROM debian:trixie-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    libgtk-4-1 libadwaita-1-0 adwaita-icon-theme librsvg2-common fonts-cantarell locales \
+    libgtk-4-1 libadwaita-1-0 adwaita-icon-theme librsvg2-common fonts-cantarell fonts-noto-color-emoji locales \
+    libgtk-4-media-gstreamer gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-bad \
+    gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-pulseaudio \
     xvfb xdotool xclip imagemagick socat gnome-keyring libsecret-tools dbus-x11 ca-certificates fonts-dejavu-core \
     && rm -rf /var/lib/apt/lists/* \
     && sed -i -E 's/^# (en_US|fr_FR)\.UTF-8/\1.UTF-8/' /etc/locale.gen && locale-gen

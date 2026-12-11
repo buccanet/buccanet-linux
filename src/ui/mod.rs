@@ -14,6 +14,7 @@ mod links;
 mod list_model;
 mod lists;
 mod lock;
+mod media;
 mod notes;
 mod notifications;
 mod preferences;
@@ -23,6 +24,7 @@ mod room_view;
 mod rooms;
 mod search;
 mod sending;
+mod wallpaper;
 pub mod window;
 
 use buccanet_sdk::{ALREADY_MEMBER_CODE, SdkError};

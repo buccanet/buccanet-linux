@@ -8,10 +8,16 @@ The Buccanet desktop app for Linux, in GTK 4 and libadwaita. It links the Rust S
 2. Contacts (`Ctrl+K`): add someone from People in a room or from a contact link, copy your own link (`Alt+C` in the dialog), and message a contact in a direct chat.
 3. Invitations from people outside your contacts wait above the rooms; `Ctrl+I` moves to the first one.
 4. Devices (`Ctrl+D`): copy a link for a new device (`Alt+L` in the dialog), or paste one to make this computer a device of your person. Both screens show a code, and the first device lets the new one in once the codes match.
+5. Messages: right click, long press or the button beside a bubble opens its actions; `Ctrl+F` searches the open room; a right click on a room opens its menu.
+6. Attachments: the clip button, files dropped on the conversation, or photos pasted into the field; hold the microphone to record a voice message, slide up to lock it.
+
+## Where things are kept
+
+The device keys live in the Secret Service. Attachments live in `~/.local/share/buccanet/media`, wallpapers chosen from pictures in `~/.local/share/buccanet/wallpapers`, and each room's wallpaper and bubble colour in `~/.config/buccanet/looks.json`. The passcode of locked rooms is kept as a salted Argon2 hash in `~/.config/buccanet/passcode`.
 
 ## Build
 
-Needs the GTK 4 (4.18 or later) and libadwaita (1.7 or later) development packages, and gettext for the translations.
+Needs the GTK 4 (4.18 or later), libadwaita (1.7 or later) and GStreamer (1.24 or later) development packages, and gettext for the translations. Voice messages and videos need GStreamer's base, good, bad, ugly and libav plugins at run time, with the GTK media backend for GStreamer.
 
 ```
 git submodule update --init

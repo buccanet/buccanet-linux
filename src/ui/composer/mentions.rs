@@ -5,7 +5,10 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 
+use gtk::gdk;
 use gtk::prelude::*;
+
+use super::Composer;
 
 /// The longest `@query` the picker follows, in characters.
 const QUERY_MAX: usize = 32;
@@ -103,6 +106,55 @@ impl Picker {
             }
         });
     }
+}
+
+impl Composer {
+    pub(super) fn picker_key(&self, key: gdk::Key) -> bool {
+        match key {
+            gdk::Key::Up | gdk::Key::Down => self.picker.step(key == gdk::Key::Down),
+            gdk::Key::Return | gdk::Key::KP_Enter | gdk::Key::Tab => match self.picker.chosen() {
+                Some(name) => self.insert_mention(&name),
+                None => return false,
+            },
+            gdk::Key::Escape => self.picker.close(),
+            _ => return false,
+        }
+        true
+    }
+
+    /// Opens, moves or closes the member picker after each change of the text.
+    pub(super) fn follow_mention(&self) {
+        let buffer = self.field.buffer();
+        let cursor = buffer.iter_at_mark(&buffer.get_insert());
+        let Some((at, query)) = query_at_cursor(&self.text(), cursor.offset()) else {
+            self.picker.close();
+            return;
+        };
+        let start = buffer.iter_at_offset(at as i32);
+        let place = self.field.iter_location(&start);
+        let (x, y) = self.field.buffer_to_window_coords(gtk::TextWindowType::Widget, place.x(), place.y());
+        self.picker.follow(&query, &gdk::Rectangle::new(x, y, place.width().max(1), place.height()));
+    }
+
+    /// Replaces the `@query` before the cursor with the name and a space.
+    pub(super) fn insert_mention(&self, name: &str) {
+        let buffer = self.field.buffer();
+        let mut cursor = buffer.iter_at_mark(&buffer.get_insert());
+        let Some((at, _)) = query_at_cursor(&self.text(), cursor.offset()) else { return };
+        let mut start = buffer.iter_at_offset(at as i32);
+        buffer.delete(&mut start, &mut cursor);
+        buffer.insert(&mut start, &format!("@{name} "));
+        self.picker.close();
+    }
+
+    /// Who the picker offers in the open room; none outside groups.
+    pub fn set_mention_names(&self, names: Vec<String>) {
+        *self.picker.names.borrow_mut() = names;
+    }
+}
+
+fn query_at_cursor(text: &str, cursor: i32) -> Option<(usize, String)> {
+    query_at(text, usize::try_from(cursor).ok()?)
 }
 
 #[cfg(test)]
