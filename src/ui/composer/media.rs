@@ -79,7 +79,7 @@ impl Composer {
         // The microphone stays under the finger: only the field and attach step aside.
         self.attach.set_visible(!active);
         self.field_area.set_visible(!active);
-        self.send.set_visible(false);
+        self.send.set_visible(!active);
         if !active {
             self.show_mic(self.text().is_empty());
         }
@@ -128,10 +128,11 @@ impl Composer {
         self.recorder.restore(recorded);
     }
 
-    /// The microphone shows while the field is empty, the send button otherwise.
+    /// The microphone shows while the field is empty, the send button otherwise, in the same
+    /// place and size.
     pub(super) fn show_mic(&self, empty: bool) {
         let recording_allowed = empty && !self.editing();
-        self.recorder.mic.set_visible(recording_allowed);
-        self.send.set_visible(!recording_allowed);
+        let shown: &gtk::Button = if recording_allowed { &self.recorder.mic } else { &self.send };
+        self.action.set_visible_child(shown);
     }
 }

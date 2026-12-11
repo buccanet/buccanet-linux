@@ -22,6 +22,8 @@ use crate::i18n::tr;
 use crate::ui::media::voice::recorder::Recorder;
 pub use context::Context;
 
+/// How long the microphone and the send button take to trade places, in milliseconds.
+const ACTION_CROSSFADE_MS: u32 = 120;
 /// How long typing pauses before the draft is kept.
 const DRAFT_PAUSE: Duration = Duration::from_millis(400);
 
@@ -53,6 +55,8 @@ pub struct Composer {
     field: gtk::TextView,
     placeholder: gtk::Label,
     send: gtk::Button,
+    /// The microphone or the send button, in one place, crossfading as the field fills.
+    action: gtk::Stack,
     /// The attach button, the field, and the microphone or the send button.
     line: gtk::Box,
     /// What the recorder takes the place of while it records.
@@ -88,6 +92,11 @@ impl Composer {
             field,
             placeholder,
             send: send_button(),
+            action: gtk::Stack::builder()
+                .transition_type(gtk::StackTransitionType::Crossfade)
+                .transition_duration(ACTION_CROSSFADE_MS)
+                .valign(gtk::Align::End)
+                .build(),
             line: gtk::Box::builder().css_classes(["composer-line"]).build(),
             attach: media::attach_button(),
             field_area,
@@ -116,8 +125,9 @@ impl Composer {
         self.line.append(&self.attach);
         self.line.append(&self.field_area);
         self.line.append(&self.recorder.bar);
-        self.line.append(&self.recorder.mic);
-        self.line.append(&self.send);
+        self.action.add_child(&self.recorder.mic);
+        self.action.add_child(&self.send);
+        self.line.append(&self.action);
         self.widget.append(&self.link_card.widget);
         self.widget.append(&self.banner.widget);
         self.widget.append(&self.line);

@@ -260,6 +260,8 @@ impl Sheet {
             }
         }
         self.tools.set_visible(matches!(item, Item::Photo { .. }));
+        // HD only changes photos.
+        self.hd.set_visible(items.iter().any(|picked| matches!(picked.item, Item::Photo { .. })));
         drop(items);
         self.draw_strip();
     }

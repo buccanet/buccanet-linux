@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:20+0200\n"
+"POT-Creation-Date: 2026-12-11 14:37+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -129,7 +129,7 @@ msgid "Message"
 msgstr "Écrire"
 
 #: src/ui/contacts.rs:86 src/ui/gatherings/poll_form.rs:85
-#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:165
+#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:170
 #: src/ui/room_info/mod.rs:50
 msgid "Remove"
 msgstr "Retirer"
@@ -974,17 +974,37 @@ msgstr "Infos du message"
 msgid "Nobody else is in this room yet"
 msgstr "Personne d’autre n’est encore dans ce salon"
 
-#: src/ui/acting/sheets.rs:71 src/ui/conversation/bubble_parts.rs:205
+#: src/ui/acting/sheets.rs:94
+#, rust-format
+msgid "Read {when}"
+msgstr "Lu {when}"
+
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:205
 msgid "Read"
 msgstr "Lu"
 
-#: src/ui/acting/sheets.rs:72 src/ui/conversation/bubble_parts.rs:204
+#: src/ui/acting/sheets.rs:100
+#, rust-format
+msgid "Delivered {when}"
+msgstr "Distribué {when}"
+
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:204
 msgid "Delivered"
 msgstr "Distribué"
 
-#: src/ui/acting/sheets.rs:73
+#: src/ui/acting/sheets.rs:105
 msgid "Not received yet"
 msgstr "Pas encore reçu"
+
+#: src/ui/acting/sheets.rs:115
+#, rust-format
+msgid "at {time}"
+msgstr "à {time}"
+
+#: src/ui/acting/sheets.rs:117
+#, rust-format
+msgid "{day} at {time}"
+msgstr "{day} à {time}"
 
 #: src/ui/acting/starred.rs:38
 msgid "No starred messages"
@@ -1346,7 +1366,7 @@ msgstr "Non envoyé : {reason}"
 msgid "Previous"
 msgstr "Précédent"
 
-#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:128
+#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:134
 msgid "Next"
 msgstr "Suivant"
 
@@ -1375,15 +1395,15 @@ msgstr "Ajouter des personnes"
 msgid "Name the group"
 msgstr "Nommer le groupe"
 
-#: src/ui/new_group/mod.rs:80
+#: src/ui/new_group/mod.rs:86
 msgid "Group settings"
 msgstr "Réglages du groupe"
 
-#: src/ui/new_group/people.rs:76
+#: src/ui/new_group/people.rs:81
 msgid "Search people"
 msgstr "Rechercher une personne"
 
-#: src/ui/new_group/people.rs:100
+#: src/ui/new_group/people.rs:105
 msgid ""
 "Add contacts or share a room with people to invite them here. You can also "
 "invite with a link once the group exists."
@@ -1392,15 +1412,15 @@ msgstr ""
 "inviter ici. Vous pourrez aussi inviter avec un lien une fois le groupe "
 "créé."
 
-#: src/ui/new_group/people.rs:105
+#: src/ui/new_group/people.rs:110
 msgid "Not reachable yet"
 msgstr "Pas encore joignable"
 
-#: src/ui/new_group/people.rs:106 src/ui/room_info/member.rs:143
+#: src/ui/new_group/people.rs:111 src/ui/room_info/member.rs:143
 msgid "Contact"
 msgstr "Contact"
 
-#: src/ui/new_group/people.rs:107
+#: src/ui/new_group/people.rs:112
 msgid "In a room with you"
 msgstr "Dans un salon avec vous"
 

@@ -7,10 +7,10 @@ use adw::prelude::*;
 use buccanet_sdk::{ChatMessage, Receipt};
 use gtk::glib;
 
-use crate::i18n::tr;
+use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
-use crate::ui::clear;
+use crate::ui::{clear, format};
 
 const SHEET_WIDTH: i32 = 380;
 const SHEET_HEIGHT: i32 = 460;
@@ -66,16 +66,53 @@ pub fn refresh_receipts(chat: &Rc<Chat>) {
     });
 }
 
+/// A member's row: how far it got, with when it received and read the message when known.
 fn receipt_row(receipt: &Receipt) -> adw::ActionRow {
-    let (state, icon) = match (receipt.read, receipt.received) {
-        (true, _) => (tr("Read"), Some("read")),
-        (false, true) => (tr("Delivered"), Some("delivered")),
-        (false, false) => (tr("Not received yet"), None),
+    let icon = match (receipt.read, receipt.received) {
+        (true, _) => Some("read"),
+        (false, true) => Some("delivered"),
+        (false, false) => None,
     };
-    let row = adw::ActionRow::builder().title(&receipt.name).subtitle(state).use_markup(false).build();
+    let row = adw::ActionRow::builder()
+        .title(&receipt.name)
+        .subtitle(receipt_lines(receipt).join("\n"))
+        .subtitle_lines(2)
+        .use_markup(false)
+        .build();
     if let Some(class) = icon {
         let tick = gtk::Image::builder().icon_name("buccanet-delivered-symbolic").css_classes(["tick", class]).build();
         row.add_suffix(&tick);
     }
     row
+}
+
+/// Read, then Delivered, each with its moment when the core knows it.
+fn receipt_lines(receipt: &Receipt) -> Vec<String> {
+    let mut lines = Vec::new();
+    if receipt.read {
+        lines.push(match moment_of(receipt.read_at_ms) {
+            Some(when) => tr_f("Read {when}", &[("when", &when)]),
+            None => tr("Read"),
+        });
+    }
+    if receipt.received {
+        lines.push(match moment_of(receipt.received_at_ms) {
+            Some(when) => tr_f("Delivered {when}", &[("when", &when)]),
+            None => tr("Delivered"),
+        });
+    }
+    if lines.is_empty() {
+        lines.push(tr("Not received yet"));
+    }
+    lines
+}
+
+/// "at 14:05" today, else the day the room list would show with the time.
+fn moment_of(ms: Option<u64>) -> Option<String> {
+    let moment = format::local_of_ms(ms?)?;
+    let (now, time) = (format::now(), format::clock(&moment));
+    if format::Day::of(&moment) == format::Day::of(&now) {
+        return Some(tr_f("at {time}", &[("time", &time)]));
+    }
+    Some(tr_f("{day} at {time}", &[("day", &format::contextual(&moment, &now)), ("time", &time)]))
 }

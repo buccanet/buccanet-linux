@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-11 14:20+0200\n"
+"POT-Creation-Date: 2026-12-11 14:37+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -132,7 +132,7 @@ msgid "Message"
 msgstr ""
 
 #: src/ui/contacts.rs:86 src/ui/gatherings/poll_form.rs:85
-#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:165
+#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:170
 #: src/ui/room_info/mod.rs:50
 msgid "Remove"
 msgstr ""
@@ -934,16 +934,36 @@ msgstr ""
 msgid "Nobody else is in this room yet"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:71 src/ui/conversation/bubble_parts.rs:205
+#: src/ui/acting/sheets.rs:94
+#, rust-format
+msgid "Read {when}"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:205
 msgid "Read"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:72 src/ui/conversation/bubble_parts.rs:204
+#: src/ui/acting/sheets.rs:100
+#, rust-format
+msgid "Delivered {when}"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:204
 msgid "Delivered"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:73
+#: src/ui/acting/sheets.rs:105
 msgid "Not received yet"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:115
+#, rust-format
+msgid "at {time}"
+msgstr ""
+
+#: src/ui/acting/sheets.rs:117
+#, rust-format
+msgid "{day} at {time}"
 msgstr ""
 
 #: src/ui/acting/starred.rs:38
@@ -1305,7 +1325,7 @@ msgstr ""
 msgid "Previous"
 msgstr ""
 
-#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:128
+#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:134
 msgid "Next"
 msgstr ""
 
@@ -1334,29 +1354,29 @@ msgstr ""
 msgid "Name the group"
 msgstr ""
 
-#: src/ui/new_group/mod.rs:80
+#: src/ui/new_group/mod.rs:86
 msgid "Group settings"
 msgstr ""
 
-#: src/ui/new_group/people.rs:76
+#: src/ui/new_group/people.rs:81
 msgid "Search people"
 msgstr ""
 
-#: src/ui/new_group/people.rs:100
+#: src/ui/new_group/people.rs:105
 msgid ""
 "Add contacts or share a room with people to invite them here. You can also "
 "invite with a link once the group exists."
 msgstr ""
 
-#: src/ui/new_group/people.rs:105
+#: src/ui/new_group/people.rs:110
 msgid "Not reachable yet"
 msgstr ""
 
-#: src/ui/new_group/people.rs:106 src/ui/room_info/member.rs:143
+#: src/ui/new_group/people.rs:111 src/ui/room_info/member.rs:143
 msgid "Contact"
 msgstr ""
 
-#: src/ui/new_group/people.rs:107
+#: src/ui/new_group/people.rs:112
 msgid "In a room with you"
 msgstr ""
 

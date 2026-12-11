@@ -40,7 +40,7 @@ pub fn candidates(contacts: &[Contact], rooms: &[RoomInfo], blocked: &HashSet<St
         if blocked.contains(person_id) || people.iter().any(|person| &person.person_id == person_id) {
             continue;
         }
-        people.push(Person { person_id: person_id.clone(), name: member.name.clone(), contact: false, unreachable: false });
+        people.push(Person { person_id: person_id.clone(), name: member.name.clone(), contact: false, unreachable: !member.invitable });
     }
     people.sort_by_key(|person| person.name.to_lowercase());
     people
@@ -199,6 +199,7 @@ mod tests {
             silenced: false,
             own,
             verified: false,
+            invitable: name != "Bob",
         }
     }
 
@@ -219,7 +220,7 @@ mod tests {
         let people = candidates(&[contact("ada", "Ada"), contact("zoe", "Zoe")], &[room], &blocked);
         let shown: Vec<(&str, bool, bool)> =
             people.iter().map(|person| (person.person_id.as_str(), person.contact, person.unreachable)).collect();
-        assert_eq!(shown, [("ada", true, false), ("bob", false, false), ("zoe", true, true)]);
+        assert_eq!(shown, [("ada", true, false), ("bob", false, true), ("zoe", true, true)]);
     }
 
     #[test]

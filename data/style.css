@@ -70,6 +70,11 @@
   border-spacing: var(--space-1);
 }
 
+/* A note about the room, such as someone joining, reads apart from what members wrote. */
+.system-preview {
+  font-style: italic;
+}
+
 .sidebar-filters {
   padding: 0 var(--space-2) var(--space-2);
   border-spacing: var(--space-2);
@@ -282,9 +287,19 @@
   transition: opacity var(--motion-quick) ease-out;
 }
 
+/* A message reached by a jump glows, then fades over the 1.6 s it stays highlighted
+   (HIGHLIGHT in conversation/jumping.rs). A shadow leaves the bubble's size alone. */
 .bubble.highlighted {
-  box-shadow: 0 0 0 3px var(--highlight-bg-color);
-  transition: box-shadow 400ms ease-out;
+  animation: highlight-fade 1600ms ease-in forwards;
+}
+
+@keyframes highlight-fade {
+  from {
+    box-shadow: 0 0 0 3px var(--highlight-bg-color);
+  }
+  to {
+    box-shadow: 0 0 0 3px transparent;
+  }
 }
 
 .quote-button {

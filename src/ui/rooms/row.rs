@@ -20,12 +20,15 @@ pub struct RoomRow {
     pub voice_draft: Option<u64>,
 }
 
-/// The preview line: who wrote, or that it is a draft, then the text on one line.
-#[derive(Debug, PartialEq)]
+/// The preview line: who wrote, or that it is a draft, an icon of what the message carries,
+/// then the text on one line. A note about the room shows apart from what members wrote.
+#[derive(Debug, Default, PartialEq)]
 pub struct Preview {
     pub prefix: Option<String>,
     pub text: String,
     pub draft: bool,
+    pub icon: Option<&'static str>,
+    pub system: bool,
 }
 
 /// The room's name, or for a direct chat the other person's name.
@@ -36,20 +39,20 @@ pub fn room_name(room: &RoomInfo) -> String {
 /// `voice_draft` is the length of the room's voice draft, when it keeps one.
 pub fn preview(room: &RoomInfo, voice_draft: Option<u64>) -> Preview {
     if room.locked {
-        return Preview { prefix: None, text: tr("Locked"), draft: false };
+        return Preview { text: tr("Locked"), ..Preview::default() };
     }
     if let Some(length) = voice_draft {
         let text = tr_f("Voice message {length}", &[("length", &crate::ui::conversation::duration(length))]);
-        return Preview { prefix: Some(tr("Draft:")), text, draft: true };
+        return Preview { prefix: Some(tr("Draft:")), text, draft: true, icon: Some(VOICE_ICON), system: false };
     }
     if let Some(draft) = &room.draft {
-        return Preview { prefix: Some(tr("Draft:")), text: one_line(draft), draft: true };
+        return Preview { prefix: Some(tr("Draft:")), text: one_line(draft), draft: true, ..Preview::default() };
     }
     let Some(message) = &room.last_message else {
-        return Preview { prefix: None, text: tr("No messages yet"), draft: false };
+        return Preview { text: tr("No messages yet"), ..Preview::default() };
     };
     if let Some(event) = &message.system {
-        return Preview { prefix: None, text: crate::ui::notes::note(event), draft: false };
+        return Preview { text: crate::ui::notes::note(event), system: true, ..Preview::default() };
     }
     let prefix = if message.own {
         Some(tr("You:"))
@@ -59,8 +62,28 @@ pub fn preview(room: &RoomInfo, voice_draft: Option<u64>) -> Preview {
     } else {
         None
     };
-    let text = if message.deleted { tr("This message was deleted") } else { described(message) };
-    Preview { prefix, text, draft: false }
+    if message.deleted {
+        return Preview { prefix, text: tr("This message was deleted"), ..Preview::default() };
+    }
+    Preview { prefix, text: described(message), icon: kind_icon(message), ..Preview::default() }
+}
+
+const VOICE_ICON: &str = "audio-input-microphone-symbolic";
+
+/// The icon of what a message carries beyond text: a poll, an event, or its first attachment.
+pub fn kind_icon(message: &ChatMessage) -> Option<&'static str> {
+    if message.poll.is_some() {
+        return Some("view-list-bullet-symbolic");
+    }
+    if message.event.is_some() {
+        return Some("x-office-calendar-symbolic");
+    }
+    message.attachments.first().map(|attachment| match attachment.kind {
+        AttachmentKind::Image => "image-x-generic-symbolic",
+        AttachmentKind::Video => "video-x-generic-symbolic",
+        AttachmentKind::Voice | AttachmentKind::Audio => VOICE_ICON,
+        AttachmentKind::File => "text-x-generic-symbolic",
+    })
 }
 
 /// The text of a message, or what it carries when it has no text.
@@ -158,6 +181,9 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
         label.add_css_class(if preview.draft { "draft-prefix" } else { "dim-label" });
         line.append(&label);
     }
+    if let Some(icon) = preview.icon {
+        line.append(&gtk::Image::builder().icon_name(icon).pixel_size(14).css_classes(["dim-label", "preview-icon"]).build());
+    }
     let text = gtk::Label::builder()
         .label(&preview.text)
         .hexpand(true)
@@ -166,6 +192,9 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
         .single_line_mode(true)
         .css_classes(["dim-label"])
         .build();
+    if preview.system {
+        text.add_css_class("system-preview");
+    }
     line.append(&text);
     if room.unread_mentions > 0 {
         let mention = gtk::Label::builder()
@@ -234,12 +263,35 @@ mod tests {
     #[test]
     fn a_draft_takes_the_place_of_the_newest_message() {
         let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None);
-        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true });
+        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true, ..Preview::default() });
     }
 
     #[test]
     fn a_voice_draft_shows_with_its_length() {
         let shown = preview(&room(None, Some(("Ada", false)), Some("half")), Some(5_000));
-        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "Voice message 0:05".into(), draft: true });
+        let expected = Preview {
+            prefix: Some("Draft:".into()),
+            text: "Voice message 0:05".into(),
+            draft: true,
+            icon: Some(VOICE_ICON),
+            system: false,
+        };
+        assert_eq!(shown, expected);
+    }
+
+    #[test]
+    fn a_photo_carries_its_icon() {
+        let mut photo = room(None, Some(("Ada", false)), None);
+        if let Some(message) = photo.last_message.as_mut() {
+            message.text.clear();
+            message.attachments = vec![
+                serde_json::from_value(serde_json::json!({
+                    "id": "a", "kind": "image", "mime": "image/jpeg", "size": 1, "state": "ready", "done": 1, "total": 1
+                }))
+                .expect("an attachment"),
+            ];
+        }
+        let shown = preview(&photo, None);
+        assert_eq!((shown.icon, shown.text.as_str()), (Some("image-x-generic-symbolic"), "Photo"));
     }
 }
