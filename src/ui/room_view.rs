@@ -191,6 +191,8 @@ impl Chat {
         self.title.set_title("");
         self.title.set_subtitle("");
         self.pinned.hide();
+        // With no room open, nothing in the header speaks of one.
+        self.show_room_buttons(false);
     }
 
     /// The room's name over who is in it, or over who types now; its pins; whether the person

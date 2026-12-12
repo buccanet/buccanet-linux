@@ -34,7 +34,7 @@ pub fn edit_event(chat: &Rc<Chat>, message: &ChatMessage) {
     open(chat, Some(message.clone()));
 }
 
-fn next_hour() -> glib::DateTime {
+pub(super) fn next_hour() -> glib::DateTime {
     let now = format::now();
     let unix = (now.to_unix() / HOUR + 1) * HOUR;
     glib::DateTime::from_unix_local(unix).unwrap_or(now)
@@ -43,49 +43,9 @@ fn next_hour() -> glib::DateTime {
 fn open(chat: &Rc<Chat>, editing: Option<ChatMessage>) {
     let Some(room_id) = chat.composer.room() else { return };
     let info = editing.as_ref().and_then(|message| message.event.as_ref()).map(|event| event.info.clone());
-    let start = info.as_ref().and_then(|info| format::local_of_iso(&info.starts_at)).unwrap_or_else(next_hour);
-    let end = info.as_ref().and_then(|info| info.ends_at.as_deref()).and_then(format::local_of_iso);
-    let form = Rc::new(Form {
-        title: adw::EntryRow::builder().title(tr("Title")).text(info.as_ref().map_or("", |info| info.title.as_str())).build(),
-        start: WhenPicker::new(&start),
-        ends: adw::SwitchRow::builder().title(tr("Ends")).active(end.is_some()).build(),
-        end: WhenPicker::new(&end.clone().unwrap_or_else(|| start.add_hours(1).unwrap_or(start.clone()))),
-        place: adw::EntryRow::builder()
-            .title(tr("Where"))
-            .text(info.as_ref().and_then(|info| info.location.clone()).unwrap_or_default())
-            .build(),
-        about: adw::EntryRow::builder()
-            .title(tr("About"))
-            .text(info.as_ref().and_then(|info| info.description.clone()).unwrap_or_default())
-            .build(),
-        save: gtk::Button::builder()
-            .label(if editing.is_some() { tr("Save") } else { tr("Create") })
-            .css_classes(["suggested-action"])
-            .build(),
-    });
-    form.title.set_widget_name("event-title");
-    form.save.set_widget_name("event-save");
-    let page = adw::PreferencesPage::new();
-    let group = adw::PreferencesGroup::new();
-    group.add(&form.title);
-    let starts = adw::ActionRow::builder().title(tr("Starts")).build();
-    starts.add_suffix(&form.start.widget);
-    group.add(&starts);
-    group.add(&form.ends);
-    let ends = adw::ActionRow::builder().title(tr("Ends at")).build();
-    ends.add_suffix(&form.end.widget);
-    form.ends.bind_property("active", &ends, "visible").sync_create().build();
-    group.add(&ends);
-    group.add(&form.place);
-    group.add(&form.about);
-    page.add(&group);
-    let header = adw::HeaderBar::new();
-    header.pack_end(&form.save);
-    let view = adw::ToolbarView::new();
-    view.add_top_bar(&header);
-    view.set_content(Some(&page));
+    let form = Rc::new(Form::of(info.as_ref(), editing.is_some()));
     let title = if editing.is_some() { tr("Edit event") } else { tr("New event") };
-    let dialog = adw::Dialog::builder().title(title).content_width(600).content_height(520).child(&view).build();
+    let dialog = adw::Dialog::builder().title(title).content_width(600).content_height(520).child(&form.view()).build();
     let (keeper, chat_handle, handle) = (form.clone(), chat.clone(), dialog.clone());
     form.save.connect_clicked(move |_| {
         let Some(info) = keeper.info() else {
@@ -100,6 +60,48 @@ fn open(chat: &Rc<Chat>, editing: Option<ChatMessage>) {
 }
 
 impl Form {
+    /// A form holding `info` when it changes an event, else a new event at the next full hour.
+    fn of(info: Option<&EventInfo>, editing: bool) -> Self {
+        let start = info.and_then(|info| format::local_of_iso(&info.starts_at)).unwrap_or_else(next_hour);
+        let end = info.and_then(|info| info.ends_at.as_deref()).and_then(format::local_of_iso);
+        let text = |field: Option<&String>| field.cloned().unwrap_or_default();
+        let form = Self {
+            title: adw::EntryRow::builder().title(tr("Title")).text(info.map_or("", |info| info.title.as_str())).build(),
+            start: WhenPicker::new(&start),
+            ends: adw::SwitchRow::builder().title(tr("Ends")).active(end.is_some()).build(),
+            end: WhenPicker::new(&end.clone().unwrap_or_else(|| start.add_hours(1).unwrap_or(start.clone()))),
+            place: adw::EntryRow::builder().title(tr("Where")).text(text(info.and_then(|info| info.location.as_ref()))).build(),
+            about: adw::EntryRow::builder().title(tr("About")).text(text(info.and_then(|info| info.description.as_ref()))).build(),
+            save: gtk::Button::builder().label(if editing { tr("Save") } else { tr("Create") }).css_classes(["suggested-action"]).build(),
+        };
+        form.title.set_widget_name("event-title");
+        form.save.set_widget_name("event-save");
+        form
+    }
+
+    fn view(&self) -> adw::ToolbarView {
+        let group = adw::PreferencesGroup::new();
+        group.add(&self.title);
+        let starts = adw::ActionRow::builder().title(tr("Starts")).build();
+        starts.add_suffix(&self.start.widget);
+        group.add(&starts);
+        group.add(&self.ends);
+        let ends = adw::ActionRow::builder().title(tr("Ends at")).build();
+        ends.add_suffix(&self.end.widget);
+        self.ends.bind_property("active", &ends, "visible").sync_create().build();
+        group.add(&ends);
+        group.add(&self.place);
+        group.add(&self.about);
+        let page = adw::PreferencesPage::new();
+        page.add(&group);
+        let header = adw::HeaderBar::new();
+        header.pack_end(&self.save);
+        let view = adw::ToolbarView::new();
+        view.add_top_bar(&header);
+        view.set_content(Some(&page));
+        view
+    }
+
     /// The event as filled in, when it holds a title and its end comes after its start.
     fn info(&self) -> Option<EventInfo> {
         let title = self.title.text().trim().to_string();

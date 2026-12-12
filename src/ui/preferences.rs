@@ -1,24 +1,28 @@
 //! Preferences: whether archived rooms stay archived when a message arrives, on every device
-//! of the person; what this device shares with the members of its rooms, each reciprocal as the
+//! of the person; how direct chats and groups notify unless a room has its own level, and
+//! whether reactions do, on every device too; what this device shares with the members of its rooms, each reciprocal as the
 //! SDK keeps it; link previews; and the passcode that opens locked rooms on this computer.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::Privacy;
+use buccanet_sdk::{NotificationDefaults, Privacy};
 use gtk::glib;
 
 use super::chat::Chat;
-use super::{lock, plain_toast};
+use super::notification_levels as levels;
+use super::{lock, plain_toast, room_info};
 use crate::i18n::tr;
 use crate::session::on_runtime;
 
 pub fn open(chat: &Rc<Chat>) {
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
-        let (keep, privacy) = on_runtime(async move { (client.keep_archived().await, client.privacy().await) }).await;
+        let (keep, privacy, defaults) =
+            on_runtime(async move { (client.keep_archived().await, client.privacy().await, client.notification_defaults().await) }).await;
         let page = adw::PreferencesPage::new();
         page.add(&rooms_group(&chat, keep));
+        page.add(&notifications_group(&chat, defaults));
         page.add(&privacy_group(&chat, privacy));
         page.add(&lock_group(&chat));
         let dialog = adw::PreferencesDialog::new();
@@ -46,6 +50,48 @@ fn rooms_group(chat: &Rc<Chat>, keep: bool) -> adw::PreferencesGroup {
     });
     rooms.add(&keep_row);
     rooms
+}
+
+/// The level of direct chats and of groups without one of their own, and reactions.
+fn notifications_group(chat: &Rc<Chat>, defaults: NotificationDefaults) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder()
+        .title(tr("Notifications"))
+        .description(tr("A room you set in its menu or details keeps its own level."))
+        .build();
+    let names: Vec<String> = levels::LEVELS.iter().map(|(level, _)| levels::label(*level)).collect();
+    let direct = room_info::rows::choice(&tr("Direct chats"), &names, levels::position(defaults.direct));
+    direct.set_widget_name("notify-direct");
+    let groups = room_info::rows::choice(&tr("Groups"), &names, levels::position(defaults.groups));
+    groups.set_widget_name("notify-groups");
+    let reactions = adw::SwitchRow::builder()
+        .title(tr("Reactions"))
+        .subtitle(tr("When someone reacts to your message."))
+        .active(defaults.reactions)
+        .build();
+    reactions.set_widget_name("notify-reactions");
+    let save = {
+        let (chat, direct, groups, reactions) = (chat.clone(), direct.clone(), groups.clone(), reactions.clone());
+        move || {
+            let level = |row: &adw::ComboRow| levels::LEVELS[row.selected() as usize].0;
+            let defaults = NotificationDefaults { direct: level(&direct), groups: level(&groups), reactions: reactions.is_active() };
+            let (chat, client) = (chat.clone(), chat.client.clone());
+            glib::spawn_future_local(async move {
+                if let Err(error) = on_runtime(async move { client.set_notification_defaults(defaults).await }).await {
+                    chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
+                }
+                chat.refresh_rooms().await;
+            });
+        }
+    };
+    let on_level = save.clone();
+    direct.connect_selected_notify(move |_| on_level());
+    let on_level = save.clone();
+    groups.connect_selected_notify(move |_| on_level());
+    reactions.connect_active_notify(move |_| save());
+    group.add(&direct);
+    group.add(&groups);
+    group.add(&reactions);
+    group
 }
 
 /// What this device shares, each reciprocal, then link previews, off until turned on.

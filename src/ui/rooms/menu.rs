@@ -5,28 +5,18 @@
 use std::future::Future;
 use std::rc::Rc;
 
-use buccanet_sdk::{ChatList, Client, NotificationLevel, RoomInfo, SdkError};
+use buccanet_sdk::{ChatList, Client, RoomInfo, SdkError};
 use gtk::prelude::*;
 use gtk::{gio, glib};
 
 use crate::i18n::tr;
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
+use crate::ui::notification_levels as levels;
 use crate::ui::{lock, plain_toast};
 
 /// What a menu entry does, with the chat.
 type RoomAct = Box<dyn Fn(&Rc<Chat>)>;
-
-/// The levels a room's notifications take, in the order the menu offers them.
-fn levels() -> [(NotificationLevel, &'static str, String); 5] {
-    [
-        (NotificationLevel::Every, "every", tr("Every message")),
-        (NotificationLevel::Mentions, "mentions", tr("Mentions only")),
-        (NotificationLevel::TenMinutes, "ten-minutes", tr("At most every 10 minutes")),
-        (NotificationLevel::Hourly, "hourly", tr("At most every hour")),
-        (NotificationLevel::Off, "off", tr("Off")),
-    ]
-}
 
 pub fn open(chat: &Rc<Chat>, anchor: &gtk::Widget, room: &RoomInfo, lists: &[ChatList]) {
     let menu = gio::Menu::new();
@@ -37,8 +27,9 @@ pub fn open(chat: &Rc<Chat>, anchor: &gtk::Widget, room: &RoomInfo, lists: &[Cha
     first.append(Some(&if room.archived { tr("Unarchive") } else { tr("Archive") }), Some("room.archive"));
     menu.append_section(None, &first);
     let notifications = gio::Menu::new();
-    for (_, name, label) in levels() {
-        notifications.append(Some(&label), Some(&format!("room.notify::{name}")));
+    notifications.append(Some(&levels::default_label(room)), Some(&format!("room.notify::{}", levels::DEFAULT)));
+    for (level, name) in levels::LEVELS {
+        notifications.append(Some(&levels::label(level)), Some(&format!("room.notify::{name}")));
     }
     menu.append_submenu(Some(&tr("Notifications")), &notifications);
     menu.append_submenu(Some(&tr("Lists")), &lists_menu(lists));
@@ -131,14 +122,16 @@ where
 
 /// The notification level as a choice of five, the room's own marked.
 fn notify_action(chat: &Rc<Chat>, room: &RoomInfo) -> gio::SimpleAction {
-    let current = levels().into_iter().find(|(level, _, _)| *level == room.notifications).map_or("every", |(_, name, _)| name);
+    let current = if room.notifications_chosen { levels::LEVELS[levels::position(room.notifications)].1 } else { levels::DEFAULT };
     let action = gio::SimpleAction::new_stateful("notify", Some(glib::VariantTy::STRING), &current.to_variant());
     let (chat, room_id) = (chat.clone(), room.room_id.clone());
     action.connect_activate(move |action, target| {
         let Some(name) = target.and_then(|target| target.get::<String>()) else { return };
-        let Some((level, _, _)) = levels().into_iter().find(|(_, known, _)| *known == name) else { return };
         action.set_state(&name.to_variant());
-        with(&room_id, move |client, room| async move { client.set_room_notifications(&room, level).await })(&chat);
+        match levels::LEVELS.into_iter().find(|(_, known)| *known == name) {
+            Some((level, _)) => with(&room_id, move |client, room| async move { client.set_room_notifications(&room, level).await })(&chat),
+            None => with(&room_id, |client, room| async move { client.reset_room_notifications(&room).await })(&chat),
+        }
     });
     action
 }

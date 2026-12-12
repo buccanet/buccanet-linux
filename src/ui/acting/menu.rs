@@ -51,6 +51,7 @@ fn entries(message: &ChatMessage, allowed: MessageActions) -> Vec<(Act, String)>
         (allowed.reply, Act::Reply, tr("Reply")),
         (allowed.copy, Act::Copy, tr("Copy")),
         (allowed.forward, Act::Forward, tr("Forward")),
+        (allowed.forward_needs_download, Act::ForwardNotHeld, tr("Forward")),
         (message.seq > 0 && !message.deleted, Act::Star, if message.starred { tr("Unstar") } else { tr("Star") }),
         (allowed.pin, Act::Pin, if message.pinned { tr("Unpin") } else { tr("Pin") }),
         (allowed.edit, Act::Edit, tr("Edit")),

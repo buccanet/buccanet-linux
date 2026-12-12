@@ -46,6 +46,11 @@ pub fn now() -> glib::DateTime {
     glib::DateTime::now_local().expect("the local time")
 }
 
+/// Now, in milliseconds since the epoch.
+pub fn now_ms() -> u64 {
+    u64::try_from(glib::real_time() / 1000).unwrap_or(0)
+}
+
 fn formatted(moment: &glib::DateTime, pattern: &str) -> String {
     moment.format(pattern).map(|text| text.to_string()).unwrap_or_default()
 }

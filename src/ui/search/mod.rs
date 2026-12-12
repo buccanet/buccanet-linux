@@ -1,6 +1,7 @@
 //! One field above the room list searches rooms, contacts and messages as the person types,
 //! with the matching words in bold, and chips keep only photos and videos, links, files, voice
-//! messages or polls without clearing the query. A message hit opens its room at the message.
+//! messages or polls without clearing the query; with no query a chip lists everything of its
+//! kind. A click in the field shows the chips. A message hit opens its room at the message.
 //! `in_room` steps through the hits of the open room.
 
 mod highlight;
@@ -10,9 +11,7 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use adw::prelude::*;
-use std::collections::HashMap;
-
-use buccanet_sdk::{Client, SearchHit, SearchResults, SharedKind};
+use buccanet_sdk::{SearchHit, SearchResults, SharedKind};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -35,6 +34,8 @@ pub struct Search {
     pub results: gtk::Box,
     list: gtk::ListBox,
     kind: Cell<Option<SharedKind>>,
+    /// The All chip, which Escape chooses again.
+    all: RefCell<Option<gtk::ToggleButton>>,
     targets: RefCell<Vec<Option<Target>>>,
     /// Each query is numbered, so a slow answer never replaces a newer one.
     asked: Cell<u32>,
@@ -49,7 +50,15 @@ impl Search {
         let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
         let results = gtk::Box::builder().orientation(gtk::Orientation::Vertical).build();
         results.append(&scroller);
-        Rc::new(Self { entry, results, list, kind: Cell::new(None), targets: RefCell::new(Vec::new()), asked: Cell::new(0) })
+        Rc::new(Self {
+            entry,
+            results,
+            list,
+            kind: Cell::new(None),
+            all: RefCell::default(),
+            targets: RefCell::new(Vec::new()),
+            asked: Cell::new(0),
+        })
     }
 
     /// All, then one chip per kind of content; choosing one runs the same query again.
@@ -74,6 +83,9 @@ impl Search {
                 search.run(&chat, search.entry.text().trim().to_string());
             });
             row.append(&chip);
+            if kind.is_none() {
+                *self.all.borrow_mut() = Some(chip.clone());
+            }
             group.get_or_insert(chip);
         }
         gtk::ScrolledWindow::builder()
@@ -91,13 +103,17 @@ impl Search {
                 search.run(&chat, entry.text().trim().to_string());
             }
         });
-        let weak_chat = Rc::downgrade(chat);
+        let (search, weak_chat) = (Rc::downgrade(self), Rc::downgrade(chat));
         self.entry.connect_stop_search(move |entry| {
+            if let Some(all) = search.upgrade().and_then(|search| search.all.borrow().clone()) {
+                all.set_active(true);
+            }
             entry.set_text("");
             if let Some(chat) = weak_chat.upgrade() {
                 chat.show_search(false);
             }
         });
+        self.show_chips_on_click(chat);
         let (search, weak_chat) = (Rc::downgrade(self), Rc::downgrade(chat));
         self.list.connect_row_activated(move |_, row| {
             let (Some(search), Some(chat)) = (search.upgrade(), weak_chat.upgrade()) else { return };
@@ -108,18 +124,40 @@ impl Search {
         });
     }
 
+    /// A click in the field shows the chips, so a kind can be chosen before any query.
+    fn show_chips_on_click(self: &Rc<Self>, chat: &Rc<Chat>) {
+        let click = gtk::GestureClick::new();
+        // The entry's text takes presses for itself: the field hears them first.
+        click.set_propagation_phase(gtk::PropagationPhase::Capture);
+        let (search, weak_chat) = (Rc::downgrade(self), Rc::downgrade(chat));
+        click.connect_pressed(move |_, _, _, _| {
+            let (Some(search), Some(chat)) = (search.upgrade(), weak_chat.upgrade()) else { return };
+            chat.show_search(true);
+            search.run(&chat, search.entry.text().trim().to_string());
+        });
+        self.entry.add_controller(click);
+    }
+
     fn run(self: &Rc<Self>, chat: &Rc<Chat>, query: String) {
-        chat.show_search(!query.is_empty());
-        if query.is_empty() {
+        let kind = self.kind.get();
+        if !query.is_empty() || kind.is_some() {
+            chat.show_search(true);
+        } else if chat.searching() {
+            clear(&self.list);
+            let mut targets = Vec::new();
+            self.section(&tr("Type to search, or choose a kind"), &mut targets);
+            *self.targets.borrow_mut() = targets;
+            return;
+        } else {
             return;
         }
         let asked = self.asked.get() + 1;
         self.asked.set(asked);
-        let (search, chat, client, kind) = (self.clone(), chat.clone(), chat.client.clone(), self.kind.get());
+        let (search, chat, client) = (self.clone(), chat.clone(), chat.client.clone());
         glib::spawn_future_local(async move {
             let results = on_runtime(async move {
                 match kind {
-                    Some(kind) => shared_matching(&client, &query, kind).await,
+                    Some(kind) => SearchResults { messages: client.search_kind(&query, kind).await, ..SearchResults::default() },
                     None => client.search(&query).await,
                 }
             })
@@ -168,23 +206,6 @@ impl Search {
         self.list.append(child);
         targets.push(Some(target));
     }
-}
-
-/// The messages of every room holding `kind` whose text matches the query, newest first, with
-/// the query's matches in bold.
-async fn shared_matching(client: &Client, query: &str, kind: SharedKind) -> SearchResults {
-    let hits: HashMap<String, SearchHit> =
-        client.search(query).await.messages.into_iter().map(|hit| (hit.message.id.clone(), hit)).collect();
-    let mut messages = Vec::new();
-    for room in client.rooms().await.into_iter().filter(|room| !room.devices) {
-        for message in client.shared_in_room(&room.room_id, kind).await.unwrap_or_default() {
-            if let Some(hit) = hits.get(&message.id) {
-                messages.push(hit.clone());
-            }
-        }
-    }
-    messages.sort_by(|a, b| b.message.at.cmp(&a.message.at));
-    SearchResults { messages, ..SearchResults::default() }
 }
 
 fn message_target(hit: &SearchHit) -> Target {

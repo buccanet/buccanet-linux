@@ -20,6 +20,7 @@ const HIGHLIGHT: Duration = Duration::from_millis(1600);
 impl Conversation {
     /// Opens a room at one of its messages.
     pub fn open_at(self: &Rc<Self>, room: &RoomInfo, message_id: &str) {
+        self.forget_deadlines();
         *self.state.borrow_mut() = State { room: Some(room.room_id.clone()), direct: room.peer.is_some(), ..State::default() };
         self.set_members(room);
         self.rows.apply(Vec::new());

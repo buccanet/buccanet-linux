@@ -1,6 +1,6 @@
 //! Polls and events inside their bubble. A poll lists its options with bars and counts that
-//! slide to new values, the person's choices marked, who voted behind the count, and Close for
-//! its author. An event shows its date in the person's time zone, where it is, the answers and
+//! slide to new values, the person's choices marked, how long answers stay open when it has a
+//! deadline, who voted behind the count, and Close for its author. An event shows its date in the person's time zone, where it is, the answers and
 //! the person's own, with Edit and Cancel for its author.
 
 use std::cell::RefCell;
@@ -48,6 +48,10 @@ pub fn poll_card(message: &ChatMessage, poll: &PollView, context: &Rc<RowContext
         tr("Choose one")
     };
     card.append(&gtk::Label::builder().label(hint).xalign(0.0).css_classes(["caption", "dim-label"]).build());
+    if let Some(left) = poll.closes_at_ms.filter(|_| !poll.closed).map(|end| end.saturating_sub(format::now_ms())) {
+        let deadline = gtk::Label::builder().label(closes_in(left)).xalign(0.0).css_classes(["caption", "poll-deadline"]).build();
+        card.append(&deadline);
+    }
     let most = poll.options.iter().map(|option| option.votes).max().unwrap_or(0).max(1);
     for (index, option) in poll.options.iter().enumerate() {
         card.append(&option_row(message, poll, index, f64::from(option.votes) / f64::from(most), context));
@@ -93,6 +97,20 @@ fn option_row(message: &ChatMessage, poll: &PollView, index: usize, share: f64, 
     let (sink, shown, poll) = (context.clone(), message.clone(), poll.clone());
     row.connect_clicked(move |_| sink.emit(RowEvent::Vote { message: shown.clone(), choices: choices_after(&poll, index) }));
     row
+}
+
+/// How long a poll's answers stay open, rounded down to the largest whole unit.
+pub fn closes_in(left_ms: u64) -> String {
+    const MINUTE: u64 = 60_000;
+    const HOUR: u64 = 60 * MINUTE;
+    const DAY: u64 = 24 * HOUR;
+    let count = |unit: u64| u32::try_from(left_ms / unit).unwrap_or(u32::MAX);
+    match left_ms {
+        ms if ms < MINUTE => tr("Closes in less than a minute"),
+        ms if ms < HOUR => ntr_f("Closes in {count} minute", "Closes in {count} minutes", count(MINUTE), &[]),
+        ms if ms < DAY => ntr_f("Closes in {count} hour", "Closes in {count} hours", count(HOUR), &[]),
+        _ => ntr_f("Closes in {count} day", "Closes in {count} days", count(DAY), &[]),
+    }
 }
 
 /// Moves a bar from its last share to the new one.
@@ -210,10 +228,18 @@ mod tests {
 
     use super::*;
 
+    #[test]
+    fn a_deadline_reads_in_its_largest_whole_unit() {
+        assert_eq!(closes_in(30_000), "Closes in less than a minute");
+        assert_eq!(closes_in(5 * 60_000), "Closes in 5 minutes");
+        assert_eq!(closes_in(2 * 3_600_000 + 59 * 60_000), "Closes in 2 hours");
+        assert_eq!(closes_in(3 * 86_400_000), "Closes in 3 days");
+    }
+
     fn poll(multiple: bool, mine: &[usize]) -> PollView {
         let options =
             (0..3).map(|at| PollOption { text: format!("o{at}"), votes: 0, mine: mine.contains(&at), voters: Vec::new() }).collect();
-        PollView { question: "q".into(), options, multiple, closed: false, voters: 0 }
+        PollView { question: "q".into(), options, multiple, closed: false, voters: 0, closes_at_ms: None }
     }
 
     #[test]

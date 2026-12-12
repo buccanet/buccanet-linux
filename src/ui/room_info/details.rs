@@ -6,26 +6,18 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{NotificationLevel, RoomInfo, SettingsEdit};
+use buccanet_sdk::RoomInfo;
 use gtk::glib;
 
 use super::{rows, shared};
 use crate::i18n::tr;
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
+use crate::ui::notification_levels as levels;
 use crate::ui::rooms::room_name;
 use crate::ui::{lock, plain_toast};
 
 const PHOTO_SIZE: i32 = 96;
-/// The levels offered, in order, with the names the menu uses.
-const LEVELS: [NotificationLevel; 5] = [
-    NotificationLevel::Every,
-    NotificationLevel::Mentions,
-    NotificationLevel::TenMinutes,
-    NotificationLevel::Hourly,
-    NotificationLevel::Off,
-];
-
 pub fn open(chat: &Rc<Chat>) {
     let Some(room) = chat.open_room_info() else { return };
     let dialog = adw::PreferencesDialog::builder().title(room_name(&room)).search_enabled(false).build();
@@ -37,12 +29,12 @@ pub fn open(chat: &Rc<Chat>) {
 
 fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesPage {
     let page = adw::PreferencesPage::builder().title(tr("Room")).icon_name("user-info-symbolic").build();
-    page.add(&photo(chat, room));
-    page.add(&identity(chat, room));
+    page.add(&photo(chat, dialog, room));
+    page.add(&identity(chat, dialog, room));
     page.add(&members(chat, dialog, room));
-    page.add(&for_you(chat, room));
+    page.add(&for_you(chat, dialog, room));
     if room.admin {
-        page.add(&settings(chat, room));
+        page.add(&super::settings::group(chat, dialog, room));
     }
     page.add(&leave_group(chat, dialog, room));
     page
@@ -93,7 +85,7 @@ fn refused(sheet: &adw::PreferencesDialog, reason: &str) {
 }
 
 /// The room's photo on a group of its own, so it stands above the rows; an admin changes it.
-fn photo(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
+fn photo(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
     let avatar = adw::Avatar::builder().size(PHOTO_SIZE).text(room_name(room)).show_initials(true).halign(gtk::Align::Center).build();
     load_photo(chat, &room.room_id, &avatar);
@@ -102,22 +94,22 @@ fn photo(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
     if room.admin {
         let change = gtk::Button::builder().label(tr("Change photo…")).halign(gtk::Align::Center).css_classes(["pill"]).build();
         change.set_widget_name("room-photo");
-        let (handler, room_id, shown) = (chat.clone(), room.room_id.clone(), avatar.clone());
-        change.connect_clicked(move |_| choose_photo(&handler, room_id.clone(), shown.clone()));
+        let (handler, sheet, room_id, shown) = (chat.clone(), dialog.clone(), room.room_id.clone(), avatar.clone());
+        change.connect_clicked(move |_| choose_photo(&handler, sheet.clone(), room_id.clone(), shown.clone()));
         column.append(&change);
     }
     group.add(&column);
     group
 }
 
-fn identity(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
+fn identity(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
     let title = adw::EntryRow::builder().title(tr("Name")).text(room_name(room)).show_apply_button(true).editable(room.admin).build();
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
+    let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     title.connect_apply(move |entry| {
-        let (chat, client, room, name) = (handler.clone(), handler.client.clone(), room_id.clone(), entry.text().trim().to_string());
+        let (client, sheet, room, name) = (client.clone(), sheet.clone(), room_id.clone(), entry.text().trim().to_string());
         glib::spawn_future_local(async move {
-            report(&chat, on_runtime(async move { client.rename_room(&room, &name).await.map(|_| ()) }).await);
+            report(&sheet, on_runtime(async move { client.rename_room(&room, &name).await.map(|_| ()) }).await);
         });
     });
     group.add(&title);
@@ -127,20 +119,21 @@ fn identity(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
         .show_apply_button(true)
         .editable(room.admin)
         .build();
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
+    let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     description.connect_apply(move |entry| {
-        let (chat, client, room, text) = (handler.clone(), handler.client.clone(), room_id.clone(), entry.text().trim().to_string());
+        let (client, sheet, room, text) = (client.clone(), sheet.clone(), room_id.clone(), entry.text().trim().to_string());
         glib::spawn_future_local(async move {
-            report(&chat, on_runtime(async move { client.set_room_description(&room, &text).await.map(|_| ()) }).await);
+            report(&sheet, on_runtime(async move { client.set_room_description(&room, &text).await.map(|_| ()) }).await);
         });
     });
     group.add(&description);
     group
 }
 
-fn report(chat: &Chat, result: Result<(), buccanet_sdk::SdkError>) {
+/// A refusal shows inside the details, over which the window's own toasts would hide.
+fn report(sheet: &adw::PreferencesDialog, result: Result<(), buccanet_sdk::SdkError>) {
     if let Err(error) = result {
-        chat.toasts.add_toast(plain_toast(&crate::ui::failure_text(&error)));
+        sheet.add_toast(plain_toast(&crate::ui::failure_text(&error)));
     }
 }
 
@@ -155,7 +148,7 @@ fn load_photo(chat: &Rc<Chat>, room_id: &str, avatar: &adw::Avatar) {
 }
 
 /// A picture of the admin's, cropped to its middle square and made small, as the room's photo.
-fn choose_photo(chat: &Rc<Chat>, room_id: String, avatar: adw::Avatar) {
+fn choose_photo(chat: &Rc<Chat>, sheet: adw::PreferencesDialog, room_id: String, avatar: adw::Avatar) {
     let parent = chat.toasts.root().and_downcast::<gtk::Window>();
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
@@ -164,7 +157,7 @@ fn choose_photo(chat: &Rc<Chat>, room_id: String, avatar: adw::Avatar) {
             Ok(photo) => on_runtime(async move { client.set_room_photo(&room_id, photo).await.map(|_| ()) }).await,
             Err(reason) => Err(buccanet_sdk::SdkError::Invalid(reason)),
         };
-        report(&chat, set);
+        report(&sheet, set);
         let Some(room) = chat.open_room_info() else { return };
         load_photo(&chat, &room.room_id, &avatar);
     });
@@ -197,15 +190,23 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
 }
 
 /// What only the person chooses: notifications, the lock and the look.
-fn for_you(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
+fn for_you(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder().title(tr("For you")).build();
-    let names = [tr("Every message"), tr("Mentions only"), tr("At most every 10 minutes"), tr("At most every hour"), tr("Off")];
-    let level = rows::choice(&tr("Notifications"), &names, LEVELS.iter().position(|level| *level == room.notifications).unwrap_or(0));
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
+    let (names, at) = levels::choices(room);
+    let level = rows::choice(&tr("Notifications"), &names, at);
+    level.set_widget_name("room-notifications");
+    let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     level.connect_selected_notify(move |row| {
-        let (chat, client, room, chosen) = (handler.clone(), handler.client.clone(), room_id.clone(), LEVELS[row.selected() as usize]);
+        let (client, sheet, room, chosen) = (client.clone(), sheet.clone(), room_id.clone(), levels::chosen_at(row.selected() as usize));
         glib::spawn_future_local(async move {
-            report(&chat, on_runtime(async move { client.set_room_notifications(&room, chosen).await }).await);
+            let set = on_runtime(async move {
+                match chosen {
+                    Some(level) => client.set_room_notifications(&room, level).await,
+                    None => client.reset_room_notifications(&room).await,
+                }
+            })
+            .await;
+            report(&sheet, set);
         });
     });
     group.add(&level);
@@ -218,37 +219,4 @@ fn for_you(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
     look.connect_activated(move |_| crate::ui::wallpaper::open(&handler, &room_id));
     group.add(&look);
     group
-}
-
-/// Who may write, how long messages last, and what new members receive.
-fn settings(chat: &Rc<Chat>, room: &RoomInfo) -> adw::PreferencesGroup {
-    let group =
-        adw::PreferencesGroup::builder().title(tr("Settings")).description(tr("Every member sees a change in the conversation.")).build();
-    let writers = rows::writers_row(room.admins_only);
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
-    writers.connect_selected_notify(move |row| {
-        edit(&handler, &room_id, SettingsEdit { admins_only: Some(rows::admins_only_of(row)), ..SettingsEdit::default() })
-    });
-    group.add(&writers);
-    let disappearing = rows::disappearing_row(room.disappearing_secs);
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
-    disappearing.connect_selected_notify(move |row| {
-        edit(&handler, &room_id, SettingsEdit { disappearing_secs: Some(rows::disappearing_of(row)), ..SettingsEdit::default() });
-    });
-    group.add(&disappearing);
-    let history = rows::history_row(room.share_history);
-    let (handler, room_id) = (chat.clone(), room.room_id.clone());
-    history.connect_active_notify(move |row| {
-        edit(&handler, &room_id, SettingsEdit { share_history: Some(row.is_active()), ..SettingsEdit::default() })
-    });
-    group.add(&history);
-    group
-}
-
-fn edit(chat: &Rc<Chat>, room_id: &str, change: SettingsEdit) {
-    let (chat, client, room) = (chat.clone(), chat.client.clone(), room_id.to_string());
-    glib::spawn_future_local(async move {
-        report(&chat, on_runtime(async move { client.set_room_settings(&room, change).await.map(|_| ()) }).await);
-        chat.refresh_rooms().await;
-    });
 }

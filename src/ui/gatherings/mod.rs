@@ -17,7 +17,7 @@ use super::conversation::context::RowEvent;
 use crate::i18n::{tr, tr_f};
 
 pub use event_form::{edit_event, new_event};
-pub use poll_form::new_poll;
+pub use poll_form::{edit_question, new_poll};
 pub use reminders::Reminders;
 
 pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {

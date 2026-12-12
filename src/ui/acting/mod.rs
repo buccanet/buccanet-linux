@@ -33,6 +33,8 @@ pub enum Act {
     Reply,
     Copy,
     Forward,
+    /// Forward, for a message whose attachments this computer does not hold yet.
+    ForwardNotHeld,
     Star,
     Pin,
     Edit,
@@ -47,6 +49,7 @@ impl Act {
             Act::Reply => "reply",
             Act::Copy => "copy",
             Act::Forward => "forward",
+            Act::ForwardNotHeld => "forward-not-held",
             Act::Star => "star",
             Act::Pin => "pin",
             Act::Edit => "edit",
@@ -104,8 +107,13 @@ pub fn perform(chat: &Rc<Chat>, act: Act, message: &ChatMessage) {
         Act::Reply => chat.composer.start_reply(message),
         Act::Copy => copy(chat, std::slice::from_ref(message)),
         Act::Forward => forward::open(chat, vec![message.clone()]),
+        Act::ForwardNotHeld => {
+            chat.toasts.add_toast(plain_toast(&tr("Open the attachment once so this computer holds it, then forward it.")))
+        }
         Act::Star => star(chat, vec![message.clone()], !message.starred),
         Act::Pin => pins::ask(chat, message),
+        Act::Edit if message.poll.is_some() => super::gatherings::edit_question(chat, message),
+        Act::Edit if message.event.is_some() => super::gatherings::edit_event(chat, message),
         Act::Edit => chat.composer.start_edit(&message.id, &message.text),
         Act::Info => sheets::receipts(chat, message),
         Act::Select => {

@@ -12,12 +12,13 @@ pub mod context;
 mod gatherings;
 mod jumping;
 mod media_rows;
+mod refresh;
 mod selection;
 mod timeline;
 mod widgets;
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
 use buccanet_sdk::{ChatMessage, Client, RoomInfo};
@@ -70,6 +71,8 @@ pub struct Conversation {
     jump: gtk::Revealer,
     jump_count: gtk::Label,
     state: RefCell<State>,
+    /// A timer per shown poll that closes later, by message id.
+    deadlines: RefCell<HashMap<String, glib::SourceId>>,
     pub context: Rc<RowContext>,
 }
 
@@ -86,7 +89,18 @@ impl Conversation {
         let (jump, jump_button, jump_count) = widgets::jump_button();
         let widget = gtk::Overlay::builder().child(&scroller).build();
         widget.add_overlay(&jump);
-        let conversation = Rc::new(Self { widget, client, view, scroller, rows, jump, jump_count, state: RefCell::default(), context });
+        let conversation = Rc::new(Self {
+            widget,
+            client,
+            view,
+            scroller,
+            rows,
+            jump,
+            jump_count,
+            state: RefCell::default(),
+            deadlines: RefCell::default(),
+            context,
+        });
         conversation.follow_scrolling(&jump_button);
         conversation
     }
@@ -124,6 +138,7 @@ impl Conversation {
 
     /// Shows a room: its newest page, from the first unread message when some wait.
     pub fn open(self: &Rc<Self>, room: &RoomInfo) {
+        self.forget_deadlines();
         let unread_after = (room.unread > 0).then_some(room.read_seq);
         *self.state.borrow_mut() =
             State { room: Some(room.room_id.clone()), direct: room.peer.is_some(), unread_after, ..State::default() };
@@ -173,6 +188,7 @@ impl Conversation {
 
     /// No room open.
     pub fn close(&self) {
+        self.forget_deadlines();
         *self.state.borrow_mut() = State::default();
         self.rows.apply(Vec::new());
         self.jump.set_reveal_child(false);
@@ -192,6 +208,7 @@ impl Conversation {
             (timeline::rows(&state.messages, &shape), state.settled && state.at_bottom && !state.more_after)
         };
         self.rows.apply(rows);
+        self.watch_deadlines();
         if stick {
             let this = self.clone();
             glib::idle_add_local_once(move || this.scroll_to_end());
@@ -265,8 +282,13 @@ impl Conversation {
         if self.room().as_deref() != Some(message.room_id.as_str()) {
             return;
         }
+        let quoting = if message.deleted { refresh::quoting(&self.state.borrow().messages, &message.id) } else { Vec::new() };
         timeline::merge(&mut self.state.borrow_mut().messages, message);
         self.redraw();
+        // Replies show the deletion in their quote once read again.
+        for id in quoting {
+            self.read_again(id);
+        }
     }
 
     /// Messages that left the room's list: discarded, deleted for the person, or expired. The

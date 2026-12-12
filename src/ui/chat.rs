@@ -158,6 +158,11 @@ impl Chat {
         self.sidebar_stack.set_visible_child_name(if searching { "search" } else { "rooms" });
     }
 
+    /// Whether the search results take the room list's place.
+    pub fn searching(&self) -> bool {
+        self.sidebar_stack.visible_child_name().as_deref() == Some("search")
+    }
+
     /// The person's lists, for the chips and the rooms' menus.
     pub async fn load_lists(self: &Rc<Self>) {
         let client = self.client.clone();

@@ -18,6 +18,7 @@ mod lock;
 mod media;
 mod new_group;
 mod notes;
+mod notification_levels;
 mod notifications;
 mod preferences;
 mod rich_text;
@@ -30,7 +31,7 @@ mod settings;
 mod wallpaper;
 pub mod window;
 
-use buccanet_sdk::{ALREADY_MEMBER_CODE, SdkError};
+use buccanet_sdk::{ADMIN_PENDING_CODE, ALREADY_MEMBER_CODE, SdkError};
 use gtk::prelude::*;
 
 use crate::i18n::tr;
@@ -46,6 +47,7 @@ pub fn plain_toast(text: &str) -> adw::Toast {
 pub fn failure_text(error: &SdkError) -> String {
     match (error.code(), error) {
         (Some(ALREADY_MEMBER_CODE), _) => tr("You're already in this room."),
+        (Some(ADMIN_PENDING_CODE), _) => tr("Your admin role is being set up. Try again in a moment."),
         // The core's reason is a sentence for the person; its kind is for logs.
         (_, SdkError::Invalid(reason)) => sentence(reason),
         _ => error.to_string(),
