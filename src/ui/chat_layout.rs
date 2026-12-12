@@ -18,6 +18,8 @@ pub struct Buttons {
     pub details: gtk::Button,
     /// Shown while the room's messages disappear.
     pub timer: gtk::Image,
+    /// The room's name and status line, one target that opens its details.
+    pub title: gtk::Button,
 }
 
 impl Buttons {
@@ -27,10 +29,11 @@ impl Buttons {
             join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
             invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
             people: icon_button("system-users-symbolic", &tr("People"), "people"),
-            contacts: text_button(&tr("Contacts"), "contacts"),
-            devices: text_button(&tr("Devices"), "devices"),
+            contacts: labelled_button("avatar-default-symbolic", &tr("Contacts"), "contacts"),
+            devices: labelled_button("computer-symbolic", &tr("Devices"), "devices"),
             details: icon_button("view-more-horizontal-symbolic", &tr("Room details"), "room-details"),
             timer: gtk::Image::builder().icon_name("buccanet-timer-symbolic").visible(false).build(),
+            title: title_button(),
         }
     }
 }
@@ -42,9 +45,20 @@ fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
     button
 }
 
-fn text_button(label: &str, name: &str) -> gtk::Button {
-    let button = gtk::Button::with_label(label);
+/// A button with an icon before its label.
+fn labelled_button(icon: &str, label: &str, name: &str) -> gtk::Button {
+    let button = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name(icon).label(label).build()).build();
     button.set_widget_name(name);
+    button
+}
+
+/// The header's title: flat, so the name and status line read as text, and one target.
+fn title_button() -> gtk::Button {
+    let button = gtk::Button::builder().css_classes(["flat", "room-title"]).sensitive(false).build();
+    button.set_tooltip_text(Some(&tr("Room details")));
+    // The name and status line inside are what a screen reader reads; this says what it does.
+    button.update_property(&[gtk::accessible::Property::Description(&tr("Opens the room's details"))]);
+    button.set_widget_name("room-title");
     button
 }
 
@@ -86,7 +100,8 @@ impl Chat {
     }
 
     pub(super) fn content_page(&self) -> adw::ToolbarView {
-        let header = adw::HeaderBar::builder().title_widget(&self.title).build();
+        self.buttons.title.set_child(Some(&self.title));
+        let header = adw::HeaderBar::builder().title_widget(&self.buttons.title).build();
         header.pack_start(&self.buttons.timer);
         header.pack_end(&self.buttons.details);
         header.pack_end(&self.buttons.invite);
@@ -102,6 +117,7 @@ impl Chat {
         let content = adw::ToolbarView::new();
         content.add_top_bar(&self.header_stack);
         content.add_top_bar(&self.room_search.bar);
+        content.add_top_bar(&self.stranger.widget);
         content.add_top_bar(&self.pinned.widget);
         content.add_top_bar(&self.player.bar);
         content.set_content(Some(&self.content));

@@ -23,18 +23,23 @@ mod notifications;
 mod preferences;
 mod rich_text;
 mod room_info;
+mod room_status;
 mod room_view;
 mod rooms;
 mod search;
 mod sending;
 mod settings;
+mod share_contact;
+mod stranger;
+mod timings;
 mod wallpaper;
 pub mod window;
 
-use buccanet_sdk::{ADMIN_PENDING_CODE, ALREADY_MEMBER_CODE, SdkError};
+use buccanet_sdk::{ADMIN_PENDING_CODE, ALREADY_MEMBER_CODE, ATTACHMENT_TOO_LARGE_CODE, SdkError};
+use gtk::glib;
 use gtk::prelude::*;
 
-use crate::i18n::tr;
+use crate::i18n::{tr, tr_f};
 
 /// A toast that shows its text as written. Names, room titles and errors come from other
 /// devices, and AdwToast parses its title as Pango markup unless told otherwise.
@@ -48,6 +53,9 @@ pub fn failure_text(error: &SdkError) -> String {
     match (error.code(), error) {
         (Some(ALREADY_MEMBER_CODE), _) => tr("You're already in this room."),
         (Some(ADMIN_PENDING_CODE), _) => tr("Your admin role is being set up. Try again in a moment."),
+        (Some(ATTACHMENT_TOO_LARGE_CODE), SdkError::AttachmentTooLarge { max_bytes }) => {
+            tr_f("An attachment can be {size} at most.", &[("size", &glib::format_size(*max_bytes))])
+        }
         // The core's reason is a sentence for the person; its kind is for logs.
         (_, SdkError::Invalid(reason)) => sentence(reason),
         _ => error.to_string(),

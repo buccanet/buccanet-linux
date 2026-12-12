@@ -21,6 +21,7 @@ use super::rooms::RoomList;
 use super::rooms::filters::Chips;
 use super::search::Search;
 use super::search::in_room::RoomSearch;
+use super::stranger::StrangerBar;
 use super::{contacts, devices, invitations};
 use crate::i18n::tr;
 use crate::session::on_runtime;
@@ -40,6 +41,8 @@ pub struct Chat {
     pub header_stack: gtk::Stack,
     pub selection_bar: SelectionBar,
     pub pinned: Rc<PinnedBar>,
+    /// Over a direct chat with someone not in the contacts.
+    pub stranger: Rc<StrangerBar>,
     pub(super) sidebar_stack: gtk::Stack,
     pub(super) search: Rc<Search>,
     pub(super) chips: Rc<Chips>,
@@ -108,7 +111,7 @@ impl Chat {
             look_provider: super::wallpaper::provider(),
             reminders: super::gatherings::Reminders::default(),
             room_list: RoomList::new(client.clone()),
-            sidebar_stack: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
+            sidebar_stack: crossfade_stack(),
             search: Search::new(),
             chips: Chips::new(),
             room_search: RoomSearch::new(),
@@ -125,20 +128,17 @@ impl Chat {
             title: adw::WindowTitle::new("", ""),
             status: adw::WindowTitle::new("Buccanet", &tr("Connecting…")),
             composer,
-            content: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
-            header_stack: gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build(),
+            content: crossfade_stack(),
+            header_stack: crossfade_stack(),
             selection_bar: SelectionBar::new(),
             pinned: PinnedBar::new(),
+            stranger: StrangerBar::new(),
             rooms: RefCell::new(Vec::new()),
             selected: RefCell::new(None),
             pending: RefCell::new(Vec::new()),
             contacts: RefCell::new(Vec::new()),
             devices: RefCell::new(Vec::new()),
-            invitations_list: gtk::ListBox::builder()
-                .css_classes(["boxed-list", "invitations"])
-                .selection_mode(gtk::SelectionMode::None)
-                .visible(false)
-                .build(),
+            invitations_list: invitations_list(),
             panels: Panels::default(),
         };
         chat.split.set_sidebar(Some(&adw::NavigationPage::new(&chat.sidebar(), &tr("Rooms"))));
@@ -192,4 +192,13 @@ impl Chat {
 /// Where this computer keeps the bytes of attachments, in the person's data folder.
 fn media_folder() -> std::path::PathBuf {
     gtk::glib::user_data_dir().join("buccanet").join("media")
+}
+
+fn crossfade_stack() -> gtk::Stack {
+    gtk::Stack::builder().transition_type(gtk::StackTransitionType::Crossfade).build()
+}
+
+/// Invitations from people who are not contacts, above the rooms while there are any.
+fn invitations_list() -> gtk::ListBox {
+    gtk::ListBox::builder().css_classes(["boxed-list", "invitations"]).selection_mode(gtk::SelectionMode::None).visible(false).build()
 }

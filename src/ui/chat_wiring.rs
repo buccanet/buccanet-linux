@@ -11,7 +11,13 @@ use super::chat::Chat;
 use super::rooms::filters::Filter;
 use super::{
     acting, contacts, devices, dialogs, gatherings, invitations, lists, media, new_group, notifications, preferences, room_info, rooms,
+    share_contact,
 };
+
+/// Below this width, in scale independent pixels, the list and the conversation take turns.
+const SIDE_BY_SIDE_MIN: f64 = 640.0;
+/// The smallest window, in pixels, as a phone held upright.
+const NARROWEST: (i32, i32) = (360, 480);
 
 /// What a keyboard shortcut opens.
 type ChatAction = fn(&Rc<Chat>);
@@ -43,8 +49,10 @@ impl Chat {
         self.add_shortcuts();
         self.add_actions();
         self.follow_window_focus();
+        self.follow_width();
         self.selection_bar.connect(self);
         self.pinned.connect(self);
+        self.stranger.connect(self);
         let weak = Rc::downgrade(self);
         self.conversation.context.set_sink(Rc::new(move |event| {
             if let Some(chat) = weak.upgrade() {
@@ -68,8 +76,9 @@ impl Chat {
 
     /// The header's and the sidebar's buttons, each opening its dialog.
     fn wire_buttons(self: &Rc<Self>) {
-        let actions: [(&gtk::Button, ChatAction); 7] = [
+        let actions: [(&gtk::Button, ChatAction); 8] = [
             (&self.buttons.details, room_info::open_details),
+            (&self.buttons.title, room_info::open_details),
             (&self.buttons.new_room, new_group::open),
             (&self.buttons.join, dialogs::join),
             (&self.buttons.invite, dialogs::invite),
@@ -137,13 +146,14 @@ impl Chat {
     /// What the main menu and the attach menu name: starred messages, preferences, attaching.
     fn add_actions(self: &Rc<Self>) {
         let group = gio::SimpleActionGroup::new();
-        let entries: [(&str, ChatAction); 6] = [
+        let entries: [(&str, ChatAction); 7] = [
             ("new-poll", gatherings::new_poll),
             ("new-event", gatherings::new_event),
             ("starred", acting::starred::open),
             ("preferences", preferences::open),
             ("attach-media", media::picker::pick_media),
             ("attach-file", media::picker::pick_files),
+            ("share-contact", share_contact::pick),
         ];
         for (name, action) in entries {
             let entry = gio::SimpleAction::new(name, None);
@@ -156,6 +166,18 @@ impl Chat {
             group.add_action(&entry);
         }
         self.toasts.insert_action_group("chat", Some(&group));
+    }
+
+    /// A narrow window shows the room list or the conversation, one at a time, with Back; a
+    /// wide one shows both side by side. The same widgets stay, so drafts and audio go on.
+    fn follow_width(&self) {
+        let Some(window) = self.toasts.root().and_downcast::<adw::ApplicationWindow>() else { return };
+        window.set_size_request(NARROWEST.0, NARROWEST.1);
+        let condition =
+            adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxWidth, SIDE_BY_SIDE_MIN, adw::LengthUnit::Sp);
+        let breakpoint = adw::Breakpoint::new(condition);
+        breakpoint.add_setter(&self.split, "collapsed", Some(&true.to_value()));
+        window.add_breakpoint(breakpoint);
     }
 
     /// Messages shown while the window was in the background count as read once it is back.

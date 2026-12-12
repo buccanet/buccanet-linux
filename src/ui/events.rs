@@ -3,7 +3,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
-use buccanet_sdk::{Activity, ChatMessage, ClientEvent, RoomInfo};
+use buccanet_sdk::{ChatMessage, ClientEvent};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -163,21 +163,5 @@ async fn connection(chat: &Rc<Chat>, live: bool) {
         chat.load_pending().await;
         devices::redraw(chat);
         invitations::load(chat).await;
-    }
-}
-
-/// Who types in the room now, the person's own devices aside.
-pub fn typing_line(room: &RoomInfo, activity: &[Activity]) -> Option<String> {
-    let names: Vec<&str> = activity
-        .iter()
-        .filter(|activity| activity.typing)
-        .filter_map(|activity| room.members.iter().find(|member| member.device_id == activity.device_id && !member.own))
-        .map(|member| member.name.split_whitespace().next().unwrap_or(&member.name))
-        .collect();
-    match names.as_slice() {
-        [] => None,
-        [one] => Some(tr_f("{name} is typing…", &[("name", one)])),
-        [first, second] => Some(tr_f("{first} and {second} are typing…", &[("first", first), ("second", second)])),
-        _ => Some(tr("Several people are typing…")),
     }
 }

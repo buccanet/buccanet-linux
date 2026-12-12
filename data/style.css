@@ -15,6 +15,7 @@
 
   --radius-bubble: 18px;
   --radius-joined: 6px;
+  --radius-tail: 3px;
   --radius-field: 18px;
   --radius-pill: 999px;
 
@@ -184,12 +185,49 @@
   color: var(--bubble-other-fg-color);
 }
 
-.bubble.own.continues {
-  border-top-right-radius: var(--radius-joined);
+/* The tail: the first bubble of a group from one author has a sharp top corner on its side,
+   in its own color; the bubbles that follow are round. */
+.bubble.own.tail {
+  border-top-right-radius: var(--radius-tail);
 }
 
-.bubble.other.continues {
-  border-top-left-radius: var(--radius-joined);
+.bubble.other.tail {
+  border-top-left-radius: var(--radius-tail);
+}
+
+/* One to three emoji alone read large, as every app shows them from the core's largeEmoji. */
+.large-emoji-1 {
+  font-size: 3em;
+}
+
+.large-emoji-2 {
+  font-size: 2.5em;
+}
+
+.large-emoji-3 {
+  font-size: 2em;
+}
+
+/* Authors' names in groups: a color per author, stable as members come and go, dark enough on
+   light bubbles and light enough on dark ones. */
+.author.author-0 { color: #1c71d8; }
+.author.author-1 { color: #26a269; }
+.author.author-2 { color: #c64600; }
+.author.author-3 { color: #c01c28; }
+.author.author-4 { color: #813d9c; }
+.author.author-5 { color: #865e3c; }
+.author.author-6 { color: #1a8a96; }
+.author.author-7 { color: #9c6e03; }
+
+@media (prefers-color-scheme: dark) {
+  .author.author-0 { color: #99c1f1; }
+  .author.author-1 { color: #8ff0a4; }
+  .author.author-2 { color: #ffbe6f; }
+  .author.author-3 { color: #f66151; }
+  .author.author-4 { color: #dc8add; }
+  .author.author-5 { color: #cdab8f; }
+  .author.author-6 { color: #93ddc2; }
+  .author.author-7 { color: #f9f06b; }
 }
 
 .bubble.failed {
@@ -394,6 +432,13 @@
   padding: var(--space-1) var(--space-3);
   border-radius: 0;
   border-bottom: 1px solid var(--separator-bg-color);
+}
+
+.stranger-bar {
+  padding: var(--space-2) var(--space-3);
+  border-spacing: var(--space-2);
+  border-bottom: 1px solid var(--separator-bg-color);
+  background-color: color-mix(in srgb, var(--accent-bg-color) 8%, transparent);
 }
 
 .pinned-content {
@@ -664,6 +709,11 @@
 }
 
 /* Polls, events and link previews */
+
+.contact-card {
+  border-spacing: var(--space-3);
+  margin-bottom: var(--space-2);
+}
 
 .gathering {
   padding: var(--space-1) 0;

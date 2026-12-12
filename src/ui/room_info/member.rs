@@ -162,13 +162,13 @@ fn safety_actions(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member
     block.add_css_class("destructive-action");
     block.set_widget_name("block");
     block.set_sensitive(member.person_id.is_some());
-    let (handler, sheet, shown) = (chat.clone(), dialog.clone(), member.clone());
-    block.connect_activated(move |_| report::confirm_block(&handler, &sheet, &shown));
+    let (handler, sheet, shown, room_id) = (chat.clone(), dialog.clone(), member.clone(), room.room_id.clone());
+    block.connect_activated(move |_| report::confirm_block(&handler, Some(&sheet), &room_id, &shown));
     let report_row = adw::ButtonRow::builder().title(tr("Report")).build();
     report_row.add_css_class("destructive-action");
     report_row.set_widget_name("report");
     let (handler, sheet, shown, room_id) = (chat.clone(), dialog.clone(), member.clone(), room.room_id.clone());
-    report_row.connect_activated(move |_| report::open(&handler, &sheet, &room_id, &shown));
+    report_row.connect_activated(move |_| report::open(&handler, Some(&sheet), &room_id, &shown));
     group.add(&block);
     group.add(&report_row);
     group

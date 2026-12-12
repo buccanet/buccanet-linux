@@ -8,12 +8,16 @@ mod attachments;
 mod bubble;
 mod bubble_body;
 mod bubble_parts;
+mod contact_card;
 pub mod context;
 mod gatherings;
 mod jumping;
+mod keyboard;
 mod media_rows;
 mod refresh;
+mod scrolling;
 mod selection;
+mod spoken;
 mod timeline;
 mod widgets;
 
@@ -102,34 +106,8 @@ impl Conversation {
             context,
         });
         conversation.follow_scrolling(&jump_button);
+        conversation.follow_keys();
         conversation
-    }
-
-    fn follow_scrolling(self: &Rc<Self>, jump_button: &gtk::Button) {
-        let weak = Rc::downgrade(self);
-        self.scroller.vadjustment().connect_value_changed(move |_| {
-            if let Some(conversation) = weak.upgrade() {
-                conversation.scrolled();
-            }
-        });
-        // A reader at the bottom stays there while rows come in or settle to their real height.
-        let weak = Rc::downgrade(self);
-        self.scroller.vadjustment().connect_changed(move |adjustment| {
-            let Some(conversation) = weak.upgrade() else { return };
-            let pinned = {
-                let state = conversation.state.borrow();
-                state.settled && state.at_bottom
-            };
-            if pinned {
-                adjustment.set_value(adjustment.upper() - adjustment.page_size());
-            }
-        });
-        let weak = Rc::downgrade(self);
-        jump_button.connect_clicked(move |_| {
-            if let Some(conversation) = weak.upgrade() {
-                conversation.go_to_latest();
-            }
-        });
     }
 
     pub fn room(&self) -> Option<String> {
@@ -159,7 +137,7 @@ impl Conversation {
     /// to `then` once it shows.
     fn load_newest(self: &Rc<Self>, limit: u32, then: Option<String>) {
         let Some(room_id) = self.room() else { return };
-        let (this, client) = (self.clone(), self.client.clone());
+        let (this, client, started) = (self.clone(), self.client.clone(), std::time::Instant::now());
         glib::spawn_future_local(async move {
             let id = room_id.clone();
             let loaded = on_runtime(async move {
@@ -179,6 +157,7 @@ impl Conversation {
                 }
             }
             this.redraw();
+            crate::ui::timings::report("conversation open", started);
             match then {
                 Some(id) => this.jump_to(&id),
                 None => this.settle(),
@@ -323,37 +302,6 @@ impl Conversation {
     /// Binds every row again, as day names change at midnight.
     pub fn refresh_days(&self) {
         self.rows.refresh_all();
-    }
-
-    /// Follows the reader: the page before near the top, read and no jump button at the bottom.
-    fn scrolled(self: &Rc<Self>) {
-        let adjustment = self.scroller.vadjustment();
-        let from_bottom = adjustment.upper() - adjustment.page_size() - adjustment.value();
-        let near_top = adjustment.value() < adjustment.page_size().max(NEAR_EDGE);
-        let (older, newer) = {
-            let mut state = self.state.borrow_mut();
-            state.at_bottom = from_bottom <= NEAR_EDGE;
-            if state.at_bottom && !state.more_after {
-                state.new_below = 0;
-            }
-            let older = state.settled && near_top && state.more_before && !state.loading_older;
-            (older, state.settled && state.at_bottom && state.more_after && !state.loading_newer)
-        };
-        self.show_jump();
-        if older {
-            self.load_older();
-        }
-        if newer {
-            self.load_newer();
-        }
-        self.mark_read();
-    }
-
-    fn show_jump(&self) {
-        let state = self.state.borrow();
-        self.jump.set_reveal_child(state.settled && (!state.at_bottom || state.more_after));
-        self.jump_count.set_visible(state.new_below > 0);
-        self.jump_count.set_label(&state.new_below.to_string());
     }
 
     fn load_older(self: &Rc<Self>) {

@@ -21,7 +21,8 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
         while let Ok(request) = requests.recv().await {
             let Some(chat) = weak.upgrade() else { return };
             match request {
-                Request::Typing { room_id, active } => typing(&chat.client, room_id, active),
+                Request::Typing { room_id, active } => composing(&chat.client, room_id, active, false),
+                Request::Recording { room_id, active } => composing(&chat.client, room_id, active, true),
                 Request::Draft { room_id, text } => keep_draft(&chat.client, room_id, text).await,
                 Request::Send { room_id, text, reply_to, preview } => send(&chat, room_id, text, reply_to, preview).await,
                 Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
@@ -35,10 +36,12 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
 }
 
 /// Typing goes out on its own: the SDK paces it, and it never holds a text back.
-fn typing(client: &Client, room_id: String, active: bool) {
+/// Tells the room the person types, or records a voice message, or stopped. Members see it
+/// for a while; nothing waits on it.
+fn composing(client: &Client, room_id: String, active: bool, voice: bool) {
     let client = client.clone();
     RUNTIME.get().expect("runtime set in main").spawn(async move {
-        let _ = client.set_typing(&room_id, active).await;
+        let _ = if voice { client.set_recording(&room_id, active).await } else { client.set_typing(&room_id, active).await };
     });
 }
 
@@ -52,6 +55,7 @@ async fn keep_draft(client: &Client, room_id: String, text: String) {
 /// Queues the text, as a reply when it answers a message: its bubble shows at once with a
 /// clock, and the outbox sends it. A text the SDK cannot queue goes back to the composer.
 async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<String>, preview: Option<LinkPreview>) {
+    let started = std::time::Instant::now();
     let client = chat.client.clone();
     let (room, queued_text) = (room_id.clone(), text.clone());
     let queued = on_runtime(async move {
@@ -64,6 +68,7 @@ async fn send(chat: &Rc<Chat>, room_id: String, text: String, reply_to: Option<S
     match queued.await {
         Ok(message) => {
             chat.conversation.add(message);
+            super::timings::report("optimistic message", started);
             chat.refresh_rooms().await;
         }
         Err(error) => {

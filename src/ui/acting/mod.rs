@@ -75,6 +75,8 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
         RowEvent::Reply(_) => {}
         RowEvent::Member(device_id) => super::room_info::member_sheet(chat, &device_id),
         RowEvent::Everyone => dialogs::people(chat),
+        RowEvent::AddSharedContact { message, button } => super::share_contact::add(chat, &message, &button),
+        RowEvent::MessagePerson(person) => super::contacts::open_direct(chat, person),
         RowEvent::Vote { .. }
         | RowEvent::ClosePoll(_)
         | RowEvent::PollVoters(_)
@@ -90,12 +92,15 @@ fn open_menu(chat: &Rc<Chat>, anchor: gtk::Widget, message: ChatMessage) {
     if chat.conversation.selecting() {
         return;
     }
-    let (chat, client) = (chat.clone(), chat.client.clone());
+    let (chat, client, started) = (chat.clone(), chat.client.clone(), std::time::Instant::now());
     glib::spawn_future_local(async move {
         let (room, id) = (message.room_id.clone(), message.id.clone());
         let allowed = on_runtime(async move { client.message_actions(&room, &id).await }).await;
         match allowed {
-            Ok(allowed) if anchor.is_mapped() => menu::open(&chat, &anchor, &message, allowed),
+            Ok(allowed) if anchor.is_mapped() => {
+                menu::open(&chat, &anchor, &message, allowed);
+                super::timings::report("message menu", started);
+            }
             Ok(_) => {}
             Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
         }

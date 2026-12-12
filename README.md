@@ -45,6 +45,10 @@ xgettext --language=Rust --from-code=UTF-8 --add-comments=Translators --keyword=
 msgmerge --update po/fr.po po/buccanet-linux.pot
 ```
 
+## Timings
+
+Set `BUCCANET_TIMINGS=1` to write how long the message menu, an optimistic message and opening a conversation take to standard error, to check them against the budgets in `docs/quality/SPECS.md` of the core (293).
+
 ## Test in Docker
 
 The app speaks protocol v2 (`/api/v2`), so it needs a relay built on the same core. The image runs the app under a virtual display. `e2e.sh` onboards, joins the room in `$INVITE`, waits for the history share, replies and waits for a live answer, saving screenshots to `/out`. `$INVITE` is the whole invite link with its `#` fragment, which carries the room admins' request keys, so quote it:

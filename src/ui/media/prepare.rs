@@ -14,8 +14,8 @@ use image::{DynamicImage, ImageDecoder, ImageReader, Rgba, RgbaImage};
 pub const IMAGE_SIDE: u32 = 1600;
 pub const IMAGE_SIDE_HD: u32 = 3000;
 const JPEG_QUALITY: u8 = 80;
-/// What the SDK accepts for one attachment and one thumbnail.
-pub const ATTACHMENT_MAX: usize = 16 * 1024 * 1024;
+/// What the SDK accepts for one attachment, as the core says, and for one thumbnail.
+pub const ATTACHMENT_MAX: usize = buccanet_sdk::ATTACHMENT_MAX_BYTES as usize;
 const THUMBNAIL_MAX: usize = 8 * 1024;
 const THUMBNAIL_SIDE: u32 = 96;
 /// A room's photo: its side and its size at most.

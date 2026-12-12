@@ -44,6 +44,8 @@ pub fn open(chat: &Rc<Chat>) {
 
 /// Keeps the contact list, and redraws the Contacts dialog when it is open.
 pub fn updated(chat: &Rc<Chat>, contacts: Vec<Contact>) {
+    *chat.conversation.context.contacts.borrow_mut() =
+        contacts.iter().filter(|contact| !contact.blocked).map(|contact| contact.person_id.clone()).collect();
     *chat.contacts.borrow_mut() = contacts;
     let open = chat.panels.contacts.borrow().clone();
     if let Some(list) = open {

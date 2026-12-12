@@ -7,7 +7,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{ChatMessage, Delivery, DeviceKind, Quote, ReactionCount};
+use buccanet_sdk::{ChatMessage, Delivery, Quote, ReactionCount};
 use gtk::glib;
 
 use super::context::{RowContext, RowEvent};
@@ -19,6 +19,8 @@ use crate::ui::rich_text::{self, EVERYONE_HREF, MEMBER_HREF, Mention};
 const LINE_MAX_CHARS: i32 = 56;
 /// The longest a quote's excerpt shows, in characters, before it ends with an ellipsis.
 const EXCERPT_MAX_CHARS: i32 = 48;
+/// How many author colors the stylesheet holds.
+const AUTHOR_COLORS: u32 = 8;
 /// The most emoji a message's pills show; past that, the most given ones show with a pill for
 /// the rest.
 const PILLS_MAX: usize = 6;
@@ -28,12 +30,18 @@ thread_local! {
     static PILLS_SHOWN: RefCell<HashMap<String, Vec<String>>> = RefCell::new(HashMap::new());
 }
 
+/// The author's name in a group, in the author's own color.
 pub fn author(message: &ChatMessage) -> gtk::Label {
     let label = gtk::Label::builder().label(&message.author_name).xalign(0.0).css_classes(["caption-heading", "author"]).build();
-    if message.author_kind == DeviceKind::Agent {
-        label.add_css_class("accent");
-    }
+    label.add_css_class(&format!("author-{}", author_color(&message.sender_device_id)));
     label
+}
+
+/// One of the eight author colors, from the device id, so it stays as members come and go.
+pub fn author_color(device_id: &str) -> u32 {
+    // FNV-1a: small, stable across runs and platforms.
+    let hash = device_id.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193));
+    hash % AUTHOR_COLORS
 }
 
 pub fn forwarded() -> gtk::Box {
@@ -88,6 +96,9 @@ pub fn text(message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Label {
     } else {
         label.set_markup(&rich_text::markup(&message.text, &mentions(message, context)));
         follow_links(&label, context);
+        if (1..=3).contains(&message.large_emoji) {
+            label.add_css_class(&format!("large-emoji-{}", message.large_emoji));
+        }
     }
     label
 }
@@ -279,6 +290,12 @@ mod tests {
 
     fn counts(list: &[(&str, u32, bool)]) -> Vec<ReactionCount> {
         list.iter().map(|&(emoji, count, mine)| ReactionCount { emoji: emoji.into(), count, mine }).collect()
+    }
+
+    #[test]
+    fn an_author_keeps_one_of_the_colors() {
+        assert_eq!(author_color("device-a"), author_color("device-a"));
+        assert!(author_color("device-b") < AUTHOR_COLORS);
     }
 
     #[test]

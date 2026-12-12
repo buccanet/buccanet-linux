@@ -78,6 +78,9 @@ pub fn kind_icon(message: &ChatMessage) -> Option<&'static str> {
     if message.event.is_some() {
         return Some("x-office-calendar-symbolic");
     }
+    if message.contact.is_some() {
+        return Some("avatar-default-symbolic");
+    }
     message.attachments.first().map(|attachment| match attachment.kind {
         AttachmentKind::Image => "image-x-generic-symbolic",
         AttachmentKind::Video => "video-x-generic-symbolic",
@@ -93,6 +96,9 @@ pub fn described(message: &ChatMessage) -> String {
     }
     if let Some(event) = &message.event {
         return tr_f("Event: {title}", &[("title", &one_line(&event.info.title))]);
+    }
+    if let Some(shared) = &message.contact {
+        return tr_f("Contact: {name}", &[("name", &one_line(&shared.name))]);
     }
     let text = one_line(&message.text);
     if !text.is_empty() || message.attachments.is_empty() {
@@ -115,6 +121,23 @@ pub fn described(message: &ChatMessage) -> String {
 
 fn one_line(text: &str) -> String {
     crate::ui::rich_text::plain(text).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// What a screen reader says for a room: its name, its preview, and how much waits unread.
+pub fn spoken(row: &RoomRow) -> String {
+    let room = &row.room;
+    let shown = preview(room, row.voice_draft);
+    let mut parts = vec![room_name(room)];
+    parts.push(match &shown.prefix {
+        Some(prefix) => format!("{prefix} {}", shown.text),
+        None => shown.text,
+    });
+    if room.unread > 0 {
+        parts.push(ntr_f("{count} unread message", "{count} unread messages", room.unread, &[]));
+    } else if room.marked_unread {
+        parts.push(tr("Marked unread"));
+    }
+    parts.join(". ")
 }
 
 /// Fills a list row's slot with the room's widgets. Names and texts come from other devices:
@@ -196,6 +219,15 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
         text.add_css_class("system-preview");
     }
     line.append(&text);
+    for badge in badges(room) {
+        line.append(&badge);
+    }
+    line
+}
+
+/// The @ when the person was mentioned, then the unread count, or a dot when marked unread.
+fn badges(room: &RoomInfo) -> Vec<gtk::Label> {
+    let mut shown = Vec::new();
     if room.unread_mentions > 0 {
         let mention = gtk::Label::builder()
             .label("@")
@@ -203,7 +235,7 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
             .css_classes(["caption-heading", "unread-badge", "mention-badge"])
             .build();
         mention.set_tooltip_text(Some(&tr("You were mentioned")));
-        line.append(&mention);
+        shown.push(mention);
     }
     if room.unread > 0 || room.marked_unread {
         // Marked unread with nothing new: a dot without a count.
@@ -217,9 +249,9 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
             badge.add_css_class("dot");
             badge.set_tooltip_text(Some(&tr("Marked as unread")));
         }
-        line.append(&badge);
+        shown.push(badge);
     }
-    line
+    shown
 }
 
 #[cfg(test)]

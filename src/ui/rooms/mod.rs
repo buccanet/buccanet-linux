@@ -258,6 +258,7 @@ fn factory(menu: &Rc<RefCell<Option<RoomMenu>>>) -> gtk::SignalListItemFactory {
             return;
         };
         row::fill(&slot, &row);
+        item.set_accessible_label(&row::spoken(&row));
     });
     factory
 }

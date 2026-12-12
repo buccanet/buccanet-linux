@@ -36,6 +36,17 @@ pub fn fill(slot: &gtk::Box, row: &Row, context: &Rc<RowContext>) {
     slot.append(&widget);
 }
 
+/// What a screen reader says for a row that is not a message: the day, the unread mark, or the
+/// note.
+pub fn spoken_row(row: &Row) -> String {
+    match row {
+        Row::Day(day) => format::day_label(*day, Day::of(&format::now())),
+        Row::Unread => tr("Unread messages"),
+        Row::System(message) => message.system.as_ref().map(notes::note).unwrap_or_default(),
+        Row::Message(entry) => super::spoken::spoken(&entry.message),
+    }
+}
+
 fn day_separator(day: Day) -> gtk::Box {
     let row = gtk::Box::builder().halign(gtk::Align::Center).css_classes(["day-separator"]).build();
     let label = gtk::Label::builder().label(format::day_label(day, Day::of(&format::now()))).css_classes(["caption-heading"]).build();
@@ -106,8 +117,8 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     let message = &entry.message;
     let bubble = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["bubble"]).build();
     bubble.add_css_class(if message.own { "own" } else { "other" });
-    if !entry.starts_group {
-        bubble.add_css_class("continues");
+    if entry.starts_group {
+        bubble.add_css_class("tail");
     }
     if entry.highlighted {
         bubble.add_css_class("highlighted");
@@ -125,12 +136,7 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         bubble.add_css_class("with-media");
         bubble.append(&super::attachments::attachments(message, context));
     }
-    let gathering = match (&message.poll, &message.event, message.deleted) {
-        (Some(poll), _, false) => Some(super::gatherings::poll_card(message, poll, context)),
-        (None, Some(event), false) => Some(super::gatherings::event_card(message, event, context)),
-        _ => None,
-    };
-    if let Some(card) = gathering {
+    if let Some(card) = card(message, context) {
         // The text is the description older versions show: the card says it all here.
         bubble.append(&card);
         let meta = parts::meta(message);
@@ -147,6 +153,16 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         bubble.append(&parts::failed_actions(message));
     }
     bubble
+}
+
+/// The card a poll, an event or a shared contact shows in place of its text.
+fn card(message: &ChatMessage, context: &Rc<RowContext>) -> Option<gtk::Box> {
+    match (&message.poll, &message.event, &message.contact, message.deleted) {
+        (Some(poll), _, _, false) => Some(super::gatherings::poll_card(message, poll, context)),
+        (None, Some(event), _, false) => Some(super::gatherings::event_card(message, event, context)),
+        (None, None, Some(shared), false) => Some(super::contact_card::contact_card(message, shared, context)),
+        _ => None,
+    }
 }
 
 /// The button beside a bubble that opens its actions, shown while the pointer is over the row.

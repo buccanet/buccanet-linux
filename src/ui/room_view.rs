@@ -109,6 +109,7 @@ impl Chat {
         self.conversation.close();
         self.composer.switch_to(None, None);
         self.pinned.hide();
+        self.stranger.show(None);
         self.show_room_buttons(false);
         let name = self.rooms.borrow().iter().find(|room| room.room_id == room_id).map(room_name).unwrap_or_default();
         self.title.set_title(&name);
@@ -121,6 +122,7 @@ impl Chat {
             button.set_visible(shown);
         }
         self.room_search.toggle.set_visible(shown);
+        self.buttons.title.set_sensitive(shown);
         if !shown {
             self.buttons.timer.set_visible(false);
         }
@@ -193,6 +195,7 @@ impl Chat {
         self.pinned.hide();
         // With no room open, nothing in the header speaks of one.
         self.show_room_buttons(false);
+        self.stranger.show(None);
     }
 
     /// The room's name over who is in it, or over who types now; its pins; whether the person
@@ -206,12 +209,11 @@ impl Chat {
         self.composer.set_may_write(room.may_write);
         self.conversation.set_members(&room);
         self.pinned.show(&room);
+        self.stranger.show(Some(&room));
         self.buttons.timer.set_visible(room.disappearing_secs > 0);
         let lasting = super::notes::duration(room.disappearing_secs.max(1));
         self.buttons.timer.set_tooltip_text(Some(&tr_f("Messages disappear after {duration}", &[("duration", &lasting)])));
-        let typing = super::events::typing_line(&room, &self.client.activity(&room_id));
-        let members = room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", ");
-        self.title.set_subtitle(&typing.unwrap_or(members));
+        self.title.set_subtitle(&super::room_status::status_line(&room, &self.client.activity(&room_id)));
     }
 
     /// At each local midnight, "Today" becomes "Yesterday" in every list.

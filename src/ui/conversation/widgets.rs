@@ -16,7 +16,6 @@ pub fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
     factory.connect_setup(|_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         item.set_activatable(false);
-        item.set_focusable(false);
         item.set_child(Some(&gtk::Box::new(gtk::Orientation::Vertical, 0)));
     });
     let context = context.clone();
@@ -27,6 +26,19 @@ pub fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
             return;
         };
         bubble::fill(&slot, &row, &context);
+        // Messages take focus and read as one sentence; separators and notes read as they are.
+        match &row {
+            Row::Message(entry) => {
+                item.set_focusable(true);
+                item.set_accessible_label(&super::spoken::spoken(&entry.message));
+                slot.set_widget_name(&entry.message.id);
+            }
+            other => {
+                item.set_focusable(false);
+                item.set_accessible_label(&bubble::spoken_row(other));
+                slot.set_widget_name("");
+            }
+        }
     });
     factory
 }

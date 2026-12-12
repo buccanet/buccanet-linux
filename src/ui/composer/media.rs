@@ -19,6 +19,7 @@ pub fn attach_button() -> gtk::MenuButton {
     let menu = gio::Menu::new();
     menu.append(Some(&tr("Photos and videos…")), Some("chat.attach-media"));
     menu.append(Some(&tr("Files…")), Some("chat.attach-file"));
+    menu.append(Some(&tr("Contact…")), Some("chat.share-contact"));
     let gather = gio::Menu::new();
     gather.append(Some(&tr("Poll…")), Some("chat.new-poll"));
     gather.append(Some(&tr("Event…")), Some("chat.new-event"));
@@ -76,8 +77,12 @@ impl Composer {
     }
 
     fn recorder_active(&self, active: bool) {
+        if let Some(room_id) = self.room.borrow().clone() {
+            let _ = self.requests.try_send(Request::Recording { room_id, active });
+        }
         // The microphone stays under the finger: only the field and attach step aside.
         self.attach.set_visible(!active);
+        self.emoji.set_visible(!active);
         self.field_area.set_visible(!active);
         self.send.set_visible(!active);
         if !active {

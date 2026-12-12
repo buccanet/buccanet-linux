@@ -8,6 +8,7 @@ mod context;
 mod link_card;
 mod media;
 mod mentions;
+mod widgets;
 
 use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
@@ -38,6 +39,8 @@ pub enum Request {
     Edit { room_id: String, message_id: String, text: String },
     /// The person types in the room, or stopped.
     Typing { room_id: String, active: bool },
+    /// The person records a voice message in the room, or stopped.
+    Recording { room_id: String, active: bool },
     /// Send these attachments to the room, with a caption.
     Media { room_id: String, caption: String, drafts: Vec<AttachmentDraft> },
     /// The clipboard holds photos or files to send.
@@ -61,6 +64,8 @@ pub struct Composer {
     line: gtk::Box,
     /// What the recorder takes the place of while it records.
     attach: gtk::MenuButton,
+    /// Opens the emoji chooser at the field's cursor; the field keeps its focus and text.
+    emoji: gtk::Button,
     field_area: gtk::Overlay,
     recorder: Rc<Recorder>,
     banner: context::Banner,
@@ -82,7 +87,7 @@ impl Composer {
     pub fn new(requests: async_channel::Sender<Request>) -> Rc<Self> {
         let field = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).build();
         field.set_widget_name("composer");
-        let placeholder = placeholder_label();
+        let placeholder = widgets::placeholder_label();
         let field_area = context::field_area(&field, &placeholder);
         let picker = mentions::Picker::new(&field);
         let recorder = Recorder::new();
@@ -91,7 +96,7 @@ impl Composer {
             notice: gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build(),
             field,
             placeholder,
-            send: send_button(),
+            send: widgets::send_button(),
             action: gtk::Stack::builder()
                 .transition_type(gtk::StackTransitionType::Crossfade)
                 .transition_duration(ACTION_CROSSFADE_MS)
@@ -99,6 +104,7 @@ impl Composer {
                 .build(),
             line: gtk::Box::builder().css_classes(["composer-line"]).build(),
             attach: media::attach_button(),
+            emoji: widgets::emoji_button(),
             field_area,
             recorder: recorder.clone(),
             banner: context::Banner::new(),
@@ -124,6 +130,7 @@ impl Composer {
     fn layout(&self) {
         self.line.append(&self.attach);
         self.line.append(&self.field_area);
+        self.line.append(&self.emoji);
         self.line.append(&self.recorder.bar);
         self.action.add_child(&self.recorder.mic);
         self.action.add_child(&self.send);
@@ -135,6 +142,11 @@ impl Composer {
     }
 
     fn wire(self: &Rc<Self>) {
+        let field = self.field.clone();
+        self.emoji.connect_clicked(move |_| {
+            field.grab_focus();
+            field.emit_insert_emoji();
+        });
         self.field
             .buffer()
             .bind_property("text", &self.placeholder, "visible")
@@ -384,26 +396,4 @@ impl Composer {
     pub fn focus(&self) {
         self.field.grab_focus();
     }
-}
-
-fn placeholder_label() -> gtk::Label {
-    gtk::Label::builder()
-        .halign(gtk::Align::Start)
-        .valign(gtk::Align::Start)
-        .can_target(false)
-        .ellipsize(gtk::pango::EllipsizeMode::End)
-        .css_classes(["dim-label", "composer-placeholder"])
-        .build()
-}
-
-fn send_button() -> gtk::Button {
-    let send = gtk::Button::builder()
-        .icon_name("buccanet-send-symbolic")
-        .tooltip_text(tr("Send"))
-        .valign(gtk::Align::End)
-        .sensitive(false)
-        .css_classes(["suggested-action", "circular"])
-        .build();
-    send.set_widget_name("send");
-    send
 }

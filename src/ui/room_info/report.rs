@@ -1,5 +1,6 @@
 //! Blocking and reporting a member, kept apart: Block stops a person on every device of this
-//! person; Report sends what happened to the relay's operator and then offers to block.
+//! person, and its confirmation offers Report instead; Report sends what happened to the relay's
+//! operator and then offers to block. Either closes the sheet it came from, when there is one.
 
 use std::cell::Cell;
 use std::rc::Rc;
@@ -16,7 +17,7 @@ use crate::ui::plain_toast;
 /// The longest the person's own words may run, as the relay accepts them.
 const DETAILS_MAX: i32 = 2000;
 
-pub fn confirm_block(chat: &Rc<Chat>, sheet: &adw::Dialog, member: &MemberInfo) {
+pub fn confirm_block(chat: &Rc<Chat>, sheet: Option<&adw::Dialog>, room_id: &str, member: &MemberInfo) {
     let Some(person) = member.person_id.clone() else { return };
     let ask = adw::AlertDialog::new(
         Some(&tr_f("Block {name}?", &[("name", &member.name)])),
@@ -24,14 +25,18 @@ pub fn confirm_block(chat: &Rc<Chat>, sheet: &adw::Dialog, member: &MemberInfo) 
             "Their invitations are deleted unread on all your devices and they leave your contacts. They are not told, and nothing is reported.",
         )),
     );
-    ask.add_responses(&[("cancel", &tr("Cancel")), ("block", &tr("Block"))]);
+    ask.add_responses(&[("cancel", &tr("Cancel")), ("report", &tr("Report…")), ("block", &tr("Block"))]);
     ask.set_response_appearance("block", adw::ResponseAppearance::Destructive);
     ask.set_close_response("cancel");
-    let (handler, sheet, name) = (chat.clone(), sheet.clone(), member.name.clone());
+    let (handler, closing, name) = (chat.clone(), sheet.cloned(), member.name.clone());
     ask.connect_response(Some("block"), move |_, _| {
-        sheet.close();
+        if let Some(sheet) = &closing {
+            sheet.close();
+        }
         block(&handler, person.clone(), name.clone());
     });
+    let (handler, closing, room_id, shown) = (chat.clone(), sheet.cloned(), room_id.to_string(), member.clone());
+    ask.connect_response(Some("report"), move |_, _| open(&handler, closing.as_ref(), &room_id, &shown));
     ask.present(Some(&chat.toasts));
 }
 
@@ -58,7 +63,7 @@ fn reasons() -> [(ReportReason, String); 6] {
 }
 
 /// The report form: a reason, the person's own words, and what the report sends.
-pub fn open(chat: &Rc<Chat>, sheet: &adw::Dialog, room_id: &str, member: &MemberInfo) {
+pub fn open(chat: &Rc<Chat>, sheet: Option<&adw::Dialog>, room_id: &str, member: &MemberInfo) {
     let ask = adw::AlertDialog::new(
         Some(&tr_f("Report {name}", &[("name", &member.name)])),
         Some(&tr("The relay's operator receives the reason, your words and who they are. Nobody is blocked by a report.")),
@@ -86,9 +91,11 @@ pub fn open(chat: &Rc<Chat>, sheet: &adw::Dialog, room_id: &str, member: &Member
     ask.add_responses(&[("cancel", &tr("Cancel")), ("report", &tr("Report"))]);
     ask.set_response_appearance("report", adw::ResponseAppearance::Destructive);
     ask.set_close_response("cancel");
-    let (handler, sheet, room_id, shown) = (chat.clone(), sheet.clone(), room_id.to_string(), member.clone());
+    let (handler, closing, room_id, shown) = (chat.clone(), sheet.cloned(), room_id.to_string(), member.clone());
     ask.connect_response(Some("report"), move |_, _| {
-        sheet.close();
+        if let Some(sheet) = &closing {
+            sheet.close();
+        }
         let report = Report {
             room_id: Some(room_id.clone()),
             subject: shown.person_id.clone().unwrap_or_else(|| shown.device_id.clone()),

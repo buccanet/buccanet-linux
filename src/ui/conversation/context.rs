@@ -3,6 +3,7 @@
 //! they report what the person did as a `RowEvent` and the chat acts on it.
 
 use std::cell::RefCell;
+use std::collections::HashSet;
 use std::rc::Rc;
 
 use buccanet_sdk::{ChatMessage, Client, MemberInfo, RsvpAnswer};
@@ -78,6 +79,13 @@ pub enum RowEvent {
     },
     EditEvent(ChatMessage),
     CancelEvent(ChatMessage),
+    /// Add the person a message shares to the contacts; its button says how it went.
+    AddSharedContact {
+        message: ChatMessage,
+        button: gtk::Button,
+    },
+    /// Open the direct chat with a person, by person id.
+    MessagePerson(String),
 }
 
 pub type Sink = Rc<dyn Fn(RowEvent)>;
@@ -86,6 +94,8 @@ pub type Sink = Rc<dyn Fn(RowEvent)>;
 pub struct RowContext {
     sink: RefCell<Option<Sink>>,
     pub members: RefCell<Vec<MemberInfo>>,
+    /// The person ids of this person's contacts, for shared contact cards.
+    pub contacts: RefCell<HashSet<String>>,
     pub client: Client,
     pub media: Rc<MediaCache>,
     pub voice: Rc<crate::ui::media::voice::VoiceState>,
@@ -93,7 +103,14 @@ pub struct RowContext {
 
 impl RowContext {
     pub fn new(client: Client) -> Rc<Self> {
-        Rc::new(Self { sink: RefCell::new(None), members: RefCell::new(Vec::new()), client, media: Rc::default(), voice: Rc::default() })
+        Rc::new(Self {
+            sink: RefCell::new(None),
+            members: RefCell::new(Vec::new()),
+            contacts: RefCell::default(),
+            client,
+            media: Rc::default(),
+            voice: Rc::default(),
+        })
     }
 
     pub fn set_sink(&self, sink: Sink) {
