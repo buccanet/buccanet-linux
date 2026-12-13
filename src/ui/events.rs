@@ -9,7 +9,7 @@ use gtk::glib;
 use super::chat::Chat;
 use super::notifications::Notifier;
 use super::{acting, contacts, devices, invitations, plain_toast};
-use crate::i18n::{tr, tr_f};
+use crate::i18n::{ntr_f, tr, tr_f};
 use crate::session::{Host, on_runtime};
 
 /// Applies the SDK's events until the relay forgets this device.
@@ -41,8 +41,9 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
         }
         ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => chat.refresh_rooms().await,
         ClientEvent::HistoryImported { room_id, count, shared_by } => {
-            let count = count.to_string();
-            chat.toasts.add_toast(plain_toast(&tr_f("{name} shared {count} earlier messages", &[("name", &shared_by), ("count", &count)])));
+            let shared =
+                ntr_f("{name} shared {count} earlier message", "{name} shared {count} earlier messages", count, &[("name", &shared_by)]);
+            chat.toasts.add_toast(plain_toast(&shared));
             chat.refresh_rooms().await;
             reopen(chat, &room_id);
         }

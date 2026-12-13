@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 16:39+0200\n"
+"POT-Creation-Date: 2026-12-14 00:58+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -271,10 +271,12 @@ msgstr ""
 msgid "person"
 msgstr ""
 
-#: src/ui/events.rs:45
+#: src/ui/events.rs:44
 #, rust-format
-msgid "{name} shared {count} earlier messages"
-msgstr ""
+msgid "{name} shared {count} earlier message"
+msgid_plural "{name} shared {count} earlier messages"
+msgstr[0] ""
+msgstr[1] ""
 
 #: src/ui/events.rs:101
 msgid "Open Devices to compare its code."
@@ -383,19 +385,19 @@ msgstr ""
 msgid "Asked to join. The room opens once {name}'s device lets you in."
 msgstr ""
 
-#: src/ui/joining.rs:29
+#: src/ui/joining.rs:27
 msgid "Join a room"
 msgstr ""
 
-#: src/ui/joining.rs:29
+#: src/ui/joining.rs:27
 msgid "Paste an invite link to see the group before you ask to join."
 msgstr ""
 
-#: src/ui/joining.rs:30
+#: src/ui/joining.rs:28
 msgid "Invite link"
 msgstr ""
 
-#: src/ui/joining.rs:37 src/ui/lists.rs:25 src/ui/lists.rs:90 src/ui/lock.rs:66
+#: src/ui/joining.rs:35 src/ui/lists.rs:25 src/ui/lists.rs:90 src/ui/lock.rs:66
 #: src/ui/lock.rs:95 src/ui/share_contact.rs:38 src/ui/acting/delete.rs:59
 #: src/ui/acting/pins.rs:25 src/ui/acting/selection_bar.rs:32
 #: src/ui/gatherings/poll_form.rs:71 src/ui/room_info/mod.rs:52
@@ -403,70 +405,70 @@ msgstr ""
 msgid "Cancel"
 msgstr ""
 
-#: src/ui/joining.rs:37 src/ui/joining.rs:62 src/ui/joining.rs:83
+#: src/ui/joining.rs:35 src/ui/joining.rs:60 src/ui/joining.rs:81
 msgid "Ask to join"
 msgstr ""
 
-#: src/ui/joining.rs:83 src/ui/room_info/shared.rs:96
+#: src/ui/joining.rs:81 src/ui/room_info/shared.rs:96
 msgid "Open"
 msgstr ""
 
-#: src/ui/joining.rs:95
+#: src/ui/joining.rs:93
 msgid "A group without a name"
 msgstr ""
 
-#: src/ui/joining.rs:96
+#: src/ui/joining.rs:94
 #, rust-format
 msgid "{count} member"
 msgid_plural "{count} members"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/joining.rs:107
+#: src/ui/joining.rs:105
 msgid ""
 "Joining adds you to this group. Its members see your name and what you send "
 "there."
 msgstr ""
 
-#: src/ui/joining.rs:123
+#: src/ui/joining.rs:121
 msgid "You're already in this room"
 msgstr ""
 
-#: src/ui/joining.rs:123
+#: src/ui/joining.rs:121
 msgid "Open takes you to it."
 msgstr ""
 
-#: src/ui/joining.rs:125
+#: src/ui/joining.rs:123
 msgid "An admin lets you in"
 msgstr ""
 
-#: src/ui/joining.rs:125
+#: src/ui/joining.rs:123
 msgid "Your request waits until an admin of the group accepts it."
 msgstr ""
 
-#: src/ui/joining.rs:127
+#: src/ui/joining.rs:125
 msgid "You join right away"
 msgstr ""
 
-#: src/ui/joining.rs:127
+#: src/ui/joining.rs:125
 msgid "This group lets in anyone who has the link."
 msgstr ""
 
-#: src/ui/joining.rs:140
+#: src/ui/joining.rs:138
 msgid ""
 "This link expired or an admin revoked it. Ask someone in the group for a new "
 "one."
 msgstr ""
 
-#: src/ui/joining.rs:141
+#: src/ui/joining.rs:139
 msgid "No group has this link. Check that it was copied whole."
 msgstr ""
 
-#: src/ui/joining.rs:154
+#: src/ui/joining.rs:152
 msgid "Join requested."
 msgstr ""
 
-#: src/ui/joining.rs:155
+#: src/ui/joining.rs:153
 msgid "Joining. The room appears in a moment."
 msgstr ""
 
@@ -581,72 +583,76 @@ msgstr ""
 msgid "An attachment can be {size} at most."
 msgstr ""
 
-#: src/ui/notes.rs:13
-#, rust-format
-msgid "{name} joined"
-msgstr ""
-
 #: src/ui/notes.rs:14
-#, rust-format
-msgid "{name} left"
+msgid "You joined"
 msgstr ""
 
 #: src/ui/notes.rs:15
 #, rust-format
-msgid "{name} is now an admin"
+msgid "{name} joined"
 msgstr ""
 
 #: src/ui/notes.rs:16
 #, rust-format
-msgid "{name} is no longer an admin"
+msgid "{name} left"
 msgstr ""
 
 #: src/ui/notes.rs:17
 #, rust-format
-msgid "The room is now called {title}"
+msgid "{name} is now an admin"
 msgstr ""
 
 #: src/ui/notes.rs:18
-msgid "The room description changed"
+#, rust-format
+msgid "{name} is no longer an admin"
 msgstr ""
 
 #: src/ui/notes.rs:19
-msgid "The room photo changed"
+#, rust-format
+msgid "The room is now called {title}"
 msgstr ""
 
 #: src/ui/notes.rs:20
-msgid "Only admins can send messages now"
+msgid "The room description changed"
 msgstr ""
 
 #: src/ui/notes.rs:21
-msgid "Everyone can send messages now"
+msgid "The room photo changed"
 msgstr ""
 
 #: src/ui/notes.rs:22
-msgid "Messages no longer disappear"
+msgid "Only admins can send messages now"
 msgstr ""
 
 #: src/ui/notes.rs:23
+msgid "Everyone can send messages now"
+msgstr ""
+
+#: src/ui/notes.rs:24
+msgid "Messages no longer disappear"
+msgstr ""
+
+#: src/ui/notes.rs:25
 #, rust-format
 msgid "Messages now disappear after {duration}"
 msgstr ""
 
-#: src/ui/notes.rs:24
+#: src/ui/notes.rs:26
 msgid "New members now receive earlier messages"
 msgstr ""
 
-#: src/ui/notes.rs:25
+#: src/ui/notes.rs:27
 msgid "New members no longer receive earlier messages"
 msgstr ""
 
-#: src/ui/notes.rs:33
+#: src/ui/notes.rs:35
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/notes.rs:35
+#: src/ui/notes.rs:37
 #, rust-format
 msgid "{count} hour"
 msgid_plural "{count} hours"
@@ -825,7 +831,7 @@ msgstr ""
 msgid "Message {room}"
 msgstr ""
 
-#: src/ui/room_view.rs:215
+#: src/ui/room_view.rs:219
 #, rust-format
 msgid "Messages disappear after {duration}"
 msgstr ""
@@ -1077,7 +1083,8 @@ msgstr ""
 msgid "Pinned message {at} of {count}"
 msgstr ""
 
-#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:29
+#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:24
+#: src/ui/composer/context.rs:45 src/ui/conversation/bubble_parts.rs:57
 #: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:173
 msgid "You"
 msgstr ""
@@ -1115,7 +1122,7 @@ msgstr ""
 msgid "Read {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:216
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:217
 msgid "Read"
 msgstr ""
 
@@ -1124,7 +1131,7 @@ msgstr ""
 msgid "Delivered {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:215
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:216
 msgid "Delivered"
 msgstr ""
 
@@ -1150,24 +1157,32 @@ msgstr ""
 msgid "Star a message from its menu to find it here."
 msgstr ""
 
-#: src/ui/composer/context.rs:84
+#: src/ui/composer/context.rs:38
+msgid "This message was deleted. Yours goes without the quote."
+msgstr ""
+
+#: src/ui/composer/context.rs:40
+msgid "This message is no longer on this device. Yours goes without the quote."
+msgstr ""
+
+#: src/ui/composer/context.rs:101
 #, rust-format
 msgid "Reply to {name}"
 msgstr ""
 
-#: src/ui/composer/context.rs:84
+#: src/ui/composer/context.rs:101
 msgid "Remove the quote"
 msgstr ""
 
-#: src/ui/composer/context.rs:86
+#: src/ui/composer/context.rs:103
 msgid "Edit message"
 msgstr ""
 
-#: src/ui/composer/context.rs:86
+#: src/ui/composer/context.rs:103
 msgid "Enter saves the change"
 msgstr ""
 
-#: src/ui/composer/context.rs:86
+#: src/ui/composer/context.rs:103
 msgid "Cancel editing"
 msgstr ""
 
@@ -1207,7 +1222,7 @@ msgstr ""
 msgid "Attach"
 msgstr ""
 
-#: src/ui/composer/mod.rs:381
+#: src/ui/composer/mod.rs:327
 msgid "Only admins can send messages"
 msgstr ""
 
@@ -1227,7 +1242,7 @@ msgstr ""
 msgid "Stop sending"
 msgstr ""
 
-#: src/ui/conversation/attachments.rs:197 src/ui/rooms/row.rs:118
+#: src/ui/conversation/attachments.rs:197 src/ui/rooms/row.rs:120
 msgid "File"
 msgstr ""
 
@@ -1235,53 +1250,53 @@ msgstr ""
 msgid "Forwarded"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:58
-#: src/ui/conversation/bubble_parts.rs:89 src/ui/conversation/spoken.rs:13
-#: src/ui/rooms/row.rs:66
+#: src/ui/conversation/bubble_parts.rs:59
+#: src/ui/conversation/bubble_parts.rs:90 src/ui/conversation/spoken.rs:13
+#: src/ui/rooms/row.rs:68
 msgid "This message was deleted"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:178
+#: src/ui/conversation/bubble_parts.rs:179
 msgid "Update Buccanet to see this message"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:189
+#: src/ui/conversation/bubble_parts.rs:190
 msgid "Starred"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:192
+#: src/ui/conversation/bubble_parts.rs:193
 msgid "Disappears"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:195 src/ui/conversation/spoken.rs:16
+#: src/ui/conversation/bubble_parts.rs:196 src/ui/conversation/spoken.rs:16
 msgid "Edited"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:213
+#: src/ui/conversation/bubble_parts.rs:214
 msgid "Sending"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:214
+#: src/ui/conversation/bubble_parts.rs:215
 msgid "Sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:217
-#: src/ui/conversation/bubble_parts.rs:275
+#: src/ui/conversation/bubble_parts.rs:218
+#: src/ui/conversation/bubble_parts.rs:276
 msgid "Not sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:243
+#: src/ui/conversation/bubble_parts.rs:244
 #, rust-format
 msgid "{count} more reaction"
 msgid_plural "{count} more reactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/conversation/bubble_parts.rs:279
+#: src/ui/conversation/bubble_parts.rs:280
 msgid "Retry"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:279
+#: src/ui/conversation/bubble_parts.rs:280
 msgid "Discard"
 msgstr ""
 
@@ -1289,7 +1304,7 @@ msgstr ""
 msgid "Unread messages"
 msgstr ""
 
-#: src/ui/conversation/bubble.rs:175
+#: src/ui/conversation/bubble.rs:178
 msgid "Message actions"
 msgstr ""
 
@@ -1537,11 +1552,11 @@ msgstr ""
 msgid "This video is not on this computer"
 msgstr ""
 
-#: src/ui/media/preview.rs:58 src/ui/rooms/row.rs:112
+#: src/ui/media/preview.rs:58 src/ui/rooms/row.rs:114
 msgid "Photo"
 msgstr ""
 
-#: src/ui/media/preview.rs:59 src/ui/rooms/row.rs:113
+#: src/ui/media/preview.rs:59 src/ui/rooms/row.rs:115
 msgid "Video"
 msgstr ""
 
@@ -1977,97 +1992,97 @@ msgstr ""
 msgid "New list…"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:203
+#: src/ui/rooms/mod.rs:205
 msgid "Back to the rooms"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:207
+#: src/ui/rooms/mod.rs:209
 msgid "Archived"
 msgstr ""
 
-#: src/ui/rooms/mod.rs:220
+#: src/ui/rooms/mod.rs:222
 #, rust-format
 msgid "Archived · {count} room"
 msgid_plural "Archived · {count} rooms"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:36
+#: src/ui/rooms/row.rs:38
 msgid "Untitled room"
 msgstr ""
 
-#: src/ui/rooms/row.rs:42 src/ui/rooms/row.rs:195 src/ui/search/mod.rs:241
+#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:197 src/ui/search/mod.rs:241
 msgid "Locked"
 msgstr ""
 
-#: src/ui/rooms/row.rs:45 src/ui/rooms/row.rs:116
+#: src/ui/rooms/row.rs:47 src/ui/rooms/row.rs:118
 #, rust-format
 msgid "Voice message {length}"
 msgstr ""
 
-#: src/ui/rooms/row.rs:46 src/ui/rooms/row.rs:49
+#: src/ui/rooms/row.rs:48 src/ui/rooms/row.rs:51
 msgid "Draft:"
 msgstr ""
 
-#: src/ui/rooms/row.rs:52
+#: src/ui/rooms/row.rs:54
 msgid "No messages yet"
 msgstr ""
 
-#: src/ui/rooms/row.rs:58
+#: src/ui/rooms/row.rs:60
 msgid "You:"
 msgstr ""
 
-#: src/ui/rooms/row.rs:61
+#: src/ui/rooms/row.rs:63
 #, rust-format
 msgid "{name}:"
 msgstr ""
 
-#: src/ui/rooms/row.rs:95
+#: src/ui/rooms/row.rs:97
 #, rust-format
 msgid "Poll: {question}"
 msgstr ""
 
-#: src/ui/rooms/row.rs:98
+#: src/ui/rooms/row.rs:100
 #, rust-format
 msgid "Event: {title}"
 msgstr ""
 
-#: src/ui/rooms/row.rs:101
+#: src/ui/rooms/row.rs:103
 #, rust-format
 msgid "Contact: {name}"
 msgstr ""
 
-#: src/ui/rooms/row.rs:110
+#: src/ui/rooms/row.rs:112
 #, rust-format
 msgid "{count} photo"
 msgid_plural "{count} photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:136
+#: src/ui/rooms/row.rs:138
 #, rust-format
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:138
+#: src/ui/rooms/row.rs:140
 msgid "Marked unread"
 msgstr ""
 
-#: src/ui/rooms/row.rs:193
+#: src/ui/rooms/row.rs:195
 msgid "Pinned"
 msgstr ""
 
-#: src/ui/rooms/row.rs:194
+#: src/ui/rooms/row.rs:196
 msgid "Muted"
 msgstr ""
 
-#: src/ui/rooms/row.rs:237
+#: src/ui/rooms/row.rs:239
 msgid "You were mentioned"
 msgstr ""
 
-#: src/ui/rooms/row.rs:250
+#: src/ui/rooms/row.rs:252
 msgid "Marked as unread"
 msgstr ""
 

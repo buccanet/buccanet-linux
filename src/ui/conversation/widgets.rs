@@ -35,7 +35,7 @@ pub fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
             }
             other => {
                 item.set_focusable(false);
-                item.set_accessible_label(&bubble::spoken_row(other));
+                item.set_accessible_label(&bubble::spoken_row(other, &context));
                 slot.set_widget_name("");
             }
         }

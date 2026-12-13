@@ -8,8 +8,10 @@ use crate::i18n::{ntr_f, tr, tr_f};
 const DAY_SECS: u32 = 86_400;
 const HOUR_SECS: u32 = 3_600;
 
-pub fn note(event: &SystemEvent) -> String {
+/// The note for `event`, seen from the device `own_device`: its own arrival reads "You joined".
+pub fn note(event: &SystemEvent, own_device: &str) -> String {
     match event {
+        SystemEvent::MemberJoined { device_id, .. } if device_id == own_device => tr("You joined"),
         SystemEvent::MemberJoined { name, .. } => tr_f("{name} joined", &[("name", name)]),
         SystemEvent::MemberLeft { name, .. } => tr_f("{name} left", &[("name", name)]),
         SystemEvent::AdminAdded { name, .. } => tr_f("{name} is now an admin", &[("name", name)]),
@@ -49,7 +51,8 @@ mod tests {
 
     #[test]
     fn a_setting_change_names_the_new_value() {
-        assert_eq!(note(&SystemEvent::Disappearing { secs: 90 * 86_400 }), "Messages now disappear after 90 days");
-        assert_eq!(note(&SystemEvent::MemberJoined { device_id: "d".into(), name: "Ada".into() }), "Ada joined");
+        assert_eq!(note(&SystemEvent::Disappearing { secs: 90 * 86_400 }, "me"), "Messages now disappear after 90 days");
+        assert_eq!(note(&SystemEvent::MemberJoined { device_id: "d".into(), name: "Ada".into() }, "me"), "Ada joined");
+        assert_eq!(note(&SystemEvent::MemberJoined { device_id: "me".into(), name: "Lina".into() }, "me"), "You joined");
     }
 }

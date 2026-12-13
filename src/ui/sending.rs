@@ -23,7 +23,7 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
             match request {
                 Request::Typing { room_id, active } => composing(&chat.client, room_id, active, false),
                 Request::Recording { room_id, active } => composing(&chat.client, room_id, active, true),
-                Request::Draft { room_id, text } => keep_draft(&chat.client, room_id, text).await,
+                Request::Draft { room_id, text, reply_to } => keep_draft(&chat.client, room_id, text, reply_to).await,
                 Request::Send { room_id, text, reply_to, preview } => send(&chat, room_id, text, reply_to, preview).await,
                 Request::Edit { room_id, message_id, text } => edit(&chat, room_id, message_id, text).await,
                 Request::Media { room_id, caption, drafts } => send_media(&chat, room_id, caption, drafts).await,
@@ -45,9 +45,9 @@ fn composing(client: &Client, room_id: String, active: bool, voice: bool) {
     });
 }
 
-async fn keep_draft(client: &Client, room_id: String, text: String) {
+async fn keep_draft(client: &Client, room_id: String, text: String, reply_to: Option<String>) {
     let client = client.clone();
-    if let Err(error) = on_runtime(async move { client.set_draft(&room_id, &text).await }).await {
+    if let Err(error) = on_runtime(async move { client.set_draft(&room_id, &text, reply_to.as_deref()).await }).await {
         eprintln!("buccanet: draft not kept: {error}");
     }
 }

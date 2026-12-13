@@ -18,6 +18,8 @@ pub struct RoomRow {
     pub photo: Option<gdk::Texture>,
     /// The length of the room's voice draft, when it keeps one.
     pub voice_draft: Option<u64>,
+    /// This device, whose own arrival reads "You joined".
+    pub own_device: String,
 }
 
 /// The preview line: who wrote, or that it is a draft, an icon of what the message carries,
@@ -37,7 +39,7 @@ pub fn room_name(room: &RoomInfo) -> String {
 }
 
 /// `voice_draft` is the length of the room's voice draft, when it keeps one.
-pub fn preview(room: &RoomInfo, voice_draft: Option<u64>) -> Preview {
+pub fn preview(room: &RoomInfo, voice_draft: Option<u64>, own_device: &str) -> Preview {
     if room.locked {
         return Preview { text: tr("Locked"), ..Preview::default() };
     }
@@ -52,7 +54,7 @@ pub fn preview(room: &RoomInfo, voice_draft: Option<u64>) -> Preview {
         return Preview { text: tr("No messages yet"), ..Preview::default() };
     };
     if let Some(event) = &message.system {
-        return Preview { text: crate::ui::notes::note(event), system: true, ..Preview::default() };
+        return Preview { text: crate::ui::notes::note(event, own_device), system: true, ..Preview::default() };
     }
     let prefix = if message.own {
         Some(tr("You:"))
@@ -126,7 +128,7 @@ fn one_line(text: &str) -> String {
 /// What a screen reader says for a room: its name, its preview, and how much waits unread.
 pub fn spoken(row: &RoomRow) -> String {
     let room = &row.room;
-    let shown = preview(room, row.voice_draft);
+    let shown = preview(room, row.voice_draft, &row.own_device);
     let mut parts = vec![room_name(room)];
     parts.push(match &shown.prefix {
         Some(prefix) => format!("{prefix} {}", shown.text),
@@ -155,7 +157,7 @@ pub fn fill(slot: &gtk::Box, row: &RoomRow) {
         .css_classes(["room-lines"])
         .build();
     lines.append(&title_line(room, &name));
-    lines.append(&preview_line(room, row.voice_draft));
+    lines.append(&preview_line(row));
     slot.append(&avatar);
     slot.append(&lines);
 }
@@ -196,9 +198,9 @@ fn state_icons(room: &RoomInfo) -> [(bool, &'static str, String); 3] {
     ]
 }
 
-fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
+fn preview_line(row: &RoomRow) -> gtk::Box {
     let line = gtk::Box::builder().css_classes(["room-preview-line"]).build();
-    let preview = preview(room, voice_draft);
+    let preview = preview(&row.room, row.voice_draft, &row.own_device);
     if let Some(prefix) = &preview.prefix {
         let label = gtk::Label::builder().label(prefix).max_width_chars(12).ellipsize(gtk::pango::EllipsizeMode::End).build();
         label.add_css_class(if preview.draft { "draft-prefix" } else { "dim-label" });
@@ -219,7 +221,7 @@ fn preview_line(room: &RoomInfo, voice_draft: Option<u64>) -> gtk::Box {
         text.add_css_class("system-preview");
     }
     line.append(&text);
-    for badge in badges(room) {
+    for badge in badges(&row.room) {
         line.append(&badge);
     }
     line
@@ -282,25 +284,25 @@ mod tests {
 
     #[test]
     fn a_group_names_the_author_by_first_name() {
-        let shown = preview(&room(None, Some(("Ada Lovelace", false)), None), None);
+        let shown = preview(&room(None, Some(("Ada Lovelace", false)), None), None, "me");
         assert_eq!((shown.prefix.as_deref(), shown.text.as_str()), (Some("Ada:"), "Hello there"));
     }
 
     #[test]
     fn the_person_reads_you_and_a_direct_chat_names_nobody() {
-        assert_eq!(preview(&room(None, Some(("Me", true)), None), None).prefix.as_deref(), Some("You:"));
-        assert_eq!(preview(&room(Some("p"), Some(("Ada", false)), None), None).prefix, None);
+        assert_eq!(preview(&room(None, Some(("Me", true)), None), None, "me").prefix.as_deref(), Some("You:"));
+        assert_eq!(preview(&room(Some("p"), Some(("Ada", false)), None), None, "me").prefix, None);
     }
 
     #[test]
     fn a_draft_takes_the_place_of_the_newest_message() {
-        let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None);
+        let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None, "me");
         assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true, ..Preview::default() });
     }
 
     #[test]
     fn a_voice_draft_shows_with_its_length() {
-        let shown = preview(&room(None, Some(("Ada", false)), Some("half")), Some(5_000));
+        let shown = preview(&room(None, Some(("Ada", false)), Some("half")), Some(5_000), "me");
         let expected = Preview {
             prefix: Some("Draft:".into()),
             text: "Voice message 0:05".into(),
@@ -323,7 +325,7 @@ mod tests {
                 .expect("an attachment"),
             ];
         }
-        let shown = preview(&photo, None);
+        let shown = preview(&photo, None, "me");
         assert_eq!((shown.icon, shown.text.as_str()), (Some("image-x-generic-symbolic"), "Photo"));
     }
 }

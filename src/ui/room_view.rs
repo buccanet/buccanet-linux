@@ -107,7 +107,7 @@ impl Chat {
         *self.selected.borrow_mut() = Some(room_id.to_string());
         self.room_list.select(Some(room_id));
         self.conversation.close();
-        self.composer.switch_to(None, None);
+        self.composer.switch_to(None, None, None);
         self.pinned.hide();
         self.stranger.show(None);
         self.show_room_buttons(false);
@@ -149,7 +149,7 @@ impl Chat {
         }
         *self.selected.borrow_mut() = Some(room_id.to_string());
         self.room_list.select(Some(room_id));
-        self.composer.switch_to(Some(room_id), room.draft.as_deref());
+        self.composer.switch_to(Some(room_id), room.draft.as_deref(), room.draft_reply.as_ref());
         self.content.set_visible_child_name("conversation");
         self.show_room_buttons(true);
         self.update_header();
@@ -178,7 +178,11 @@ impl Chat {
             // A room locked from another device closes here too.
             (Some(id), _)
                 if self.content.visible_child_name().as_deref() == Some("conversation") && self.stays_locked(&id, false, None) => {}
-            (Some(_), _) => self.update_header(),
+            (Some(id), _) => {
+                let stored = rooms.iter().find(|room| room.room_id == id).and_then(|room| room.draft_reply.as_ref());
+                self.composer.follow_reply(&id, stored);
+                self.update_header();
+            }
             (None, Some(first)) => self.open_room(&first.room_id, false),
             (None, None) => self.close_room(),
         }
@@ -188,7 +192,7 @@ impl Chat {
         *self.selected.borrow_mut() = None;
         selection_bar::finish(self);
         self.conversation.close();
-        self.composer.switch_to(None, None);
+        self.composer.switch_to(None, None, None);
         self.content.set_visible_child_name("empty");
         self.title.set_title("");
         self.title.set_subtitle("");

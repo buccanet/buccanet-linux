@@ -133,6 +133,7 @@ impl RoomList {
     fn redraw(&self, selected: Option<&str>) {
         let photos = self.photos.borrow();
         let filter = self.filter.borrow().clone();
+        let own_device = self.client.device_id();
         let rows = self
             .rooms
             .borrow()
@@ -142,6 +143,7 @@ impl RoomList {
                 room: room.clone(),
                 photo: photo_of(room).and_then(|(key, _)| photos.get(&key).cloned().flatten()),
                 voice_draft: crate::ui::media::voice::drafts::length_ms(&room.room_id),
+                own_device: own_device.clone(),
             })
             .collect();
         drop(photos);

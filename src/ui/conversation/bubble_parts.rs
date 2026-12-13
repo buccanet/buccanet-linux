@@ -54,7 +54,8 @@ pub fn forwarded() -> gtk::Box {
 /// The quoted message: author and excerpt; a tap goes to it when it can be shown.
 pub fn quote(quoted: &Quote, context: &Rc<RowContext>) -> gtk::Button {
     let card = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["quote"]).build();
-    card.append(&gtk::Label::builder().label(&quoted.author_name).xalign(0.0).css_classes(["caption-heading", "accent"]).build());
+    let author = if quoted.own { tr("You") } else { quoted.author_name.clone() };
+    card.append(&gtk::Label::builder().label(author).xalign(0.0).css_classes(["caption-heading", "accent"]).build());
     let excerpt = if quoted.deleted { tr("This message was deleted") } else { rich_text::plain(&quoted.excerpt) };
     let excerpt = gtk::Label::builder()
         .label(excerpt)

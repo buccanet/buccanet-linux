@@ -28,7 +28,7 @@ pub fn fill(slot: &gtk::Box, row: &Row, context: &Rc<RowContext>) {
     let widget: gtk::Widget = match row {
         Row::Day(day) => day_separator(*day).upcast(),
         Row::Unread => unread_separator().upcast(),
-        Row::System(message) => system_note(message).upcast(),
+        Row::System(message) => system_note(message, context).upcast(),
         Row::Message(entry) => message_row(entry, context).upcast(),
     };
     slot.append(&widget);
@@ -36,11 +36,11 @@ pub fn fill(slot: &gtk::Box, row: &Row, context: &Rc<RowContext>) {
 
 /// What a screen reader says for a row that is not a message: the day, the unread mark, or the
 /// note.
-pub fn spoken_row(row: &Row) -> String {
+pub fn spoken_row(row: &Row, context: &RowContext) -> String {
     match row {
         Row::Day(day) => format::day_label(*day, Day::of(&format::now())),
         Row::Unread => tr("Unread messages"),
-        Row::System(message) => message.system.as_ref().map(notes::note).unwrap_or_default(),
+        Row::System(message) => system_text(message, context),
         Row::Message(entry) => super::spoken::spoken(&entry.message),
     }
 }
@@ -65,11 +65,14 @@ fn rule() -> gtk::Separator {
     gtk::Separator::builder().hexpand(true).valign(gtk::Align::Center).build()
 }
 
+fn system_text(message: &ChatMessage, context: &RowContext) -> String {
+    message.system.as_ref().map(|event| notes::note(event, &context.client.device_id())).unwrap_or_default()
+}
+
 /// What happened to the room, centred and quiet.
-fn system_note(message: &ChatMessage) -> gtk::Label {
-    let text = message.system.as_ref().map(notes::note).unwrap_or_default();
+fn system_note(message: &ChatMessage, context: &RowContext) -> gtk::Label {
     gtk::Label::builder()
-        .label(text)
+        .label(system_text(message, context))
         .halign(gtk::Align::Center)
         .justify(gtk::Justification::Center)
         .wrap(true)

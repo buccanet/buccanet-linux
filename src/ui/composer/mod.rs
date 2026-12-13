@@ -5,6 +5,7 @@
 //! everything else. `context` holds the reply and edit banner, `mentions` the member picker.
 
 mod context;
+mod drafting;
 mod emoji;
 pub mod emoji_use;
 mod link_card;
@@ -32,8 +33,8 @@ const DRAFT_PAUSE: Duration = Duration::from_millis(400);
 
 /// What the composer asks of the app.
 pub enum Request {
-    /// Keep this draft for the room; a blank one clears it.
-    Draft { room_id: String, text: String },
+    /// Keep this draft for the room, with the message it answers; a blank text clears it.
+    Draft { room_id: String, text: String, reply_to: Option<String> },
     /// Send this text to the room, as a reply when `reply_to` names a message, with the
     /// preview of its first link when one was made.
     Send { room_id: String, text: String, reply_to: Option<String>, preview: Option<LinkPreview> },
@@ -236,54 +237,13 @@ impl Composer {
         }
         self.drafts.borrow_mut().insert(room_id.clone(), text.clone());
         let _ = self.requests.try_send(Request::Typing { room_id: room_id.clone(), active: !text.is_empty() });
-        if let Some(pending) = self.pause.take() {
-            pending.remove();
-        }
-        let weak = Rc::downgrade(self);
-        let source = glib::timeout_add_local_once(DRAFT_PAUSE, move || {
-            if let Some(composer) = weak.upgrade() {
-                composer.pause.replace(None);
-                let _ = composer.requests.try_send(Request::Draft { room_id, text });
-            }
-        });
-        self.pause.replace(Some(source));
-    }
-
-    /// Keeps the open room's draft now rather than after the pause.
-    fn keep_draft(&self) {
-        let Some(pending) = self.pause.take() else { return };
-        pending.remove();
-        if let Some(room_id) = self.room.borrow().clone() {
-            let _ = self.requests.try_send(Request::Draft { room_id, text: self.text() });
-        }
+        self.schedule_draft(room_id, text);
     }
 
     /// Names where the text goes, in the empty field and for screen readers.
     pub fn set_placeholder(&self, placeholder: &str) {
         self.placeholder.set_label(placeholder);
         self.field.update_property(&[gtk::accessible::Property::Label(placeholder)]);
-    }
-
-    /// Moves to another room: the draft of the room left is kept, the new room's comes back.
-    pub fn switch_to(&self, room_id: Option<&str>, stored_draft: Option<&str>) {
-        if self.room.borrow().as_deref() == room_id {
-            return;
-        }
-        self.keep_draft();
-        self.keep_voice_draft();
-        self.picker.close();
-        *self.room.borrow_mut() = room_id.map(str::to_string);
-        self.show_voice_draft();
-        let context = self.current_context();
-        let draft = match &context {
-            Some(Context::Edit { .. }) => None,
-            _ => room_id.and_then(|id| self.drafts.borrow().get(id).cloned()).or(stored_draft.map(str::to_string)),
-        };
-        if context.is_none() || draft.is_some() {
-            self.write(&draft.unwrap_or_default());
-        }
-        self.banner.show(context.as_ref());
-        self.widget.set_visible(room_id.is_some());
     }
 
     fn write(&self, text: &str) {
@@ -301,6 +261,7 @@ impl Composer {
         let context = Context::reply(message);
         self.banner.show(Some(&context));
         self.contexts.borrow_mut().insert(room, context);
+        self.keep_draft_now();
         self.focus();
     }
 
@@ -322,10 +283,12 @@ impl Composer {
     fn drop_context(&self) {
         let Some(room) = self.room.borrow().clone() else { return };
         let dropped = self.contexts.borrow_mut().remove(&room);
-        if let Some(Context::Edit { before, .. }) = dropped {
-            self.write(&before);
-        }
         self.banner.show(None);
+        match dropped {
+            Some(Context::Edit { before, .. }) => self.write(&before),
+            Some(Context::Reply { .. }) => self.keep_draft_now(),
+            None => {}
+        }
     }
 
     /// Sends the text as written, or saves the edit; a blank text sends nothing. The field
@@ -352,26 +315,9 @@ impl Composer {
         }
         self.drafts.borrow_mut().remove(&room_id);
         self.write("");
-        let reply_to = match context {
-            Some(Context::Reply { message_id, .. }) => Some(message_id),
-            _ => None,
-        };
+        let reply_to = context.as_ref().and_then(Context::answering).map(str::to_string);
         let _ = self.requests.try_send(Request::Typing { room_id: room_id.clone(), active: false });
         let _ = self.requests.try_send(Request::Send { room_id, text, reply_to, preview });
-    }
-
-    /// A text that could not be queued comes back to its room's field, above anything the
-    /// person wrote since.
-    pub fn give_back(&self, room_id: &str, text: &str) {
-        if self.room.borrow().as_deref() != Some(room_id) {
-            let mut drafts = self.drafts.borrow_mut();
-            let draft = drafts.entry(room_id.to_string()).or_default();
-            *draft = if draft.is_empty() { text.to_string() } else { format!("{text}\n{draft}") };
-            return;
-        }
-        let current = self.text();
-        let restored = if current.is_empty() { text.to_string() } else { format!("{text}\n{current}") };
-        self.field.buffer().set_text(&restored);
     }
 
     /// Where only admins write, a notice takes the field's place; reactions and votes still work.

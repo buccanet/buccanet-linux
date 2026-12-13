@@ -2,7 +2,7 @@
 //! the field, or an edit, shown as a banner with Cancel. Each room keeps its own. The field's
 //! own area is built here too.
 
-use buccanet_sdk::ChatMessage;
+use buccanet_sdk::{ChatMessage, Quote};
 use gtk::prelude::*;
 
 use crate::i18n::{tr, tr_f};
@@ -12,16 +12,11 @@ const EXCERPT_CHARS: usize = 120;
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Context {
-    Reply {
-        message_id: String,
-        author: String,
-        excerpt: String,
-    },
+    /// `gone` when the message answered was deleted or left this device: the text then goes
+    /// without the quote, as the card says.
+    Reply { message_id: String, author: String, excerpt: String, gone: bool },
     /// `before` is what the field held when editing started, given back after.
-    Edit {
-        message_id: String,
-        before: String,
-    },
+    Edit { message_id: String, before: String },
 }
 
 impl Context {
@@ -34,7 +29,29 @@ impl Context {
             .chars()
             .take(EXCERPT_CHARS)
             .collect();
-        Self::Reply { message_id: message.id.clone(), author, excerpt }
+        Self::Reply { message_id: message.id.clone(), author, excerpt, gone: false }
+    }
+
+    /// The reply a stored draft answers, as the core describes it now.
+    pub fn from_quote(quote: &Quote) -> Self {
+        let excerpt = if quote.deleted {
+            tr("This message was deleted. Yours goes without the quote.")
+        } else if !quote.available {
+            tr("This message is no longer on this device. Yours goes without the quote.")
+        } else {
+            quote.excerpt.chars().take(EXCERPT_CHARS).collect()
+        };
+        let gone = quote.deleted || !quote.available;
+        let author = if quote.own { tr("You") } else { quote.author_name.clone() };
+        Self::Reply { message_id: quote.id.clone(), author, excerpt, gone }
+    }
+
+    /// The message a reply answers, while it is there to answer.
+    pub fn answering(&self) -> Option<&str> {
+        match self {
+            Self::Reply { message_id, gone: false, .. } => Some(message_id),
+            _ => None,
+        }
     }
 }
 
