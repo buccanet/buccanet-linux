@@ -96,6 +96,7 @@ fn open_menu(chat: &Rc<Chat>, anchor: gtk::Widget, message: ChatMessage) {
     glib::spawn_future_local(async move {
         let (room, id) = (message.room_id.clone(), message.id.clone());
         let allowed = on_runtime(async move { client.message_actions(&room, &id).await }).await;
+        super::timings::report("message actions", started);
         match allowed {
             Ok(allowed) if anchor.is_mapped() => {
                 menu::open(&chat, &anchor, &message, allowed);

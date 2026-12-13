@@ -16,6 +16,13 @@ use crate::ui::chat::Chat;
 /// The emoji of the react bar, the first also sent by a double tap.
 pub const QUICK_EMOJI: [&str; 6] = ["👍", "❤️", "😂", "😮", "😢", "🙏"];
 
+/// Readies the classes the menu is made of while the app starts, so the first menu opens within
+/// the local feedback budget instead of paying for them then.
+pub fn prepare() {
+    gtk::PopoverMenu::ensure_type();
+    gtk::EmojiChooser::ensure_type();
+}
+
 /// Opens the menu of `message` on `anchor`, its bubble.
 pub fn open(chat: &Rc<Chat>, anchor: &gtk::Widget, message: &ChatMessage, allowed: MessageActions) {
     let menu = gio::Menu::new();

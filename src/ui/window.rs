@@ -16,6 +16,7 @@ pub fn build(app: &adw::Application) {
     let toasts = adw::ToastOverlay::new();
     window.set_content(Some(&toasts));
     window.present();
+    super::acting::menu::prepare();
     let (sender, receiver) = async_channel::unbounded::<ClientEvent>();
     let host = session::host(sender);
     glib::spawn_future_local(glib::clone!(
