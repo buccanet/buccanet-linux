@@ -46,6 +46,14 @@ impl Context {
         Self::Reply { message_id: quote.id.clone(), author, excerpt, gone }
     }
 
+    /// The message a reply quotes, gone or not: the draft keeps it so the card comes back.
+    pub fn quoting(&self) -> Option<&str> {
+        match self {
+            Self::Reply { message_id, .. } => Some(message_id),
+            Self::Edit { .. } => None,
+        }
+    }
+
     /// The message a reply answers, while it is there to answer.
     pub fn answering(&self) -> Option<&str> {
         match self {

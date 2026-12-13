@@ -12,9 +12,9 @@ use gtk::prelude::*;
 use super::{Composer, Context, DRAFT_PAUSE, Request};
 
 impl Composer {
-    /// The message the open room's text answers, while there is one to answer.
+    /// The message the open room's draft quotes, kept while it shows as deleted too.
     fn reply_id(&self) -> Option<String> {
-        self.current_context().as_ref().and_then(Context::answering).map(str::to_string)
+        self.current_context().as_ref().and_then(Context::quoting).map(str::to_string)
     }
 
     /// Keeps the draft once typing pauses, replacing any keeping still waiting.
