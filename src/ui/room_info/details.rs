@@ -1,7 +1,7 @@
 //! The room's details: its photo, title and description, its members with their role and
 //! whether they are verified, the notification level and the lock, the look, and for admins who
-//! may write, how long messages last and whether new members receive earlier messages. A second
-//! page gathers what the room shared.
+//! may write, how long messages last, whether new members receive earlier messages and the invite
+//! links they made, with Revoke. A second page gathers what the room shared.
 
 use std::rc::Rc;
 
@@ -35,6 +35,7 @@ fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo)
     page.add(&for_you(chat, dialog, room));
     if room.admin {
         page.add(&super::settings::group(chat, dialog, room));
+        page.add(&super::invite_links::group(chat, dialog, room));
     }
     page.add(&leave_group(chat, dialog, room));
     page

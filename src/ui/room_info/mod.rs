@@ -2,6 +2,7 @@
 //! what an admin may do to a member.
 
 mod details;
+mod invite_links;
 mod member;
 pub mod report;
 pub mod rows;

@@ -7,6 +7,8 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
+// The relay's codes for a link that expired or was revoked, and for one it never made.
+use buccanet_protocol::api::codes::{INVITE_EXPIRED, NOT_FOUND};
 use buccanet_sdk::{RoomPreview, SdkError};
 use gtk::glib;
 
@@ -16,8 +18,6 @@ use super::format;
 use crate::i18n::{ntr_f, tr};
 use crate::session::on_runtime;
 
-/// The relay's code for a link that expired or that an admin revoked.
-const INVITE_EXPIRED_CODE: &str = buccanet_protocol::api::codes::INVITE_EXPIRED;
 /// Typing pauses this long before the link is looked up.
 const SETTLE: Duration = Duration::from_millis(300);
 
@@ -41,10 +41,10 @@ pub fn open(chat: &Rc<Chat>) {
     let shown: Shown = Rc::default();
     watch(chat, &dialog, &entry, &preview, &shown);
     let handler = chat.clone();
-    dialog.connect_response(Some("confirm"), move |_, _| {
-        if let Some((link, seen)) = shown.borrow().clone() {
-            ask(&handler, link, seen.approval);
-        }
+    dialog.connect_response(Some("confirm"), move |_, _| match shown.borrow().clone() {
+        Some((_, seen)) if seen.joined => handler.open_room(&seen.room_id, true),
+        Some((link, seen)) => ask(&handler, link, seen.approval),
+        None => {}
     });
     dialog.present(Some(&chat.toasts));
     focus_later(&entry);
@@ -59,6 +59,7 @@ fn watch(chat: &Rc<Chat>, dialog: &adw::AlertDialog, entry: &adw::EntryRow, prev
         edits.set(edit);
         shown.replace(None);
         dialog.set_response_enabled("confirm", false);
+        dialog.set_response_label("confirm", &tr("Ask to join"));
         super::clear_box(&preview);
         let link = entry.text().trim().to_string();
         if link.is_empty() {
@@ -79,6 +80,7 @@ fn watch(chat: &Rc<Chat>, dialog: &adw::AlertDialog, entry: &adw::EntryRow, prev
             match answer {
                 Ok(seen) => {
                     preview.append(&summary(&seen));
+                    dialog.set_response_label("confirm", &if seen.joined { tr("Open") } else { tr("Ask to join") });
                     dialog.set_response_enabled("confirm", true);
                     shown.replace(Some((link, seen)));
                 }
@@ -94,11 +96,7 @@ fn summary(seen: &RoomPreview) -> gtk::Widget {
     let members = ntr_f("{count} member", "{count} members", seen.member_count, &[("count", &seen.member_count.to_string())]);
     let group = adw::ActionRow::builder().title(&name).subtitle(&members).use_markup(false).build();
     group.add_prefix(&adw::Avatar::builder().size(40).text(&name).show_initials(true).build());
-    let (door, door_detail) = if seen.approval {
-        (tr("An admin lets you in"), tr("Your request waits until an admin of the group accepts it."))
-    } else {
-        (tr("You join right away"), tr("This group lets in anyone who has the link."))
-    };
+    let (door, door_detail) = door(seen);
     let rows = gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build();
     rows.append(&group);
     rows.append(&detail_row("system-users-symbolic", &door, &door_detail));
@@ -113,8 +111,21 @@ fn summary(seen: &RoomPreview) -> gtk::Widget {
         .build();
     let summary = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).build();
     summary.append(&rows);
-    summary.append(&note);
+    if !seen.joined {
+        summary.append(&note);
+    }
     summary.upcast()
+}
+
+/// What happens on the way in: nothing for a member, an admin's decision, or none.
+fn door(seen: &RoomPreview) -> (String, String) {
+    if seen.joined {
+        (tr("You're already in this room"), tr("Open takes you to it."))
+    } else if seen.approval {
+        (tr("An admin lets you in"), tr("Your request waits until an admin of the group accepts it."))
+    } else {
+        (tr("You join right away"), tr("This group lets in anyone who has the link."))
+    }
 }
 
 fn detail_row(icon: &str, title: &str, subtitle: &str) -> adw::ActionRow {
@@ -126,7 +137,8 @@ fn detail_row(icon: &str, title: &str, subtitle: &str) -> adw::ActionRow {
 /// Why the link leads nowhere, in a sentence the person can act on.
 fn refusal(error: &SdkError) -> gtk::Widget {
     let text = match error.code() {
-        Some(INVITE_EXPIRED_CODE) => tr("This link expired or an admin revoked it. Ask someone in the group for a new one."),
+        Some(INVITE_EXPIRED) => tr("This link expired or an admin revoked it. Ask someone in the group for a new one."),
+        Some(NOT_FOUND) => tr("No group has this link. Check that it was copied whole."),
         _ => super::failure_text(error),
     };
     let label = gtk::Label::builder().label(text).wrap(true).xalign(0.0).css_classes(["error"]).build();
