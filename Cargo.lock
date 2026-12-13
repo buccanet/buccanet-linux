@@ -383,7 +383,6 @@ version = "0.1.0"
 dependencies = [
  "argon2",
  "async-channel",
- "buccanet-protocol",
  "buccanet-sdk",
  "gettext-rs",
  "glib-build-tools",

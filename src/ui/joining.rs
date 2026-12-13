@@ -7,9 +7,7 @@ use std::rc::Rc;
 use std::time::Duration;
 
 use adw::prelude::*;
-// The relay's codes for a link that expired or was revoked, and for one it never made.
-use buccanet_protocol::api::codes::{INVITE_EXPIRED, NOT_FOUND};
-use buccanet_sdk::{RoomPreview, SdkError};
+use buccanet_sdk::{INVITE_EXPIRED_CODE, NOT_FOUND_CODE, RoomPreview, SdkError};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -137,8 +135,8 @@ fn detail_row(icon: &str, title: &str, subtitle: &str) -> adw::ActionRow {
 /// Why the link leads nowhere, in a sentence the person can act on.
 fn refusal(error: &SdkError) -> gtk::Widget {
     let text = match error.code() {
-        Some(INVITE_EXPIRED) => tr("This link expired or an admin revoked it. Ask someone in the group for a new one."),
-        Some(NOT_FOUND) => tr("No group has this link. Check that it was copied whole."),
+        Some(INVITE_EXPIRED_CODE) => tr("This link expired or an admin revoked it. Ask someone in the group for a new one."),
+        Some(NOT_FOUND_CODE) => tr("No group has this link. Check that it was copied whole."),
         _ => super::failure_text(error),
     };
     let label = gtk::Label::builder().label(text).wrap(true).xalign(0.0).css_classes(["error"]).build();
