@@ -37,6 +37,100 @@
   --pill-mine-bg-color: color-mix(in srgb, var(--accent-bg-color) 25%, var(--view-bg-color));
   --pill-mine-edge-color: var(--accent-color);
   --motion-quick: 180ms;
+  /* A message coming in, and a menu opening from its origin. */
+  --motion-arrive: 180ms;
+  --motion-menu: 150ms;
+
+  /* Small controls: what the pointer may hit around an icon of 16 to 24 px, and the drawn
+     circle of a filled control inside it. */
+  --hit-area: 44px;
+  --control-visual: 34px;
+
+  /* Optical corrections: shapes whose weight sits off their box's centre. The play triangle
+     leans right of its box, the paper plane down and to the left. */
+  --optical-play-x: 2px;
+  --optical-send-x: 1px;
+  --optical-send-y: -1px;
+}
+
+/* A message that just came in rises into place; with animations off (reduced motion in the
+   system's settings) GTK shows it at once. */
+.message-row.arriving {
+  animation: message-arrive var(--motion-arrive) ease-out;
+}
+
+@keyframes message-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The message menu grows from its anchor. */
+popover#message-menu > contents {
+  animation: menu-open var(--motion-menu) ease-out;
+}
+
+@keyframes menu-open {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* An invisible area around small icon controls, wider than their drawing. */
+button.hit-area,
+menubutton.hit-area > button {
+  min-width: var(--hit-area);
+  min-height: var(--hit-area);
+  padding: 0;
+}
+
+/* A filled control: the whole hit area answers, the drawn circle stays its own size. */
+button.hit-area-filled {
+  min-width: var(--hit-area);
+  min-height: var(--hit-area);
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+
+button.hit-area-filled > image {
+  min-width: var(--control-visual);
+  min-height: var(--control-visual);
+  border-radius: var(--radius-pill);
+  background-color: var(--accent-bg-color);
+  color: var(--accent-fg-color);
+  transition: background-color var(--motion-quick) ease-out;
+}
+
+button.hit-area-filled:hover > image {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 88%, white);
+}
+
+button.hit-area-filled:active > image {
+  background-color: color-mix(in srgb, var(--accent-bg-color) 80%, black);
+}
+
+button.hit-area-filled:disabled > image {
+  opacity: var(--dimmed-opacity);
+}
+
+.voice-play image {
+  -gtk-icon-transform: translate(var(--optical-play-x), 0);
+}
+
+#send image,
+#recording-send image {
+  -gtk-icon-transform: translate(var(--optical-send-x), var(--optical-send-y));
 }
 
 /* Sidebar */
@@ -792,4 +886,24 @@
   border-radius: 999px;
   background: alpha(currentColor, 0.08);
   border-spacing: var(--space-1);
+}
+
+/* The gallery of recent photos and videos: square cells, the picked ones ringed. */
+.gallery > child {
+  padding: var(--space-1);
+  border-radius: var(--space-2);
+}
+
+.gallery > child:selected {
+  background-color: var(--accent-bg-color);
+}
+
+.gallery-cell {
+  border-radius: var(--space-1);
+}
+
+.gallery-badge {
+  margin: var(--space-1);
+  color: white;
+  -gtk-icon-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
 }

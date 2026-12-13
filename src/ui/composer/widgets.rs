@@ -21,7 +21,7 @@ pub(super) fn send_button() -> gtk::Button {
         .tooltip_text(tr("Send"))
         .valign(gtk::Align::End)
         .sensitive(false)
-        .css_classes(["suggested-action", "circular"])
+        .css_classes(["hit-area-filled"])
         .build();
     send.set_widget_name("send");
     send
@@ -32,7 +32,7 @@ pub(super) fn emoji_button() -> gtk::Button {
         .icon_name("face-smile-symbolic")
         .tooltip_text(tr("Emoji"))
         .valign(gtk::Align::End)
-        .css_classes(["flat", "circular"])
+        .css_classes(["flat", "circular", "hit-area"])
         .build();
     button.update_property(&[gtk::accessible::Property::Label(&tr("Emoji"))]);
     button.set_widget_name("emoji");

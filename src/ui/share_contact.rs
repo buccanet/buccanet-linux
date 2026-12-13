@@ -55,19 +55,18 @@ fn send(chat: &Rc<Chat>, room_id: String, person: String) {
 /// Adds the person a message shares to the contacts; its button says so once done.
 pub fn add(chat: &Rc<Chat>, message: &ChatMessage, button: &gtk::Button) {
     let Some(shared) = &message.contact else { return };
-    button.set_sensitive(false);
+    let busy = super::busy::Busy::start(button);
     let (chat, client, room, id, name) =
         (chat.clone(), chat.client.clone(), message.room_id.clone(), message.id.clone(), shared.name.clone());
-    let button = button.clone();
     glib::spawn_future_local(async move {
         match on_runtime(async move { client.add_shared_contact(&room, &id).await }).await {
             Ok(list) => {
                 contacts::updated(&chat, list);
-                button.set_label(&tr("In your contacts"));
+                busy.finish(&tr("In your contacts"));
                 chat.toasts.add_toast(plain_toast(&tr_f("{name} is now a contact.", &[("name", &name)])));
             }
             Err(error) => {
-                button.set_sensitive(true);
+                drop(busy);
                 chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
             }
         }

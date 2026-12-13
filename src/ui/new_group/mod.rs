@@ -112,7 +112,7 @@ impl Flow {
 
     /// The core checks the whole draft first: a refusal leaves the steps as they are.
     fn create_group(self: &Rc<Self>) {
-        self.create.set_sensitive(false);
+        let busy = crate::ui::busy::Busy::start(&self.create);
         let (flow, client, draft) = (self.clone(), self.chat.client.clone(), self.draft());
         glib::spawn_future_local(async move {
             match on_runtime(async move { client.create_group(draft).await }).await {
@@ -123,7 +123,7 @@ impl Flow {
                 }
                 Err(error) => {
                     flow.toasts.add_toast(plain_toast(&failure_text(&error)));
-                    flow.create.set_sensitive(true);
+                    drop(busy);
                 }
             }
         });

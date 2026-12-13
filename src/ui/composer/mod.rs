@@ -5,6 +5,8 @@
 //! everything else. `context` holds the reply and edit banner, `mentions` the member picker.
 
 mod context;
+mod emoji;
+pub mod emoji_use;
 mod link_card;
 mod media;
 mod mentions;
@@ -142,11 +144,7 @@ impl Composer {
     }
 
     fn wire(self: &Rc<Self>) {
-        let field = self.field.clone();
-        self.emoji.connect_clicked(move |_| {
-            field.grab_focus();
-            field.emit_insert_emoji();
-        });
+        self.wire_emoji();
         self.field
             .buffer()
             .bind_property("text", &self.placeholder, "visible")
@@ -338,6 +336,7 @@ impl Composer {
         if text.trim().is_empty() {
             return;
         }
+        emoji_use::note(&text);
         if let Some(pending) = self.pause.take() {
             pending.remove();
         }

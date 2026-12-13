@@ -45,8 +45,8 @@ impl Player {
             .ellipsize(gtk::pango::EllipsizeMode::End)
             .css_classes(["caption-heading"])
             .build();
-        let pause = gtk::Button::builder().icon_name("media-playback-pause-symbolic").css_classes(["flat", "circular"]).build();
-        let stop = gtk::Button::builder().icon_name("window-close-symbolic").css_classes(["flat", "circular"]).build();
+        let pause = gtk::Button::builder().icon_name("media-playback-pause-symbolic").css_classes(["flat", "circular", "hit-area"]).build();
+        let stop = gtk::Button::builder().icon_name("window-close-symbolic").css_classes(["flat", "circular", "hit-area"]).build();
         let line = gtk::Box::builder().css_classes(["mini-player"]).build();
         line.append(&gtk::Image::from_icon_name("audio-input-microphone-symbolic"));
         line.append(&title);

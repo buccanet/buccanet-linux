@@ -132,6 +132,9 @@ pub fn perform(chat: &Rc<Chat>, act: Act, message: &ChatMessage) {
 /// Reacts with an emoji; the person's current one is taken back instead.
 pub fn react(chat: &Rc<Chat>, message: &ChatMessage, emoji: &str) {
     let again = message.reactions.iter().any(|reaction| reaction.mine && reaction.emoji == emoji);
+    if !again {
+        crate::ui::composer::emoji_use::note(emoji);
+    }
     let emoji = if again { String::new() } else { emoji.to_string() };
     let (room, id) = (message.room_id.clone(), message.id.clone());
     apply(chat, move |client| async move { client.react(&room, &id, &emoji).await });

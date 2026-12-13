@@ -161,8 +161,11 @@ impl PeopleStep {
     fn chip(&self, index: usize) -> gtk::Box {
         let chip = gtk::Box::builder().halign(gtk::Align::Start).css_classes(["group-chip"]).build();
         chip.append(&gtk::Label::builder().label(&self.people[index].name).css_classes(["caption-heading"]).build());
-        let remove =
-            gtk::Button::builder().icon_name("window-close-symbolic").tooltip_text(tr("Remove")).css_classes(["flat", "circular"]).build();
+        let remove = gtk::Button::builder()
+            .icon_name("window-close-symbolic")
+            .tooltip_text(tr("Remove"))
+            .css_classes(["flat", "circular", "hit-area"])
+            .build();
         let check = self.checks[index].clone();
         remove.connect_clicked(move |_| check.set_active(false));
         chip.append(&remove);

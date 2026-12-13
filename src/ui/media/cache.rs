@@ -27,7 +27,7 @@ struct Decoded {
 }
 
 /// Textures by id, the least recently used going first once they pass their budget.
-struct Lru {
+pub(super) struct Lru {
     textures: HashMap<String, gdk::Texture>,
     order: VecDeque<String>,
     total: usize,
@@ -35,11 +35,11 @@ struct Lru {
 }
 
 impl Lru {
-    fn new(budget: usize) -> Self {
+    pub(super) fn new(budget: usize) -> Self {
         Self { textures: HashMap::new(), order: VecDeque::new(), total: 0, budget }
     }
 
-    fn get(&mut self, id: &str) -> Option<gdk::Texture> {
+    pub(super) fn get(&mut self, id: &str) -> Option<gdk::Texture> {
         let texture = self.textures.get(id).cloned()?;
         self.order.retain(|kept| kept != id);
         self.order.push_back(id.to_string());
@@ -50,7 +50,7 @@ impl Lru {
         self.textures.contains_key(id)
     }
 
-    fn insert(&mut self, id: &str, texture: gdk::Texture) {
+    pub(super) fn insert(&mut self, id: &str, texture: gdk::Texture) {
         if let Some(old) = self.textures.insert(id.to_string(), texture.clone()) {
             self.total -= weight(&old);
             self.order.retain(|kept| kept != id);

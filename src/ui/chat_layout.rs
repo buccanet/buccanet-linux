@@ -29,8 +29,8 @@ impl Buttons {
             join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
             invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
             people: icon_button("system-users-symbolic", &tr("People"), "people"),
-            contacts: labelled_button("avatar-default-symbolic", &tr("Contacts"), "contacts"),
-            devices: labelled_button("computer-symbolic", &tr("Devices"), "devices"),
+            contacts: icon_button("avatar-default-symbolic", &tr("Contacts"), "contacts"),
+            devices: icon_button("computer-symbolic", &tr("Devices"), "devices"),
             details: icon_button("view-more-horizontal-symbolic", &tr("Room details"), "room-details"),
             timer: gtk::Image::builder().icon_name("buccanet-timer-symbolic").visible(false).build(),
             title: title_button(),
@@ -41,13 +41,6 @@ impl Buttons {
 fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
     let button = gtk::Button::builder().icon_name(icon).tooltip_text(said).build();
     button.update_property(&[gtk::accessible::Property::Label(said)]);
-    button.set_widget_name(name);
-    button
-}
-
-/// A button with an icon before its label.
-fn labelled_button(icon: &str, label: &str, name: &str) -> gtk::Button {
-    let button = gtk::Button::builder().child(&adw::ButtonContent::builder().icon_name(icon).label(label).build()).build();
     button.set_widget_name(name);
     button
 }
@@ -88,7 +81,11 @@ impl Chat {
         column.append(&self.room_list.widget);
         self.sidebar_stack.add_named(&gtk::ScrolledWindow::builder().vexpand(true).child(&column).build(), Some("rooms"));
         self.sidebar_stack.add_named(&self.search.results, Some("search"));
-        let footer = gtk::Box::builder().homogeneous(true).css_classes(["sidebar-footer"]).build();
+        let footer = gtk::Box::builder().halign(gtk::Align::Center).css_classes(["sidebar-footer"]).build();
+        for button in [&self.buttons.contacts, &self.buttons.devices] {
+            button.add_css_class("flat");
+            button.add_css_class("hit-area");
+        }
         footer.append(&self.buttons.contacts);
         footer.append(&self.buttons.devices);
         let sidebar = adw::ToolbarView::new();

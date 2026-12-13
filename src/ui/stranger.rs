@@ -70,8 +70,8 @@ impl StrangerBar {
     fn add_contact(&self, chat: &Rc<Chat>) {
         let Some((_, member)) = self.shown.borrow().clone() else { return };
         let Some(person) = member.person_id.clone() else { return };
-        self.add.set_sensitive(false);
-        let (chat, client, add) = (chat.clone(), chat.client.clone(), self.add.clone());
+        let busy = super::busy::Busy::start(&self.add);
+        let (chat, client) = (chat.clone(), chat.client.clone());
         glib::spawn_future_local(async move {
             match on_runtime(async move { client.add_contact(&person).await }).await {
                 Ok(list) => {
@@ -81,7 +81,7 @@ impl StrangerBar {
                 }
                 Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
             }
-            add.set_sensitive(true);
+            drop(busy);
         });
     }
 }

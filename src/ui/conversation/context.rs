@@ -94,6 +94,8 @@ pub type Sink = Rc<dyn Fn(RowEvent)>;
 pub struct RowContext {
     sink: RefCell<Option<Sink>>,
     pub members: RefCell<Vec<MemberInfo>>,
+    /// Messages that just came in, which grow in once when their row first shows.
+    pub arriving: RefCell<HashSet<String>>,
     /// The person ids of this person's contacts, for shared contact cards.
     pub contacts: RefCell<HashSet<String>>,
     pub client: Client,
@@ -106,6 +108,7 @@ impl RowContext {
         Rc::new(Self {
             sink: RefCell::new(None),
             members: RefCell::new(Vec::new()),
+            arriving: RefCell::default(),
             contacts: RefCell::default(),
             client,
             media: Rc::default(),

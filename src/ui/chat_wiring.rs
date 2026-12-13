@@ -151,7 +151,7 @@ impl Chat {
             ("new-event", gatherings::new_event),
             ("starred", acting::starred::open),
             ("preferences", preferences::open),
-            ("attach-media", media::picker::pick_media),
+            ("attach-media", media::gallery::open),
             ("attach-file", media::picker::pick_files),
             ("share-contact", share_contact::pick),
         ];

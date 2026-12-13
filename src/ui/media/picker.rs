@@ -1,6 +1,6 @@
-//! Where attachments come from: the file chooser for photos and videos or any file, files
-//! dropped on the conversation, and photos or files pasted into the composer. Each is read and
-//! sorted off the main thread, then the preview opens.
+//! Where attachments come from: the gallery or the file chooser for photos and videos, the file
+//! chooser for any file, files dropped on the conversation, and photos or files pasted into the
+//! composer. Each is read and sorted off the main thread, then the preview opens.
 
 use std::rc::Rc;
 
@@ -79,7 +79,7 @@ pub fn paste(chat: &Rc<Chat>) {
     });
 }
 
-async fn open_files(chat: &Rc<Chat>, files: Vec<gio::File>) {
+pub(super) async fn open_files(chat: &Rc<Chat>, files: Vec<gio::File>) {
     let mut items = Vec::new();
     for file in files.into_iter().take(preview::ITEMS_MAX) {
         match item_of(file).await {

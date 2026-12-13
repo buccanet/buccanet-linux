@@ -55,7 +55,7 @@ impl LinkCard {
             .icon_name("window-close-symbolic")
             .tooltip_text(tr("Send without the preview"))
             .valign(gtk::Align::Center)
-            .css_classes(["flat", "circular"])
+            .css_classes(["flat", "circular", "hit-area"])
             .build();
         let card = gtk::Box::builder().css_classes(["composer-context", "link-card"]).build();
         // The picture asks for its image's size: the clamp holds it to a thumbnail.

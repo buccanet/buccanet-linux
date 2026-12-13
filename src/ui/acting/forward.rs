@@ -42,16 +42,20 @@ pub fn open(chat: &Rc<Chat>, messages: Vec<ChatMessage>) {
     let view = adw::ToolbarView::new();
     view.add_top_bar(&header);
     view.set_content(Some(&gtk::ScrolledWindow::builder().vexpand(true).child(&column).build()));
+    // A failure shows in the sheet, which stays so the person can try again.
+    let toasts = adw::ToastOverlay::new();
+    toasts.set_child(Some(&view));
     let dialog = adw::Dialog::builder()
         .title(ntr_f("Forward {count} message", "Forward {count} messages", messages.len() as u32, &[]))
         .content_width(SHEET_WIDTH)
         .content_height(SHEET_HEIGHT)
-        .child(&view)
+        .child(&toasts)
         .build();
     let (handler, dialog_handle) = (chat.clone(), dialog.clone());
-    send.connect_clicked(move |_| {
-        dialog_handle.close();
-        forward(&handler, messages.clone(), chosen.borrow().iter().cloned().collect());
+    send.connect_clicked(move |button| {
+        let busy = crate::ui::busy::Busy::start(button);
+        let sheet = Sheet { dialog: dialog_handle.clone(), toasts: toasts.clone() };
+        forward(&handler, sheet, busy, messages.clone(), chosen.borrow().iter().cloned().collect());
     });
     dialog.present(Some(&chat.toasts));
     super::selection_bar::finish(chat);
@@ -93,7 +97,14 @@ fn filter_on_search(list: &gtk::ListBox, search: &gtk::SearchEntry, rooms: &[Roo
     });
 }
 
-fn forward(chat: &Rc<Chat>, messages: Vec<ChatMessage>, to_rooms: Vec<String>) {
+/// Forwards, the sheet showing Send busy until the core took every copy; it closes then.
+/// The forward sheet and where it says what went wrong.
+struct Sheet {
+    dialog: adw::Dialog,
+    toasts: adw::ToastOverlay,
+}
+
+fn forward(chat: &Rc<Chat>, sheet: Sheet, busy: crate::ui::busy::Busy, messages: Vec<ChatMessage>, to_rooms: Vec<String>) {
     let (chat, client) = (chat.clone(), chat.client.clone());
     glib::spawn_future_local(async move {
         let count = messages.len() as u32;
@@ -105,15 +116,17 @@ fn forward(chat: &Rc<Chat>, messages: Vec<ChatMessage>, to_rooms: Vec<String>) {
             Ok::<_, buccanet_sdk::SdkError>(queued)
         })
         .await;
-        let said = match done {
+        drop(busy);
+        match done {
             Ok(queued) => {
+                sheet.dialog.close();
                 // Those sent to the open room show there at once.
                 queued.into_iter().for_each(|message| chat.conversation.add(message));
-                ntr_f("{count} message forwarded", "{count} messages forwarded", count, &[])
+                chat.toasts.add_toast(plain_toast(&ntr_f("{count} message forwarded", "{count} messages forwarded", count, &[])));
             }
-            Err(error) => crate::ui::failure_text(&error),
-        };
-        chat.toasts.add_toast(plain_toast(&said));
+            // The sheet stays with the rooms chosen, so the person can try again.
+            Err(error) => sheet.toasts.add_toast(plain_toast(&crate::ui::failure_text(&error))),
+        }
         chat.refresh_rooms().await;
     });
 }

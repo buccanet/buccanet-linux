@@ -1,7 +1,8 @@
 //! The photo being prepared: shown whole, with the lines drawn on it and the crop frame on
-//! top. Drawing adds strokes in the chosen colour, Undo takes the last away; cropping drags a
-//! frame and Apply keeps what is inside; rotating turns the photo a quarter. Strokes are
-//! painted into the photo before it turns or is cropped, and again before it is sent.
+//! top. Drawing adds strokes in the chosen colour; cropping drags a frame and Apply keeps what is
+//! inside; rotating turns the photo a quarter. Strokes are painted into the photo before it turns
+//! or is cropped, and again before it is sent. Undo takes back the last stroke, then the last
+//! crop or turn, back to the photo as picked: each turn and crop keeps the state before it.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -15,6 +16,9 @@ use crate::session::on_runtime;
 
 /// The width of a stroke, as a share of the photo's shorter side.
 const STROKE_WIDTH: f32 = 0.012;
+
+/// Told whether the editor holds anything to undo.
+type OnHistory = Box<dyn Fn(bool)>;
 
 /// A crop frame: left, top, width and height, as shares of the photo's size.
 pub type Frame = (f32, f32, f32, f32);
@@ -44,6 +48,10 @@ pub struct Editor {
     marks: gtk::DrawingArea,
     image: RefCell<Option<DynamicImage>>,
     strokes: Rc<RefCell<Vec<Stroke>>>,
+    /// The photo and its strokes before each turn or crop, the latest last.
+    history: RefCell<Vec<(DynamicImage, Vec<Stroke>)>>,
+    /// Told whether there is anything to undo.
+    on_history: RefCell<Option<OnHistory>>,
     crop: Rc<Cell<Option<Frame>>>,
     mode: Cell<Mode>,
     color: Cell<[u8; 4]>,
@@ -75,6 +83,8 @@ impl Editor {
             marks,
             image: RefCell::default(),
             strokes: Rc::default(),
+            history: RefCell::default(),
+            on_history: RefCell::default(),
             crop: Rc::default(),
             mode: Cell::new(Mode::View),
             color: Cell::new([255, 59, 48, 255]),
@@ -84,13 +94,31 @@ impl Editor {
         editor
     }
 
-    /// Shows a photo with its strokes.
+    /// Shows another photo with its strokes; what was undoable belonged to the one before.
     pub fn set_image(&self, image: DynamicImage, strokes: Vec<Stroke>) {
+        self.history.borrow_mut().clear();
+        self.show(image, strokes);
+    }
+
+    fn show(&self, image: DynamicImage, strokes: Vec<Stroke>) {
         self.picture.set_paintable(Some(&texture_of(&image)));
         *self.image.borrow_mut() = Some(image);
         *self.strokes.borrow_mut() = strokes;
         self.crop.set(None);
         self.marks.queue_draw();
+        self.tell_history();
+    }
+
+    pub fn connect_history(&self, changed: impl Fn(bool) + 'static) {
+        *self.on_history.borrow_mut() = Some(Box::new(changed));
+        self.tell_history();
+    }
+
+    fn tell_history(&self) {
+        let can_undo = !self.strokes.borrow().is_empty() || !self.history.borrow().is_empty();
+        if let Some(changed) = self.on_history.borrow().as_ref() {
+            changed(can_undo);
+        }
     }
 
     /// The photo and its strokes as they stand.
@@ -110,18 +138,28 @@ impl Editor {
         self.color.set(color);
     }
 
+    /// Takes back the last stroke, else the last turn or crop.
     pub fn undo(&self) {
-        self.strokes.borrow_mut().pop();
-        self.marks.queue_draw();
+        if self.strokes.borrow_mut().pop().is_some() {
+            self.marks.queue_draw();
+            self.tell_history();
+            return;
+        }
+        let previous = self.history.borrow_mut().pop();
+        if let Some((image, strokes)) = previous {
+            self.show(image, strokes);
+        }
     }
 
-    /// Paints the strokes in, then turns or crops the photo, off the main thread.
+    /// Paints the strokes in, then turns or crops the photo, off the main thread. The state
+    /// before is kept for Undo.
     pub fn transform(self: &Rc<Self>, change: Change) {
         let (Some((image, strokes)), crop) = (self.take(), self.crop.get()) else { return };
+        self.history.borrow_mut().push((image.clone(), strokes.clone()));
         let editor = self.clone();
         glib::spawn_future_local(async move {
             let changed = on_runtime(async move { change(&prepare::draw(&image, &strokes), crop) }).await;
-            editor.set_image(changed, Vec::new());
+            editor.show(changed, Vec::new());
         });
     }
 
@@ -146,7 +184,8 @@ impl Editor {
             let Some(point) = editor.share_of(x, y) else { return };
             match editor.mode.get() {
                 Mode::Draw => {
-                    editor.strokes.borrow_mut().push(Stroke { color: editor.color.get(), width: STROKE_WIDTH, points: vec![point] })
+                    editor.strokes.borrow_mut().push(Stroke { color: editor.color.get(), width: STROKE_WIDTH, points: vec![point] });
+                    editor.tell_history();
                 }
                 Mode::Crop => editor.crop.set(Some((point.0, point.1, 0.0, 0.0))),
                 Mode::View => {}

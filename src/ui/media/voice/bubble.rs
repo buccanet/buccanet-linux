@@ -21,7 +21,7 @@ pub fn voice_row(message: &ChatMessage, index: usize, attachment: &AttachmentVie
         .icon_name("media-playback-start-symbolic")
         .valign(gtk::Align::Center)
         .sensitive(ready)
-        .css_classes(["circular", "voice-play"])
+        .css_classes(["circular", "voice-play", "hit-area"])
         .build();
     play.set_tooltip_text(Some(&tr("Play")));
     let (sink, shown) = (context.clone(), message.clone());

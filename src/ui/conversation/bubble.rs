@@ -19,8 +19,6 @@ use crate::ui::notes;
 
 /// The quick emoji a double tap sends.
 pub const FIRST_QUICK_EMOJI: &str = "👍";
-/// How far a finger drags a bubble to the right, in pixels, to reply to it.
-const SWIPE_TO_REPLY: f64 = 64.0;
 
 /// Fills a list row's slot with the widgets of `row`.
 pub fn fill(slot: &gtk::Box, row: &Row, context: &Rc<RowContext>) {
@@ -87,6 +85,9 @@ fn message_row(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     if entry.starts_group {
         row.add_css_class("starts-group");
     }
+    if context.arriving.borrow_mut().remove(&message.id) {
+        row.add_css_class("arriving");
+    }
     let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["message-column"]).build();
     if entry.show_author {
         column.append(&parts::author(message));
@@ -102,14 +103,16 @@ fn message_row(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         row.append(&gtk::CheckButton::builder().active(selected).can_target(false).valign(gtk::Align::Center).build());
         toggles_on_click(&row, message, context);
     }
+    let shifted = super::swipe::SwipeShift::new(&column);
     if message.own {
         row.append(&more);
-        row.append(&column);
+        row.append(&shifted);
     } else {
-        row.append(&column);
+        row.append(&shifted);
         row.append(&more);
     }
     add_gestures(&bubble, message, context);
+    super::swipe::follow(&bubble, &shifted, message, context);
     row
 }
 
@@ -200,14 +203,6 @@ fn add_gestures(bubble: &gtk::Box, message: &ChatMessage, context: &Rc<RowContex
         }
     });
     bubble.add_controller(taps);
-    let swipe = gtk::GestureDrag::builder().touch_only(true).build();
-    let (sink, shown) = (context.clone(), message.clone());
-    swipe.connect_drag_end(move |_, x, y| {
-        if x > SWIPE_TO_REPLY && y.abs() < x / 2.0 {
-            sink.emit(RowEvent::Reply(shown.clone()));
-        }
-    });
-    bubble.add_controller(swipe);
 }
 
 /// While selecting, a click anywhere on the row selects or unselects its message.

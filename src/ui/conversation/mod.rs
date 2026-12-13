@@ -18,6 +18,7 @@ mod refresh;
 mod scrolling;
 mod selection;
 mod spoken;
+mod swipe;
 mod timeline;
 mod widgets;
 
@@ -237,6 +238,9 @@ impl Conversation {
         let (follow, arrived) = {
             let mut state = self.state.borrow_mut();
             let arrived = !state.messages.iter().any(|shown| shown.id == message.id);
+            if arrived {
+                self.context.arriving.borrow_mut().insert(message.id.clone());
+            }
             let own = message.own;
             if own {
                 // The person answered: what came before counts as read.

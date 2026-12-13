@@ -71,8 +71,12 @@ pub struct Recorder {
 }
 
 fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
-    let button =
-        gtk::Button::builder().icon_name(icon).tooltip_text(said).valign(gtk::Align::Center).css_classes(["flat", "circular"]).build();
+    let button = gtk::Button::builder()
+        .icon_name(icon)
+        .tooltip_text(said)
+        .valign(gtk::Align::Center)
+        .css_classes(["flat", "circular", "hit-area"])
+        .build();
     button.update_property(&[gtk::accessible::Property::Label(said)]);
     button.set_widget_name(name);
     button
@@ -84,7 +88,7 @@ impl Recorder {
             .icon_name("audio-input-microphone-symbolic")
             .tooltip_text(tr("Hold to record a voice message"))
             .valign(gtk::Align::End)
-            .css_classes(["circular", "suggested-action"])
+            .css_classes(["hit-area-filled"])
             .build();
         mic.set_widget_name("mic");
         let live = gtk::DrawingArea::builder().content_height(28).hexpand(true).css_classes(["live-waveform"]).build();
@@ -142,8 +146,7 @@ impl Recorder {
     }
 
     fn layout(&self) {
-        self.send.add_css_class("suggested-action");
-        self.send.remove_css_class("flat");
+        self.send.set_css_classes(&["hit-area-filled"]);
         for widget in [
             self.delete.upcast_ref::<gtk::Widget>(),
             self.play.upcast_ref(),

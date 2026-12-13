@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-12 22:04+0200\n"
+"POT-Creation-Date: 2026-12-13 15:57+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -35,43 +35,43 @@ msgstr "Contacts"
 msgid "Devices"
 msgstr "Appareils"
 
-#: src/ui/chat_layout.rs:34 src/ui/chat_layout.rs:58
+#: src/ui/chat_layout.rs:34 src/ui/chat_layout.rs:51
 msgid "Room details"
 msgstr "Infos du salon"
 
-#: src/ui/chat_layout.rs:60
+#: src/ui/chat_layout.rs:53
 msgid "Opens the room's details"
 msgstr "Ouvre les infos du salon"
 
-#: src/ui/chat_layout.rs:68 src/ui/acting/starred.rs:34
+#: src/ui/chat_layout.rs:61 src/ui/acting/starred.rs:34
 msgid "Starred messages"
 msgstr "Messages marqués"
 
-#: src/ui/chat_layout.rs:69
+#: src/ui/chat_layout.rs:62
 msgid "Preferences"
 msgstr "Préférences"
 
-#: src/ui/chat_layout.rs:70
+#: src/ui/chat_layout.rs:63
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: src/ui/chat_layout.rs:111
+#: src/ui/chat_layout.rs:108
 msgid "No room open"
 msgstr "Aucun salon ouvert"
 
-#: src/ui/chat_layout.rs:111
+#: src/ui/chat_layout.rs:108
 msgid "Pick a room, or make one with the + button."
 msgstr "Choisissez un salon, ou créez-en un avec le bouton +."
 
-#: src/ui/chat_layout.rs:131 src/ui/lock.rs:66 src/ui/rooms/menu.rs:38
+#: src/ui/chat_layout.rs:128 src/ui/lock.rs:66 src/ui/rooms/menu.rs:38
 msgid "Unlock"
 msgstr "Déverrouiller"
 
-#: src/ui/chat_layout.rs:135
+#: src/ui/chat_layout.rs:132
 msgid "This room is locked"
 msgstr "Ce salon est verrouillé"
 
-#: src/ui/chat_layout.rs:136
+#: src/ui/chat_layout.rs:133
 msgid "Its messages show after your passcode."
 msgstr "Ses messages s’affichent après votre code."
 
@@ -79,11 +79,11 @@ msgstr "Ses messages s’affichent après votre code."
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: src/ui/chat.rs:148 src/ui/preferences.rs:35 src/ui/search/mod.rs:176
+#: src/ui/chat.rs:144 src/ui/preferences.rs:35 src/ui/search/mod.rs:176
 msgid "Rooms"
 msgstr "Salons"
 
-#: src/ui/chat.rs:149
+#: src/ui/chat.rs:145
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -134,16 +134,16 @@ msgid "Message"
 msgstr "Écrire"
 
 #: src/ui/contacts.rs:88 src/ui/gatherings/poll_form.rs:133
-#: src/ui/media/preview.rs:214 src/ui/new_group/people.rs:165
+#: src/ui/media/preview.rs:219 src/ui/new_group/people.rs:166
 #: src/ui/room_info/mod.rs:51
 msgid "Remove"
 msgstr "Retirer"
 
-#: src/ui/contacts.rs:135 src/ui/share_contact.rs:66
+#: src/ui/contacts.rs:135 src/ui/share_contact.rs:65
 msgid "In your contacts"
 msgstr "Dans vos contacts"
 
-#: src/ui/contacts.rs:136 src/ui/share_contact.rs:67 src/ui/stranger.rs:79
+#: src/ui/contacts.rs:136 src/ui/share_contact.rs:66 src/ui/stranger.rs:79
 #, rust-format
 msgid "{name} is now a contact."
 msgstr "{name} fait maintenant partie de vos contacts."
@@ -464,7 +464,7 @@ msgid "Its rooms stay in your room list on all your devices."
 msgstr "Ses salons restent dans votre liste de salons sur tous vos appareils."
 
 #: src/ui/lists.rs:90 src/ui/acting/menu.rs:60
-#: src/ui/acting/selection_bar.rs:38 src/ui/media/voice/recorder.rs:102
+#: src/ui/acting/selection_bar.rs:38 src/ui/media/voice/recorder.rs:106
 msgid "Delete"
 msgstr "Supprimer"
 
@@ -503,7 +503,7 @@ msgstr "Répétez-le"
 
 #: src/ui/lock.rs:95 src/ui/conversation/attachments.rs:215
 #: src/ui/gatherings/event_form.rs:75 src/ui/gatherings/poll_form.rs:71
-#: src/ui/media/mod.rs:45 src/ui/media/viewer.rs:88
+#: src/ui/media/mod.rs:47 src/ui/media/viewer.rs:88
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -520,16 +520,16 @@ msgstr "Les deux codes sont différents."
 msgid "Unlock {name}"
 msgstr "Déverrouiller {name}"
 
-#: src/ui/mod.rs:54
+#: src/ui/mod.rs:55
 msgid "You're already in this room."
 msgstr "Vous êtes déjà dans ce salon."
 
-#: src/ui/mod.rs:55
+#: src/ui/mod.rs:56
 msgid "Your admin role is being set up. Try again in a moment."
 msgstr ""
 "Votre rôle d’admin est en cours de mise en place. Réessayez dans un instant."
 
-#: src/ui/mod.rs:57
+#: src/ui/mod.rs:58
 #, rust-format
 msgid "An attachment can be {size} at most."
 msgstr "Une pièce jointe fait {size} au plus."
@@ -802,6 +802,7 @@ msgid "Not in your contacts"
 msgstr "Pas dans vos contacts"
 
 #: src/ui/stranger.rs:32 src/ui/conversation/contact_card.rs:25
+#: src/ui/media/gallery.rs:82 src/ui/media/gallery.rs:106
 msgid "Add"
 msgstr "Ajouter"
 
@@ -941,7 +942,7 @@ msgstr "Annuler"
 
 #: src/ui/acting/forward.rs:29 src/ui/composer/widgets.rs:21
 #: src/ui/media/preview.rs:99 src/ui/media/preview.rs:107
-#: src/ui/media/preview.rs:324 src/ui/media/voice/recorder.rs:103
+#: src/ui/media/voice/recorder.rs:107
 msgid "Send"
 msgstr "Envoyer"
 
@@ -949,14 +950,14 @@ msgstr "Envoyer"
 msgid "Search rooms"
 msgstr "Rechercher un salon"
 
-#: src/ui/acting/forward.rs:46
+#: src/ui/acting/forward.rs:49
 #, rust-format
 msgid "Forward {count} message"
 msgid_plural "Forward {count} messages"
 msgstr[0] "Transférer {count} message"
 msgstr[1] "Transférer {count} messages"
 
-#: src/ui/acting/forward.rs:112
+#: src/ui/acting/forward.rs:125
 #, rust-format
 msgid "{count} message forwarded"
 msgid_plural "{count} messages forwarded"
@@ -1015,7 +1016,7 @@ msgstr ""
 "Ouvrez la pièce jointe une fois pour que cet ordinateur la garde, puis "
 "transférez-la."
 
-#: src/ui/acting/mod.rs:148 src/ui/media/viewer.rs:258
+#: src/ui/acting/mod.rs:151 src/ui/media/viewer.rs:258
 msgid "Copied"
 msgstr "Copié"
 
@@ -1122,26 +1123,34 @@ msgid "Star a message from its menu to find it here."
 msgstr ""
 "Marquez un message d’une étoile depuis son menu pour le retrouver ici."
 
-#: src/ui/composer/context.rs:81
+#: src/ui/composer/context.rs:84
 #, rust-format
 msgid "Reply to {name}"
 msgstr "Réponse à {name}"
 
-#: src/ui/composer/context.rs:81
+#: src/ui/composer/context.rs:84
 msgid "Remove the quote"
 msgstr "Retirer la citation"
 
-#: src/ui/composer/context.rs:83
+#: src/ui/composer/context.rs:86
 msgid "Edit message"
 msgstr "Modifier le message"
 
-#: src/ui/composer/context.rs:83
+#: src/ui/composer/context.rs:86
 msgid "Enter saves the change"
 msgstr "Entrée enregistre la modification"
 
-#: src/ui/composer/context.rs:83
+#: src/ui/composer/context.rs:86
 msgid "Cancel editing"
 msgstr "Annuler la modification"
+
+#: src/ui/composer/emoji.rs:32
+msgid "Frequently used"
+msgstr "Utilisés souvent"
+
+#: src/ui/composer/emoji.rs:46
+msgid "All emoji…"
+msgstr "Tous les émojis…"
 
 #: src/ui/composer/link_card.rs:56
 msgid "Send without the preview"
@@ -1171,7 +1180,7 @@ msgstr "Événement…"
 msgid "Attach"
 msgstr "Joindre"
 
-#: src/ui/composer/mod.rs:382
+#: src/ui/composer/mod.rs:381
 msgid "Only admins can send messages"
 msgstr "Seuls les administrateurs peuvent envoyer des messages"
 
@@ -1249,11 +1258,11 @@ msgstr "Réessayer"
 msgid "Discard"
 msgstr "Supprimer"
 
-#: src/ui/conversation/bubble.rs:44 src/ui/conversation/bubble.rs:59
+#: src/ui/conversation/bubble.rs:42 src/ui/conversation/bubble.rs:57
 msgid "Unread messages"
 msgstr "Messages non lus"
 
-#: src/ui/conversation/bubble.rs:168
+#: src/ui/conversation/bubble.rs:175
 msgid "Message actions"
 msgstr "Actions du message"
 
@@ -1461,19 +1470,36 @@ msgstr "Commence à {time}"
 msgid "%a %e %b %Y"
 msgstr "%a %e %b %Y"
 
-#: src/ui/media/mod.rs:54
+#: src/ui/media/gallery.rs:84
+msgid "Browse…"
+msgstr "Parcourir…"
+
+#: src/ui/media/gallery.rs:93
+msgid "No photos or videos yet"
+msgstr "Pas encore de photos ni de vidéos"
+
+#: src/ui/media/gallery.rs:94
+msgid "Browse to pick them from any folder."
+msgstr "Parcourez pour les choisir dans n’importe quel dossier."
+
+#: src/ui/media/gallery.rs:101 src/ui/media/picker.rs:23
+#: src/ui/media/picker.rs:26 src/ui/media/viewer.rs:54
+#: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:69
+msgid "Photos and videos"
+msgstr "Photos et vidéos"
+
+#: src/ui/media/gallery.rs:106
+#, rust-format
+msgid "Add {count}"
+msgstr "Ajouter {count}"
+
+#: src/ui/media/mod.rs:56
 msgid "This attachment is not on this device yet"
 msgstr "Cette pièce jointe n’est pas encore sur cet appareil"
 
-#: src/ui/media/mod.rs:57
+#: src/ui/media/mod.rs:59
 msgid "Saved"
 msgstr "Enregistré"
-
-#: src/ui/media/picker.rs:23 src/ui/media/picker.rs:26
-#: src/ui/media/viewer.rs:54 src/ui/room_info/shared.rs:23
-#: src/ui/search/mod.rs:69
-msgid "Photos and videos"
-msgstr "Photos et vidéos"
 
 #: src/ui/media/picker.rs:30 src/ui/room_info/shared.rs:25
 #: src/ui/search/mod.rs:71
@@ -1492,7 +1518,7 @@ msgstr "Photo"
 msgid "Video"
 msgstr "Vidéo"
 
-#: src/ui/media/preview.rs:105 src/ui/media/preview.rs:241
+#: src/ui/media/preview.rs:105 src/ui/media/preview.rs:246
 msgid "Add a caption"
 msgstr "Ajouter une légende"
 
@@ -1516,20 +1542,16 @@ msgstr "Dessiner"
 msgid "Apply the crop"
 msgstr "Appliquer le recadrage"
 
-#: src/ui/media/preview.rs:241
+#: src/ui/media/preview.rs:246
 #, rust-format
 msgid "Caption for item {number}"
 msgstr "Légende de l’élément {number}"
 
-#: src/ui/media/preview.rs:250
+#: src/ui/media/preview.rs:255
 msgid "Video, sent as H.264 within 16 MB"
 msgstr "Vidéo, envoyée en H.264 en moins de 16 Mo"
 
-#: src/ui/media/preview.rs:306
-msgid "Preparing…"
-msgstr "Préparation…"
-
-#: src/ui/media/preview.rs:322
+#: src/ui/media/preview.rs:326
 #, rust-format
 msgid "Not sent: {reason}"
 msgstr "Non envoyé : {reason}"
@@ -2002,11 +2024,11 @@ msgstr "Épinglé"
 msgid "Muted"
 msgstr "En sourdine"
 
-#: src/ui/rooms/row.rs:228
+#: src/ui/rooms/row.rs:237
 msgid "You were mentioned"
 msgstr "Vous avez été mentionné"
 
-#: src/ui/rooms/row.rs:241
+#: src/ui/rooms/row.rs:250
 msgid "Marked as unread"
 msgstr "Marqué comme non lu"
 
@@ -2072,29 +2094,32 @@ msgstr "Vitesse de lecture"
 msgid "Voice message from {name}"
 msgstr "Message vocal de {name}"
 
-#: src/ui/media/voice/recorder.rs:85
+#: src/ui/media/voice/recorder.rs:89
 msgid "Hold to record a voice message"
 msgstr "Maintenez pour enregistrer un message vocal"
 
-#: src/ui/media/voice/recorder.rs:92
+#: src/ui/media/voice/recorder.rs:96
 msgid "Slide left to cancel, up to lock"
 msgstr "Glissez à gauche pour annuler, vers le haut pour verrouiller"
 
-#: src/ui/media/voice/recorder.rs:100
+#: src/ui/media/voice/recorder.rs:104
 msgid "Pause"
 msgstr "Pause"
 
-#: src/ui/media/voice/recorder.rs:101
+#: src/ui/media/voice/recorder.rs:105
 msgid "Stop and listen"
 msgstr "Arrêter et écouter"
 
-#: src/ui/media/voice/recorder.rs:104
+#: src/ui/media/voice/recorder.rs:108
 msgid "Listen"
 msgstr "Écouter"
 
-#: src/ui/media/voice/recorder.rs:283
+#: src/ui/media/voice/recorder.rs:286
 msgid "Hold the microphone to record."
 msgstr "Maintenez le micro pour enregistrer."
+
+#~ msgid "Preparing…"
+#~ msgstr "Préparation…"
 
 #~ msgid "Joins wait for your approval."
 #~ msgstr "Les demandes d’accès attendent votre accord."

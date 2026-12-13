@@ -160,22 +160,27 @@ impl Sheet {
         let draw = gtk::ToggleButton::builder().icon_name("document-edit-symbolic").tooltip_text(tr("Draw")).group(&crop).build();
         let apply = tool("object-select-symbolic", &tr("Apply the crop"), "apply-crop");
         let undo = tool("edit-undo-symbolic", &tr("Undo"), "undo");
-        // Each tool shows its own button: Apply for the crop, Undo for the drawing.
-        for (toggle, mode, own) in [(&crop, Mode::Crop, &apply), (&draw, Mode::Draw, &undo)] {
-            let (editor, own) = (self.editor.clone(), own.clone());
-            toggle.connect_toggled(move |toggle| {
-                if toggle.is_active() {
-                    editor.set_mode(mode);
-                }
-                own.set_visible(toggle.is_active());
-            });
-        }
+        // Apply shows with the crop; Undo stays, ready while there is a stroke, turn or crop to take back.
+        let (editor, own) = (self.editor.clone(), apply.clone());
+        crop.connect_toggled(move |toggle| {
+            if toggle.is_active() {
+                editor.set_mode(Mode::Crop);
+            }
+            own.set_visible(toggle.is_active());
+        });
+        let editor = self.editor.clone();
+        draw.connect_toggled(move |toggle| {
+            if toggle.is_active() {
+                editor.set_mode(Mode::Draw);
+            }
+        });
+        let ready = undo.clone();
+        self.editor.connect_history(move |can_undo| ready.set_sensitive(can_undo));
         let editor = self.editor.clone();
         apply.connect_clicked(move |_| editor.transform(editor::cropped));
         let editor = self.editor.clone();
         undo.connect_clicked(move |_| editor.undo());
         apply.set_visible(false);
-        undo.set_visible(false);
         for widget in [rotate.upcast_ref::<gtk::Widget>(), crop.upcast_ref(), apply.upcast_ref(), draw.upcast_ref(), undo.upcast_ref()] {
             self.tools.append(widget);
         }
@@ -302,8 +307,7 @@ impl Sheet {
         let (items, captions): (Vec<Item>, Vec<String>) =
             self.items.borrow().iter().map(|picked| (picked.item.clone(), picked.caption.clone())).unzip();
         let hd = self.hd.is_active();
-        self.send.set_sensitive(false);
-        self.send.set_label(&tr("Preparing…"));
+        let busy = crate::ui::busy::Busy::start(&self.send);
         let sheet = self.clone();
         glib::spawn_future_local(async move {
             let prepared = on_runtime(async move {
@@ -320,8 +324,7 @@ impl Sheet {
                 }
                 Err(error) => {
                     sheet.chat.toasts.add_toast(plain_toast(&tr_f("Not sent: {reason}", &[("reason", &error)])));
-                    sheet.send.set_sensitive(true);
-                    sheet.send.set_label(&tr("Send"));
+                    drop(busy);
                 }
             }
         });

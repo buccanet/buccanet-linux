@@ -3,10 +3,12 @@
 
 pub mod cache;
 mod editor;
+pub mod gallery;
 pub mod link_preview;
 pub mod picker;
 pub mod prepare;
 pub mod preview;
+mod thumbnails;
 mod video;
 mod viewer;
 pub mod voice;

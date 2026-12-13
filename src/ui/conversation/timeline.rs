@@ -102,16 +102,30 @@ fn progress(message: &ChatMessage) -> (bool, u8) {
     (message.seq > 0, rank)
 }
 
-/// Puts a message in the list by its id. Of two copies of one id the one that got further wins,
-/// so a late pending copy never replaces a sent one. Stored messages follow their seq and
-/// outbox messages come last, in the order written.
+/// Puts a message in the list by its id. Copies of one id can arrive in any order, an answer
+/// to the person's own action racing the event about it: the list keeps the content of the
+/// furthest copy (stored over pending, deleted over edited over unchanged, else the latest
+/// heard) with the furthest delivery of either, so any order gives the same message. Stored
+/// messages follow their seq and outbox messages come last, in the order written.
 pub fn merge(messages: &mut Vec<ChatMessage>, incoming: ChatMessage) {
     match messages.iter_mut().find(|message| message.id == incoming.id) {
-        Some(existing) if progress(&incoming) >= progress(existing) => *existing = incoming,
-        Some(_) => return,
+        Some(existing) => *existing = reconcile(existing, incoming),
         None => messages.push(incoming),
     }
     messages.sort_by_key(|message| if message.seq == 0 { u64::MAX } else { message.seq });
+}
+
+/// How far a copy's content got: stored, then deleted, then its latest edit.
+fn content(message: &ChatMessage) -> (bool, bool, Option<&str>) {
+    (message.seq > 0, message.deleted, message.edited_at.as_deref())
+}
+
+/// One copy from two: the content that got further, the delivery that got further.
+fn reconcile(existing: &ChatMessage, incoming: ChatMessage) -> ChatMessage {
+    let furthest = if progress(existing) > progress(&incoming) { existing.delivery } else { incoming.delivery };
+    let mut kept = if content(&incoming) >= content(existing) { incoming } else { existing.clone() };
+    kept.delivery = furthest.or(kept.delivery);
+    kept
 }
 
 /// Older messages read from history, put before those shown.
@@ -154,6 +168,42 @@ mod tests {
     use buccanet_sdk::SystemEvent;
 
     use super::*;
+
+    /// Every order of `copies`, each a permutation of their indexes.
+    fn orders(count: usize) -> Vec<Vec<usize>> {
+        if count == 0 {
+            return vec![Vec::new()];
+        }
+        let mut all = Vec::new();
+        for shorter in orders(count - 1) {
+            for at in 0..=shorter.len() {
+                let mut order = shorter.clone();
+                order.insert(at, count - 1);
+                all.push(order);
+            }
+        }
+        all
+    }
+
+    #[test]
+    fn copies_heard_in_any_order_end_as_one_message() {
+        let pending = ChatMessage { seq: 0, delivery: Some(Delivery::Pending), ..message("m", 0, "me", true, NOON) };
+        let sent = message("m", 5, "me", true, NOON);
+        let delivered = ChatMessage { delivery: Some(Delivery::Delivered), ..sent.clone() };
+        let edited = ChatMessage { text: "fixed".into(), edited_at: Some(NEXT_NOON.into()), ..sent.clone() };
+        let deleted = ChatMessage { deleted: true, text: String::new(), ..edited.clone() };
+        let copies = [pending, sent, delivered, edited, deleted];
+        for order in orders(copies.len()) {
+            let mut messages = vec![message("before", 4, "ada", false, NOON)];
+            for index in &order {
+                merge(&mut messages, copies[*index].clone());
+            }
+            assert_eq!(messages.len(), 2, "one message per id, in order {order:?}");
+            let kept = &messages[1];
+            assert!(kept.deleted && kept.seq == 5, "the deletion wins, in order {order:?}");
+            assert_eq!(kept.delivery, Some(Delivery::Delivered), "ticks keep the furthest, in order {order:?}");
+        }
+    }
 
     fn message(id: &str, seq: u64, sender: &str, own: bool, at: &str) -> ChatMessage {
         ChatMessage {

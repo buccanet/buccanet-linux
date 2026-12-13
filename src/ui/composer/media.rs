@@ -29,7 +29,7 @@ pub fn attach_button() -> gtk::MenuButton {
         .tooltip_text(tr("Attach"))
         .valign(gtk::Align::End)
         .menu_model(&menu)
-        .css_classes(["flat", "circular"])
+        .css_classes(["flat", "circular", "hit-area"])
         .build();
     attach.set_widget_name("attach");
     attach

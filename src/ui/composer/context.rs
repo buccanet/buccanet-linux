@@ -60,8 +60,11 @@ impl Banner {
         let lines = gtk::Box::builder().orientation(gtk::Orientation::Vertical).hexpand(true).build();
         lines.append(&title);
         lines.append(&excerpt);
-        let close =
-            gtk::Button::builder().icon_name("window-close-symbolic").valign(gtk::Align::Center).css_classes(["flat", "circular"]).build();
+        let close = gtk::Button::builder()
+            .icon_name("window-close-symbolic")
+            .valign(gtk::Align::Center)
+            .css_classes(["flat", "circular", "hit-area"])
+            .build();
         close.set_widget_name("composer-context-close");
         let card = gtk::Box::builder().css_classes(["composer-context"]).build();
         card.append(&icon);
