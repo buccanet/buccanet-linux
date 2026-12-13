@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-13 15:57+0200\n"
+"POT-Creation-Date: 2026-12-13 16:08+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -30,7 +30,7 @@ msgstr ""
 msgid "Invite"
 msgstr ""
 
-#: src/ui/chat_layout.rs:31 src/ui/dialogs.rs:118
+#: src/ui/chat_layout.rs:31 src/ui/dialogs.rs:83
 msgid "People"
 msgstr ""
 
@@ -103,7 +103,7 @@ msgid "A direct chat or an invitation from a contact opens at once."
 msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
-#: src/ui/dialogs.rs:96 src/ui/dialogs.rs:125 src/ui/media/viewer.rs:90
+#: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:90
 #: src/ui/room_info/details.rs:83
 msgid "Close"
 msgstr ""
@@ -189,7 +189,7 @@ msgstr ""
 msgid "Unlink"
 msgstr ""
 
-#: src/ui/devices.rs:106 src/ui/dialogs.rs:159
+#: src/ui/devices.rs:106 src/ui/dialogs.rs:124
 #, rust-format
 msgid "{name} asks to join"
 msgstr ""
@@ -199,7 +199,7 @@ msgstr ""
 msgid "Its screen shows {code}. Let it in once the codes match."
 msgstr ""
 
-#: src/ui/devices.rs:110 src/ui/dialogs.rs:160
+#: src/ui/devices.rs:110 src/ui/dialogs.rs:125
 msgid "Let in"
 msgstr ""
 
@@ -227,39 +227,11 @@ msgid ""
 "Buccanet open meanwhile."
 msgstr ""
 
-#: src/ui/dialogs.rs:34 src/ui/lists.rs:25 src/ui/lists.rs:90 src/ui/lock.rs:66
-#: src/ui/lock.rs:95 src/ui/share_contact.rs:38 src/ui/acting/delete.rs:59
-#: src/ui/acting/pins.rs:25 src/ui/acting/selection_bar.rs:32
-#: src/ui/gatherings/poll_form.rs:71 src/ui/room_info/mod.rs:51
-#: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:91
-msgid "Cancel"
-msgstr ""
-
-#: src/ui/dialogs.rs:46
-msgid "Join a room"
-msgstr ""
-
-#: src/ui/dialogs.rs:47
-msgid "An admin lets you in; the room appears as soon as they do."
-msgstr ""
-
-#: src/ui/dialogs.rs:48
-msgid "Invite link"
-msgstr ""
-
-#: src/ui/dialogs.rs:50
-msgid "Ask to join"
-msgstr ""
-
-#: src/ui/dialogs.rs:60
-msgid "Join requested."
-msgstr ""
-
-#: src/ui/dialogs.rs:90
+#: src/ui/dialogs.rs:55
 msgid "Invite to this room"
 msgstr ""
 
-#: src/ui/dialogs.rs:92
+#: src/ui/dialogs.rs:57
 #, rust-format
 msgid ""
 "Send this link to a person. Copy invite also copies the command an AI agent "
@@ -268,34 +240,34 @@ msgid ""
 "{link}"
 msgstr ""
 
-#: src/ui/dialogs.rs:96
+#: src/ui/dialogs.rs:61
 msgid "Copy invite"
 msgstr ""
 
-#: src/ui/dialogs.rs:119
+#: src/ui/dialogs.rs:84
 msgid ""
 "Messages and names are end to end encrypted with MLS. The relay stores "
 "sealed messages and knows no member list."
 msgstr ""
 
-#: src/ui/dialogs.rs:136 src/ui/room_info/details.rs:179
+#: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:179
 #: src/ui/room_info/member.rs:68
 msgid "Verified"
 msgstr ""
 
-#: src/ui/dialogs.rs:150
+#: src/ui/dialogs.rs:115
 msgid "agent, admin"
 msgstr ""
 
-#: src/ui/dialogs.rs:151
+#: src/ui/dialogs.rs:116
 msgid "agent"
 msgstr ""
 
-#: src/ui/dialogs.rs:152
+#: src/ui/dialogs.rs:117
 msgid "person, admin"
 msgstr ""
 
-#: src/ui/dialogs.rs:153
+#: src/ui/dialogs.rs:118
 msgid "person"
 msgstr ""
 
@@ -346,7 +318,7 @@ msgstr ""
 msgid "%H:%M"
 msgstr ""
 
-#: src/ui/format.rs:70 src/ui/format.rs:83
+#: src/ui/format.rs:70 src/ui/format.rs:92
 msgid "Yesterday"
 msgstr ""
 
@@ -355,17 +327,29 @@ msgstr ""
 msgid "%b %-e"
 msgstr ""
 
-#: src/ui/format.rs:82
-msgid "Today"
+#: src/ui/format.rs:81
+#, rust-format
+msgid "This link works until {time} today"
 msgstr ""
 
+#. Translators: the day an invite link stops working, as a strftime pattern.
 #. Translators: the date over a day of messages this year, as a strftime pattern.
-#: src/ui/format.rs:86
+#: src/ui/format.rs:84 src/ui/format.rs:95
 msgid "%A, %B %-e"
 msgstr ""
 
+#. Translators: the day an invite link stops working, as a strftime pattern.
+#: src/ui/format.rs:84
+#, rust-format
+msgid "This link works until {day}"
+msgstr ""
+
+#: src/ui/format.rs:91
+msgid "Today"
+msgstr ""
+
 #. Translators: the date over a day of messages of an earlier year, as a strftime pattern.
-#: src/ui/format.rs:88
+#: src/ui/format.rs:97
 msgid "%B %-e, %Y"
 msgstr ""
 
@@ -397,6 +381,77 @@ msgstr ""
 #: src/ui/invitations.rs:88
 #, rust-format
 msgid "Asked to join. The room opens once {name}'s device lets you in."
+msgstr ""
+
+#: src/ui/joining.rs:29
+msgid "Join a room"
+msgstr ""
+
+#: src/ui/joining.rs:29
+msgid "Paste an invite link to see the group before you ask to join."
+msgstr ""
+
+#: src/ui/joining.rs:30
+msgid "Invite link"
+msgstr ""
+
+#: src/ui/joining.rs:37 src/ui/lists.rs:25 src/ui/lists.rs:90 src/ui/lock.rs:66
+#: src/ui/lock.rs:95 src/ui/share_contact.rs:38 src/ui/acting/delete.rs:59
+#: src/ui/acting/pins.rs:25 src/ui/acting/selection_bar.rs:32
+#: src/ui/gatherings/poll_form.rs:71 src/ui/room_info/mod.rs:51
+#: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:91
+msgid "Cancel"
+msgstr ""
+
+#: src/ui/joining.rs:37
+msgid "Ask to join"
+msgstr ""
+
+#: src/ui/joining.rs:93
+msgid "A group without a name"
+msgstr ""
+
+#: src/ui/joining.rs:94
+#, rust-format
+msgid "{count} member"
+msgid_plural "{count} members"
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/joining.rs:98
+msgid "An admin lets you in"
+msgstr ""
+
+#: src/ui/joining.rs:98
+msgid "Your request waits until an admin of the group accepts it."
+msgstr ""
+
+#: src/ui/joining.rs:100
+msgid "You join right away"
+msgstr ""
+
+#: src/ui/joining.rs:100
+msgid "This group lets in anyone who has the link."
+msgstr ""
+
+#: src/ui/joining.rs:109
+msgid ""
+"Joining adds you to this group. Its members see your name and what you send "
+"there."
+msgstr ""
+
+#: src/ui/joining.rs:129
+msgid ""
+"This link expired or an admin revoked it. Ask someone in the group for a new "
+"one."
+msgstr ""
+
+#: src/ui/joining.rs:142
+msgid "Join requested."
+msgstr ""
+
+#: src/ui/joining.rs:143
+msgid "Joining. The room appears in a moment."
 msgstr ""
 
 #: src/ui/lists.rs:21 src/ui/new_group/about.rs:30
@@ -497,15 +552,15 @@ msgstr ""
 msgid "Unlock {name}"
 msgstr ""
 
-#: src/ui/mod.rs:55
+#: src/ui/mod.rs:56
 msgid "You're already in this room."
 msgstr ""
 
-#: src/ui/mod.rs:56
+#: src/ui/mod.rs:57
 msgid "Your admin role is being set up. Try again in a moment."
 msgstr ""
 
-#: src/ui/mod.rs:58
+#: src/ui/mod.rs:59
 #, rust-format
 msgid "An attachment can be {size} at most."
 msgstr ""
@@ -772,7 +827,7 @@ msgid "Not in your contacts"
 msgstr ""
 
 #: src/ui/stranger.rs:32 src/ui/conversation/contact_card.rs:25
-#: src/ui/media/gallery.rs:82 src/ui/media/gallery.rs:106
+#: src/ui/media/gallery.rs:82 src/ui/media/gallery.rs:127
 msgid "Add"
 msgstr ""
 
@@ -1430,21 +1485,21 @@ msgstr ""
 msgid "Browse…"
 msgstr ""
 
-#: src/ui/media/gallery.rs:93
-msgid "No photos or videos yet"
-msgstr ""
-
-#: src/ui/media/gallery.rs:94
-msgid "Browse to pick them from any folder."
-msgstr ""
-
-#: src/ui/media/gallery.rs:101 src/ui/media/picker.rs:23
+#: src/ui/media/gallery.rs:91 src/ui/media/picker.rs:23
 #: src/ui/media/picker.rs:26 src/ui/media/viewer.rs:54
 #: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:69
 msgid "Photos and videos"
 msgstr ""
 
-#: src/ui/media/gallery.rs:106
+#: src/ui/media/gallery.rs:115
+msgid "No photos or videos yet"
+msgstr ""
+
+#: src/ui/media/gallery.rs:116
+msgid "Browse to pick them from any folder."
+msgstr ""
+
+#: src/ui/media/gallery.rs:127
 #, rust-format
 msgid "Add {count}"
 msgstr ""

@@ -3,7 +3,7 @@
 
 use gtk::glib;
 
-use crate::i18n::tr;
+use crate::i18n::{tr, tr_f};
 
 /// A calendar day in the local time zone.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,6 +73,15 @@ pub fn contextual(moment: &glib::DateTime, now: &glib::DateTime) -> String {
         _ if moment.year() == now.year() => formatted(moment, &tr("%b %-e")),
         _ => formatted(moment, "%x"),
     }
+}
+
+/// When an invite link stops working: the time if that is today, else the day.
+pub fn expiry(until: &glib::DateTime, now: &glib::DateTime) -> String {
+    if Day::of(until) == Day::of(now) {
+        return tr_f("This link works until {time} today", &[("time", &clock(until))]);
+    }
+    // Translators: the day an invite link stops working, as a strftime pattern.
+    tr_f("This link works until {day}", &[("day", &formatted(until, &tr("%A, %B %-e")))])
 }
 
 /// The label of the separator that opens a day in a conversation.

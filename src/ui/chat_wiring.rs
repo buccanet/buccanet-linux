@@ -10,8 +10,8 @@ use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::filters::Filter;
 use super::{
-    acting, contacts, devices, dialogs, gatherings, invitations, lists, media, new_group, notifications, preferences, room_info, rooms,
-    share_contact,
+    acting, contacts, devices, dialogs, gatherings, invitations, joining, lists, media, new_group, notifications, preferences, room_info,
+    rooms, share_contact,
 };
 
 /// Below this width, in scale independent pixels, the list and the conversation take turns.
@@ -80,7 +80,7 @@ impl Chat {
             (&self.buttons.details, room_info::open_details),
             (&self.buttons.title, room_info::open_details),
             (&self.buttons.new_room, new_group::open),
-            (&self.buttons.join, dialogs::join),
+            (&self.buttons.join, joining::open),
             (&self.buttons.invite, dialogs::invite),
             (&self.buttons.people, dialogs::people),
             (&self.buttons.contacts, contacts::open),
@@ -198,7 +198,7 @@ impl Chat {
         controller.set_scope(gtk::ShortcutScope::Global);
         let actions: [(&str, ChatAction); 6] = [
             ("<Control>n", new_group::open),
-            ("<Control>j", dialogs::join),
+            ("<Control>j", joining::open),
             ("<Control>k", contacts::open),
             ("<Control>d", devices::open),
             ("<Control>i", invitations::focus_first),

@@ -1,4 +1,4 @@
-//! Join, invite and people, as libadwaita dialogs, and the pieces other dialogs share.
+//! Invite and people, as libadwaita dialogs, and the pieces other dialogs share.
 
 use std::rc::Rc;
 
@@ -27,43 +27,8 @@ pub fn close_dialog_of(button: &gtk::Button) {
     }
 }
 
-fn entry_dialog(heading: &str, body: &str, field: &str, name: &str, confirm: &str) -> (adw::AlertDialog, adw::EntryRow) {
-    let dialog = adw::AlertDialog::new(Some(heading), Some(body));
-    let (list, entry) = entry_list(field, name);
-    dialog.set_extra_child(Some(&list));
-    dialog.add_responses(&[("cancel", &tr("Cancel")), ("confirm", confirm)]);
-    dialog.set_response_appearance("confirm", adw::ResponseAppearance::Suggested);
-    dialog.set_default_response(Some("confirm"));
-    (dialog, entry)
-}
-
 pub fn toast(chat: &Chat, text: &str) {
     chat.toasts.add_toast(plain_toast(text));
-}
-
-pub fn join(chat: &Rc<Chat>) {
-    let (dialog, entry) = entry_dialog(
-        &tr("Join a room"),
-        &tr("An admin lets you in; the room appears as soon as they do."),
-        &tr("Invite link"),
-        "invite-link",
-        &tr("Ask to join"),
-    );
-    let field = entry.clone();
-    let handler = chat.clone();
-    dialog.connect_response(Some("confirm"), move |_, _| {
-        let link = entry.text().trim().to_string();
-        let chat = handler.clone();
-        glib::spawn_future_local(async move {
-            let client = chat.client.clone();
-            match on_runtime(async move { client.join(&link).await }).await {
-                Ok(_) => toast(&chat, &tr("Join requested.")),
-                Err(error) => toast(&chat, &super::failure_text(&error)),
-            }
-        });
-    });
-    dialog.present(Some(&chat.toasts));
-    focus_later(&field);
 }
 
 /// Puts the keyboard in the dialog's field once the dialog is shown (it focuses its default
