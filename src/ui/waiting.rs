@@ -1,80 +1,77 @@
 //! The rooms this device asked to join and waits for, above the rooms: one card each, naming the
-//! group, until an admin lets the device in (the room arrives) or turns the request down, which
-//! the card then says.
+//! group, read from the SDK's `waiting_joins` at start and after each change, so the cards come
+//! back after a restart. A request leaves the list once its room arrives or it is turned down,
+//! which a toast then says.
 
 use std::cell::RefCell;
 use std::rc::Rc;
 
 use adw::prelude::*;
+use buccanet_sdk::JoinPending;
 
 use super::chat::Chat;
 use crate::i18n::{tr, tr_f};
+use crate::session::on_runtime;
 
-/// A request this device sent, by its id, with the group's name as the link gave it.
-#[derive(Clone)]
-struct Waiting {
-    room_id: String,
-    request_id: String,
-    name: String,
-}
-
-/// The waiting cards and the requests they show.
+/// The waiting cards, and the requests as last read, which name a group once the SDK has
+/// dropped its request.
 pub struct WaitingList {
     pub widget: gtk::ListBox,
-    requests: RefCell<Vec<Waiting>>,
+    shown: RefCell<Vec<JoinPending>>,
 }
 
 impl WaitingList {
-    pub fn new() -> Rc<Self> {
+    pub fn new() -> Self {
         let widget = gtk::ListBox::builder()
             .css_classes(["boxed-list", "invitations"])
             .selection_mode(gtk::SelectionMode::None)
             .visible(false)
             .build();
         widget.set_widget_name("waiting");
-        Rc::new(Self { widget, requests: RefCell::default() })
+        Self { widget, shown: RefCell::default() }
     }
 
-    /// Shows a request sent to join `name`, until it is answered.
-    pub fn add(&self, room_id: &str, request_id: &str, name: &str) {
-        let waiting = Waiting { room_id: room_id.into(), request_id: request_id.into(), name: name.into() };
-        self.requests.borrow_mut().push(waiting);
-        self.redraw();
-    }
-
-    /// The device is in the room: the request is answered.
-    pub fn joined(&self, room_id: &str) {
-        self.requests.borrow_mut().retain(|waiting| waiting.room_id != room_id);
-        self.redraw();
-    }
-
-    /// An admin turned the request down, or the room closed: the card goes and says so.
-    pub fn rejected(&self, chat: &Chat, request_id: &str) {
-        let gone = {
-            let mut requests = self.requests.borrow_mut();
-            let at = requests.iter().position(|waiting| waiting.request_id == request_id);
-            at.map(|at| requests.remove(at))
-        };
-        self.redraw();
-        let said = match gone {
-            Some(gone) => tr_f(
-                "Your request to join {name} was turned down. Ask a member for a new invite if you still want to join.",
-                &[("name", &gone.name)],
-            ),
-            None => tr("Your request to join was turned down. Ask a member for a new invite if you still want to join."),
-        };
-        // It stays until closed: the person may be away when the answer comes.
-        chat.toasts.add_toast(adw::Toast::builder().title(said).timeout(0).build());
-    }
-
-    fn redraw(&self) {
+    fn show(&self, waiting: Vec<JoinPending>) {
         crate::ui::clear(&self.widget);
-        for waiting in self.requests.borrow().iter() {
-            let row =
-                adw::ActionRow::builder().title(&waiting.name).subtitle(tr("Waiting for an admin to let you in")).use_markup(false).build();
+        for request in &waiting {
+            let row = adw::ActionRow::builder()
+                .title(name_of(request))
+                .subtitle(tr("Waiting for an admin to let you in"))
+                .use_markup(false)
+                .build();
             row.add_prefix(&adw::Spinner::new());
             self.widget.append(&row);
         }
-        self.widget.set_visible(!self.requests.borrow().is_empty());
+        self.widget.set_visible(!waiting.is_empty());
+        *self.shown.borrow_mut() = waiting;
     }
+
+    fn name_of(&self, request_id: &str) -> Option<String> {
+        self.shown.borrow().iter().find(|request| request.request_id == request_id).map(name_of)
+    }
+}
+
+/// Reads the requests still waiting and redraws their cards.
+pub async fn load(chat: &Rc<Chat>) {
+    let client = chat.client.clone();
+    let waiting = on_runtime(async move { client.waiting_joins().await }).await;
+    chat.waiting.show(waiting);
+}
+
+/// An admin turned the request down, or the room closed. The toast stays until closed: the
+/// person may be away when the answer comes.
+pub async fn rejected(chat: &Rc<Chat>, request_id: &str) {
+    let said = match chat.waiting.name_of(request_id) {
+        Some(name) => tr_f(
+            "Your request to join {name} was turned down. Ask a member for a new invite if you still want to join.",
+            &[("name", &name)],
+        ),
+        None => tr("Your request to join was turned down. Ask a member for a new invite if you still want to join."),
+    };
+    chat.toasts.add_toast(adw::Toast::builder().title(said).timeout(0).build());
+    load(chat).await;
+}
+
+fn name_of(request: &JoinPending) -> String {
+    request.title.clone().unwrap_or_else(|| tr("A group without a name"))
 }

@@ -65,7 +65,7 @@ pub struct Chat {
     pub devices: RefCell<Vec<DeviceInfo>>,
     pub invitations_list: gtk::ListBox,
     /// The rooms this device asked to join, while it waits.
-    pub waiting: Rc<WaitingList>,
+    pub waiting: WaitingList,
     pub panels: Panels,
 }
 
@@ -101,6 +101,7 @@ impl Chat {
         contacts::load(&chat).await;
         devices::load(&chat).await;
         invitations::load(&chat).await;
+        super::waiting::load(&chat).await;
         crate::session::RUNTIME.get().expect("runtime").spawn(async move { client.run().await });
         chat.follow_midnight();
         super::events::follow(chat, events, host);

@@ -31,7 +31,7 @@ pub fn follow(chat: Rc<Chat>, events: async_channel::Receiver<ClientEvent>, host
 async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
     match event {
         ClientEvent::JoinedRoom { room } => {
-            chat.waiting.joined(&room.room_id);
+            super::waiting::load(chat).await;
             chat.refresh_rooms().await;
             if !room.devices {
                 chat.open_room(&room.room_id, true);
@@ -113,7 +113,7 @@ async fn on_membership_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.pending.borrow_mut().push(request);
             devices::redraw(chat);
         }
-        ClientEvent::JoinRejected { request_id, .. } => chat.waiting.rejected(chat, &request_id),
+        ClientEvent::JoinRejected { request_id, .. } => super::waiting::rejected(chat, &request_id).await,
         // Any admin decided, here or on another device: the request no longer waits.
         ClientEvent::JoinClosed { request_id, .. } => {
             chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id);
