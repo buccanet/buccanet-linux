@@ -124,7 +124,8 @@ impl Chat {
             client,
             buttons: Buttons::new(),
             toasts: toasts.clone(),
-            split: adw::NavigationSplitView::new(),
+            // Wide enough for the filter chips in French ("Tous", "Non lus", "Groupes") and +.
+            split: adw::NavigationSplitView::builder().sidebar_width_fraction(0.28).max_sidebar_width(320.0).build(),
             title: adw::WindowTitle::new("", ""),
             status: adw::WindowTitle::new("Buccanet", &tr("Connecting…")),
             composer,

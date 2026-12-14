@@ -104,8 +104,14 @@ impl Composer {
         let composer = Rc::new(Self {
             widget: gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build(),
             notice: gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build(),
-            left: gtk::Box::builder().spacing(12).halign(gtk::Align::Center).visible(false).css_classes(["composer-notice"]).build(),
-            left_label: gtk::Label::builder().wrap(true).css_classes(["dim-label"]).build(),
+            left: gtk::Box::builder()
+                .orientation(gtk::Orientation::Vertical)
+                .spacing(8)
+                .halign(gtk::Align::Center)
+                .visible(false)
+                .css_classes(["composer-notice"])
+                .build(),
+            left_label: gtk::Label::builder().wrap(true).justify(gtk::Justification::Center).css_classes(["dim-label"]).build(),
             left_person: Rc::default(),
             field,
             placeholder,
@@ -154,7 +160,7 @@ impl Composer {
         self.widget.append(&self.notice);
         self.left.append(&self.left_label);
         let new_chat =
-            gtk::Button::builder().label(tr("New chat")).valign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+            gtk::Button::builder().label(tr("New chat")).halign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
         new_chat.set_widget_name("new-chat");
         let (requests, person) = (self.requests.clone(), self.left_person.clone());
         new_chat.connect_clicked(move |_| {

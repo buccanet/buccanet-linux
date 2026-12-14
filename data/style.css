@@ -182,8 +182,19 @@ button.hit-area-filled:disabled > image {
 
 .chip {
   min-height: 28px;
-  padding: 0 var(--space-3);
+  padding: 0 10px;
   border-radius: var(--radius-pill);
+}
+
+/* Chips past the edge fade out, so a cut chip reads as more to scroll to. */
+.filter-bar scrolledwindow undershoot.right {
+  background: linear-gradient(to left, var(--sidebar-bg-color), alpha(var(--sidebar-bg-color), 0));
+  min-width: 24px;
+}
+
+.filter-bar scrolledwindow undershoot.left {
+  background: linear-gradient(to right, var(--sidebar-bg-color), alpha(var(--sidebar-bg-color), 0));
+  min-width: 24px;
 }
 
 .archived-entry,
