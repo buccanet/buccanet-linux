@@ -18,7 +18,7 @@ pub fn open(chat: &Rc<Chat>) {
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     list.set_widget_name("devices");
     fill(chat, &list);
-    let (fields, entry) = entry_list(&tr("Device link from your other device"), "device-link");
+    let (fields, entry) = entry_list(&tr("Device link"), "device-link");
     let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["dialog-column"]).build();
     column.append(&list);
     column.append(&fields);

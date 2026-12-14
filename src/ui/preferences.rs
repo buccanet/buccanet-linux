@@ -31,7 +31,7 @@ pub fn open(chat: &Rc<Chat>) {
             page.add(&group);
         }
         page.add(&lock_group(&chat));
-        let dialog = adw::PreferencesDialog::new();
+        let dialog = adw::PreferencesDialog::builder().title(tr("Preferences")).build();
         dialog.add(&page);
         dialog.present(Some(&chat.toasts));
     });

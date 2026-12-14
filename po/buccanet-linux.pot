@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:04+0200\n"
+"POT-Creation-Date: 2026-12-14 04:13+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -54,31 +54,31 @@ msgstr ""
 msgid "Starred messages"
 msgstr ""
 
-#: src/ui/chat_layout.rs:66
+#: src/ui/chat_layout.rs:66 src/ui/preferences.rs:34
 msgid "Preferences"
 msgstr ""
 
-#: src/ui/chat_layout.rs:67
+#: src/ui/chat_layout.rs:70
 msgid "Main menu"
 msgstr ""
 
-#: src/ui/chat_layout.rs:113
+#: src/ui/chat_layout.rs:116
 msgid "No room open"
 msgstr ""
 
-#: src/ui/chat_layout.rs:113
+#: src/ui/chat_layout.rs:116
 msgid "Pick a room, or make one with the + button."
 msgstr ""
 
-#: src/ui/chat_layout.rs:133 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
+#: src/ui/chat_layout.rs:136 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
 msgid "Unlock"
 msgstr ""
 
-#: src/ui/chat_layout.rs:137
+#: src/ui/chat_layout.rs:140
 msgid "This room is locked"
 msgstr ""
 
-#: src/ui/chat_layout.rs:138
+#: src/ui/chat_layout.rs:141
 msgid "Its messages show after your passcode."
 msgstr ""
 
@@ -112,7 +112,7 @@ msgstr ""
 msgid "_Copy my contact link"
 msgstr ""
 
-#: src/ui/contacts.rs:27 src/ui/contacts.rs:122
+#: src/ui/contacts.rs:27 src/ui/contacts.rs:129
 msgid "Add contact"
 msgstr ""
 
@@ -131,36 +131,35 @@ msgid_plural "{count} devices"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/contacts.rs:82 src/ui/contacts.rs:115
+#: src/ui/contacts.rs:82 src/ui/contacts.rs:122
 #: src/ui/conversation/contact_card.rs:31
 msgid "Message"
 msgstr ""
 
-#: src/ui/contacts.rs:88 src/ui/gatherings/poll_form.rs:133
-#: src/ui/media/preview.rs:186 src/ui/new_group/people.rs:170
-#: src/ui/room_info/mod.rs:59
-msgid "Remove"
+#: src/ui/contacts.rs:89
+#, rust-format
+msgid "Remove {name} from your contacts"
 msgstr ""
 
-#: src/ui/contacts.rs:135 src/ui/share_contact.rs:65
+#: src/ui/contacts.rs:142 src/ui/share_contact.rs:65
 msgid "In your contacts"
 msgstr ""
 
-#: src/ui/contacts.rs:136 src/ui/share_contact.rs:66 src/ui/stranger.rs:79
+#: src/ui/contacts.rs:143 src/ui/share_contact.rs:66 src/ui/stranger.rs:79
 #, rust-format
 msgid "{name} is now a contact."
 msgstr ""
 
-#: src/ui/contacts.rs:166
+#: src/ui/contacts.rs:173
 msgid "Contact added."
 msgstr ""
 
-#: src/ui/contacts.rs:189
+#: src/ui/contacts.rs:196
 msgid "Contact link copied. Whoever opens it can add you and message you."
 msgstr ""
 
 #: src/ui/devices.rs:21
-msgid "Device link from your other device"
+msgid "Device link"
 msgstr ""
 
 #: src/ui/devices.rs:27
@@ -1618,6 +1617,11 @@ msgstr ""
 
 #: src/ui/gatherings/poll_form.rs:130 src/ui/gatherings/poll_form.rs:164
 msgid "Option"
+msgstr ""
+
+#: src/ui/gatherings/poll_form.rs:133 src/ui/media/preview.rs:186
+#: src/ui/new_group/people.rs:170 src/ui/room_info/mod.rs:59
+msgid "Remove"
 msgstr ""
 
 #: src/ui/gatherings/reminders.rs:97

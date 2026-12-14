@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:04+0200\n"
+"POT-Creation-Date: 2026-12-14 04:13+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -47,31 +47,31 @@ msgstr "Ouvre les infos du salon"
 msgid "Starred messages"
 msgstr "Messages marqués"
 
-#: src/ui/chat_layout.rs:66
+#: src/ui/chat_layout.rs:66 src/ui/preferences.rs:34
 msgid "Preferences"
 msgstr "Préférences"
 
-#: src/ui/chat_layout.rs:67
+#: src/ui/chat_layout.rs:70
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: src/ui/chat_layout.rs:113
+#: src/ui/chat_layout.rs:116
 msgid "No room open"
 msgstr "Aucun salon ouvert"
 
-#: src/ui/chat_layout.rs:113
+#: src/ui/chat_layout.rs:116
 msgid "Pick a room, or make one with the + button."
 msgstr "Choisissez un salon, ou créez-en un avec le bouton +."
 
-#: src/ui/chat_layout.rs:133 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
+#: src/ui/chat_layout.rs:136 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
 msgid "Unlock"
 msgstr "Déverrouiller"
 
-#: src/ui/chat_layout.rs:137
+#: src/ui/chat_layout.rs:140
 msgid "This room is locked"
 msgstr "Ce salon est verrouillé"
 
-#: src/ui/chat_layout.rs:138
+#: src/ui/chat_layout.rs:141
 msgid "Its messages show after your passcode."
 msgstr "Ses messages s’affichent après votre code."
 
@@ -107,7 +107,7 @@ msgstr "Fermer"
 msgid "_Copy my contact link"
 msgstr "_Copier mon lien de contact"
 
-#: src/ui/contacts.rs:27 src/ui/contacts.rs:122
+#: src/ui/contacts.rs:27 src/ui/contacts.rs:129
 msgid "Add contact"
 msgstr "Ajouter le contact"
 
@@ -128,37 +128,36 @@ msgid_plural "{count} devices"
 msgstr[0] "{count} appareil"
 msgstr[1] "{count} appareils"
 
-#: src/ui/contacts.rs:82 src/ui/contacts.rs:115
+#: src/ui/contacts.rs:82 src/ui/contacts.rs:122
 #: src/ui/conversation/contact_card.rs:31
 msgid "Message"
 msgstr "Écrire"
 
-#: src/ui/contacts.rs:88 src/ui/gatherings/poll_form.rs:133
-#: src/ui/media/preview.rs:186 src/ui/new_group/people.rs:170
-#: src/ui/room_info/mod.rs:59
-msgid "Remove"
-msgstr "Retirer"
+#: src/ui/contacts.rs:89
+#, rust-format
+msgid "Remove {name} from your contacts"
+msgstr "Retirer {name} de vos contacts"
 
-#: src/ui/contacts.rs:135 src/ui/share_contact.rs:65
+#: src/ui/contacts.rs:142 src/ui/share_contact.rs:65
 msgid "In your contacts"
 msgstr "Dans vos contacts"
 
-#: src/ui/contacts.rs:136 src/ui/share_contact.rs:66 src/ui/stranger.rs:79
+#: src/ui/contacts.rs:143 src/ui/share_contact.rs:66 src/ui/stranger.rs:79
 #, rust-format
 msgid "{name} is now a contact."
 msgstr "{name} fait maintenant partie de vos contacts."
 
-#: src/ui/contacts.rs:166
+#: src/ui/contacts.rs:173
 msgid "Contact added."
 msgstr "Contact ajouté."
 
-#: src/ui/contacts.rs:189
+#: src/ui/contacts.rs:196
 msgid "Contact link copied. Whoever opens it can add you and message you."
 msgstr "Lien de contact copié. Qui l’ouvre peut vous ajouter et vous écrire."
 
 #: src/ui/devices.rs:21
-msgid "Device link from your other device"
-msgstr "Lien d’appareil venant de votre autre appareil"
+msgid "Device link"
+msgstr "Lien d’appareil"
 
 #: src/ui/devices.rs:27
 msgid ""
@@ -1682,6 +1681,11 @@ msgstr "Réponses"
 msgid "Option"
 msgstr "Réponse"
 
+#: src/ui/gatherings/poll_form.rs:133 src/ui/media/preview.rs:186
+#: src/ui/new_group/people.rs:170 src/ui/room_info/mod.rs:59
+msgid "Remove"
+msgstr "Retirer"
+
 #: src/ui/gatherings/reminders.rs:97
 #, rust-format
 msgid "Starts at {time}"
@@ -2403,6 +2407,9 @@ msgstr "Écouter"
 #: src/ui/media/voice/recorder.rs:286
 msgid "Hold the microphone to record."
 msgstr "Maintenez le micro pour enregistrer."
+
+#~ msgid "Device link from your other device"
+#~ msgstr "Lien d’appareil venant de votre autre appareil"
 
 #~ msgid "Only admins can send messages"
 #~ msgstr "Seuls les administrateurs peuvent envoyer des messages"

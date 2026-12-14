@@ -193,17 +193,19 @@ impl Chat {
     }
 
     /// Keyboard first, like the terminal UI: Ctrl+N a new room, Ctrl+J join from a link, Ctrl+K
-    /// contacts, Ctrl+D devices, Ctrl+I the first waiting invitation, Ctrl+F search in the room.
+    /// contacts, Ctrl+D devices, Ctrl+I the first waiting invitation, Ctrl+F search in the room,
+    /// Ctrl+comma the preferences, as GNOME apps open them.
     fn add_shortcuts(self: &Rc<Self>) {
         let controller = gtk::ShortcutController::new();
         controller.set_scope(gtk::ShortcutScope::Global);
-        let actions: [(&str, ChatAction); 6] = [
+        let actions: [(&str, ChatAction); 7] = [
             ("<Control>n", new_group::open),
             ("<Control>j", joining::open),
             ("<Control>k", contacts::open),
             ("<Control>d", devices::open),
             ("<Control>i", invitations::focus_first),
             ("<Control>f", search_room),
+            ("<Control>comma", preferences::open),
         ];
         for (trigger, action) in actions {
             let chat = self.clone();

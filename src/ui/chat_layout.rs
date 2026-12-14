@@ -63,7 +63,10 @@ fn title_button() -> gtk::Button {
 fn main_menu() -> gtk::MenuButton {
     let menu = gio::Menu::new();
     menu.append(Some(&tr("Starred messages")), Some("chat.starred"));
-    menu.append(Some(&tr("Preferences")), Some("chat.preferences"));
+    let preferences = gio::MenuItem::new(Some(&tr("Preferences")), Some("chat.preferences"));
+    // Shown beside the entry, as GNOME menus show a shortcut.
+    preferences.set_attribute_value("accel", Some(&"<Control>comma".to_variant()));
+    menu.append_item(&preferences);
     let button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text(tr("Main menu")).build();
     button.set_widget_name("main-menu");
     button

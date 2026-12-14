@@ -85,8 +85,15 @@ fn contact_row(chat: &Rc<Chat>, contact: &Contact) -> adw::ActionRow {
         close_dialog_of(button);
         open_direct(&handler, person.clone());
     });
-    let remove = flat_button(&tr("Remove"));
-    remove.add_css_class("destructive-action");
+    // An icon, so the name keeps its line in a narrow dialog; its tooltip and name say whom.
+    let remove_said = tr_f("Remove {name} from your contacts", &[("name", &contact.name)]);
+    let remove = gtk::Button::builder()
+        .icon_name("user-trash-symbolic")
+        .tooltip_text(&remove_said)
+        .valign(gtk::Align::Center)
+        .css_classes(["flat", "circular"])
+        .build();
+    remove.update_property(&[gtk::accessible::Property::Label(&remove_said)]);
     let (handler, person) = (chat.clone(), contact.person_id.clone());
     remove.connect_clicked(move |_| remove_contact(&handler, person.clone()));
     // Message comes last: the row's main action, at its edge and first on Shift+Tab. Enter on
