@@ -31,6 +31,7 @@ pub fn follow(chat: Rc<Chat>, events: async_channel::Receiver<ClientEvent>, host
 async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
     match event {
         ClientEvent::JoinedRoom { room } => {
+            chat.waiting.joined(&room.room_id);
             chat.refresh_rooms().await;
             if !room.devices {
                 chat.open_room(&room.room_id, true);
@@ -41,8 +42,11 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.refresh_rooms().await;
         }
         ClientEvent::RoomUpdated { .. } => chat.refresh_rooms().await,
-        ClientEvent::LeftRoom { title, unsent, .. } => {
+        ClientEvent::LeftRoom { room_id, title, unsent } => {
             hand_back(chat, title.as_deref(), unsent);
+            // Requests to join a room this device is out of have nobody to answer them here.
+            chat.pending.borrow_mut().retain(|pending| pending.room_id != room_id);
+            devices::redraw(chat);
             chat.refresh_rooms().await;
         }
         ClientEvent::HistoryImported { room_id, count, shared_by } => {
@@ -109,7 +113,7 @@ async fn on_membership_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.pending.borrow_mut().push(request);
             devices::redraw(chat);
         }
-        ClientEvent::JoinRejected { .. } => chat.toasts.add_toast(plain_toast(&tr("Your request to join was declined."))),
+        ClientEvent::JoinRejected { request_id, .. } => chat.waiting.rejected(chat, &request_id),
         // Any admin decided, here or on another device: the request no longer waits.
         ClientEvent::JoinClosed { request_id, .. } => {
             chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id);

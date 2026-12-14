@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 09:21+0200\n"
+"POT-Creation-Date: 2026-12-14 13:15+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -59,36 +59,36 @@ msgstr "Raccourcis clavier"
 msgid "Main menu"
 msgstr "Menu principal"
 
-#: src/ui/chat_layout.rs:116
+#: src/ui/chat_layout.rs:117
 msgid "No room open"
 msgstr "Aucun salon ouvert"
 
-#: src/ui/chat_layout.rs:116
+#: src/ui/chat_layout.rs:117
 msgid "Pick a room, or make one with the + button."
 msgstr "Choisissez un salon, ou créez-en un avec le bouton +."
 
-#: src/ui/chat_layout.rs:136 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
+#: src/ui/chat_layout.rs:137 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
 msgid "Unlock"
 msgstr "Déverrouiller"
 
-#: src/ui/chat_layout.rs:140
+#: src/ui/chat_layout.rs:141
 msgid "This room is locked"
 msgstr "Ce salon est verrouillé"
 
-#: src/ui/chat_layout.rs:141
+#: src/ui/chat_layout.rs:142
 msgid "Its messages show after your passcode."
 msgstr "Ses messages s’affichent après votre code."
 
-#: src/ui/chat.rs:130
+#: src/ui/chat.rs:133
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: src/ui/chat.rs:145 src/ui/keys.rs:122 src/ui/preferences.rs:41
+#: src/ui/chat.rs:149 src/ui/keys.rs:122 src/ui/preferences.rs:41
 #: src/ui/search/mod.rs:178
 msgid "Rooms"
 msgstr "Salons"
 
-#: src/ui/chat.rs:146 src/ui/keys.rs:132
+#: src/ui/chat.rs:150 src/ui/keys.rs:132
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -104,7 +104,7 @@ msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
 #: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:99
-#: src/ui/room_info/details.rs:103
+#: src/ui/room_info/leaving.rs:104
 msgid "Close"
 msgstr "Fermer"
 
@@ -264,7 +264,7 @@ msgstr ""
 "Les messages et les noms sont chiffrés de bout en bout avec MLS. Le relais "
 "stocke des messages scellés et ne connaît aucune liste de membres."
 
-#: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:202
+#: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:143
 #: src/ui/room_info/member.rs:70
 msgid "Verified"
 msgstr "Vérifié"
@@ -285,56 +285,52 @@ msgstr "personne, administrateur"
 msgid "person"
 msgstr "personne"
 
-#: src/ui/events.rs:50
+#: src/ui/events.rs:54
 #, rust-format
 msgid "{name} shared {count} earlier message"
 msgid_plural "{name} shared {count} earlier messages"
 msgstr[0] "{name} a partagé {count} message antérieur"
 msgstr[1] "{name} a partagé {count} messages antérieurs"
 
-#: src/ui/events.rs:107
+#: src/ui/events.rs:111
 msgid "Open Devices to compare its code."
 msgstr "Ouvrez Appareils pour comparer son code."
 
-#: src/ui/events.rs:107
+#: src/ui/events.rs:111
 msgid "Open People to let them in."
 msgstr "Ouvrez Membres pour la faire entrer."
 
-#: src/ui/events.rs:108
+#: src/ui/events.rs:112
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr "{name} demande à rejoindre. {place}"
 
-#: src/ui/events.rs:112
-msgid "Your request to join was declined."
-msgstr "Votre demande d’accès a été refusée."
-
-#: src/ui/events.rs:121
+#: src/ui/events.rs:125
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 "{name} vous a envoyé une invitation. Elle vous attend au-dessus de vos "
 "salons."
 
-#: src/ui/events.rs:144
+#: src/ui/events.rs:148
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr "Votre modification n’a pas été enregistrée : {reason}"
 
-#: src/ui/events.rs:145
+#: src/ui/events.rs:149
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr "Ce changement n’a pas été fait : {reason}"
 
-#: src/ui/events.rs:167
+#: src/ui/events.rs:171
 msgid "Offline"
 msgstr "Hors ligne"
 
-#: src/ui/events.rs:181
+#: src/ui/events.rs:185
 msgid "this room"
 msgstr "ce salon"
 
-#: src/ui/events.rs:184
+#: src/ui/events.rs:188
 #, rust-format
 msgid "You're no longer in {room}. {count} message wasn't sent."
 msgid_plural "You're no longer in {room}. {count} messages weren't sent."
@@ -342,7 +338,7 @@ msgstr[0] "Vous n’êtes plus dans {room}. {count} message n’a pas été envo
 msgstr[1] ""
 "Vous n’êtes plus dans {room}. {count} messages n’ont pas été envoyés."
 
-#: src/ui/events.rs:189 src/ui/acting/menu.rs:60
+#: src/ui/events.rs:193 src/ui/acting/menu.rs:60
 #: src/ui/acting/selection_bar.rs:35 src/ui/media/viewer.rs:98
 msgid "Copy"
 msgstr "Copier"
@@ -445,7 +441,7 @@ msgstr "Lien d’invitation"
 #: src/ui/lock.rs:66 src/ui/lock.rs:95 src/ui/share_contact.rs:38
 #: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
 #: src/ui/acting/selection_bar.rs:32 src/ui/gatherings/poll_form.rs:71
-#: src/ui/room_info/details.rs:70 src/ui/room_info/mod.rs:59
+#: src/ui/room_info/leaving.rs:59 src/ui/room_info/mod.rs:60
 #: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:91
 msgid "Cancel"
 msgstr "Annuler"
@@ -458,7 +454,7 @@ msgstr "Demander à rejoindre"
 msgid "Open"
 msgstr "Ouvrir"
 
-#: src/ui/joining.rs:93
+#: src/ui/joining.rs:93 src/ui/joining.rs:149
 msgid "A group without a name"
 msgstr "Un groupe sans nom"
 
@@ -513,11 +509,7 @@ msgstr ""
 msgid "No group has this link. Check that it was copied whole."
 msgstr "Aucun groupe n’a ce lien. Vérifiez qu’il a été copié en entier."
 
-#: src/ui/joining.rs:152
-msgid "Join requested."
-msgstr "Demande envoyée."
-
-#: src/ui/joining.rs:153
+#: src/ui/joining.rs:155
 msgid "Joining. The room appears in a moment."
 msgstr "Vous rejoignez le groupe. Il apparaît dans un instant."
 
@@ -551,7 +543,7 @@ msgid "App"
 msgstr "Application"
 
 #: src/ui/lists.rs:21 src/ui/new_group/about.rs:30
-#: src/ui/room_info/details.rs:128
+#: src/ui/room_info/details.rs:69
 msgid "Name"
 msgstr "Nom"
 
@@ -652,16 +644,16 @@ msgstr "Les deux codes sont différents."
 msgid "Unlock {name}"
 msgstr "Déverrouiller {name}"
 
-#: src/ui/mod.rs:58
+#: src/ui/mod.rs:59
 msgid "You're already in this room."
 msgstr "Vous êtes déjà dans ce salon."
 
-#: src/ui/mod.rs:59
+#: src/ui/mod.rs:60
 msgid "Your admin role is being set up. Try again in a moment."
 msgstr ""
 "Votre rôle d’admin est en cours de mise en place. Réessayez dans un instant."
 
-#: src/ui/mod.rs:61
+#: src/ui/mod.rs:62
 #, rust-format
 msgid "An attachment can be {size} at most."
 msgstr "Une pièce jointe fait {size} au plus."
@@ -792,7 +784,7 @@ msgstr "Garder les salons archivés"
 msgid "A new message leaves an archived room where it is."
 msgstr "Un nouveau message laisse un salon archivé dans les archives."
 
-#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:225
+#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:166
 #: src/ui/rooms/menu.rs:34
 msgid "Notifications"
 msgstr "Notifications"
@@ -821,7 +813,7 @@ msgstr "Quand quelqu’un réagit à votre message."
 msgid "Your photo"
 msgstr "Votre photo"
 
-#: src/ui/preferences.rs:107 src/ui/room_info/details.rs:115
+#: src/ui/preferences.rs:107 src/ui/room_info/details.rs:56
 msgid "Change photo…"
 msgstr "Changer la photo…"
 
@@ -1025,6 +1017,27 @@ msgstr "Ajouter"
 #: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:131
 msgid "Block"
 msgstr "Bloquer"
+
+#: src/ui/waiting.rs:61
+#, rust-format
+msgid ""
+"Your request to join {name} was turned down. Ask a member for a new invite "
+"if you still want to join."
+msgstr ""
+"Votre demande pour rejoindre {name} a été refusée. Demandez une nouvelle "
+"invitation à un membre si vous voulez toujours la rejoindre."
+
+#: src/ui/waiting.rs:64
+msgid ""
+"Your request to join was turned down. Ask a member for a new invite if you "
+"still want to join."
+msgstr ""
+"Votre demande a été refusée. Demandez une nouvelle invitation à un membre si"
+" vous voulez toujours rejoindre le groupe."
+
+#: src/ui/waiting.rs:74
+msgid "Waiting for an admin to let you in"
+msgstr "En attente qu’un administrateur vous fasse entrer"
 
 #: src/ui/wallpaper.rs:19
 msgid "None"
@@ -1265,7 +1278,7 @@ msgstr "Message épinglé {at} sur {count}"
 
 #: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:25
 #: src/ui/composer/context.rs:46 src/ui/conversation/bubble_parts.rs:57
-#: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:193
+#: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:134
 msgid "You"
 msgstr "Vous"
 
@@ -1724,7 +1737,7 @@ msgid "Option"
 msgstr "Réponse"
 
 #: src/ui/gatherings/poll_form.rs:133 src/ui/media/preview.rs:186
-#: src/ui/new_group/people.rs:170 src/ui/room_info/mod.rs:59
+#: src/ui/new_group/people.rs:170 src/ui/room_info/mod.rs:60
 msgid "Remove"
 msgstr "Retirer"
 
@@ -1855,7 +1868,7 @@ msgstr "Suivant"
 msgid "{author} · {when} · {at} of {count}"
 msgstr "{author} · {when} · {at} sur {count}"
 
-#: src/ui/new_group/about.rs:31 src/ui/room_info/details.rs:138
+#: src/ui/new_group/about.rs:31 src/ui/room_info/details.rs:79
 msgid "Description"
 msgstr "Description"
 
@@ -1908,95 +1921,48 @@ msgstr "Une personne qui rejoint avec un lien attend un admin."
 msgid "Admins can change these later in the room's details."
 msgstr "Les admins pourront les modifier ensuite dans les infos du salon."
 
-#: src/ui/room_info/details.rs:34
+#: src/ui/room_info/details.rs:35
 msgid "Room"
 msgstr "Salon"
 
-#: src/ui/room_info/details.rs:51 src/ui/room_info/details.rs:70
-msgid "Delete chat"
-msgstr "Supprimer la discussion"
-
-#: src/ui/room_info/details.rs:51
-msgid "Leave room"
-msgstr "Quitter le salon"
-
-#: src/ui/room_info/details.rs:64
-#, rust-format
-msgid "Delete the chat with {name}?"
-msgstr "Supprimer la discussion avec {name} ?"
-
-#: src/ui/room_info/details.rs:66
-#, rust-format
-msgid ""
-"Its messages and keys go from this computer, and {name} sees that you left. "
-"Writing again starts a new chat."
-msgstr ""
-"Ses messages et ses clés quittent cet ordinateur, et {name} voit que vous "
-"êtes parti. Écrire de nouveau ouvre une nouvelle discussion."
-
-#: src/ui/room_info/details.rs:74
-#, rust-format
-msgid "Leave {name}?"
-msgstr "Quitter {name} ?"
-
-#: src/ui/room_info/details.rs:76
-msgid ""
-"Its messages and keys go from this computer, and the members see that you "
-"left. Coming back takes a new invitation."
-msgstr ""
-"Ses messages et ses clés sont effacés de cet ordinateur, et les membres "
-"voient que vous êtes parti. Pour revenir, il faudra une nouvelle invitation."
-
-#: src/ui/room_info/details.rs:79
-msgid "Stay"
-msgstr "Rester"
-
-#: src/ui/room_info/details.rs:79
-msgid "Leave"
-msgstr "Quitter"
-
-#: src/ui/room_info/details.rs:102
-msgid "You're still in this room"
-msgstr "Vous êtes toujours dans ce salon"
-
-#: src/ui/room_info/details.rs:188
+#: src/ui/room_info/details.rs:129
 msgid "Members"
 msgstr "Membres"
 
-#: src/ui/room_info/details.rs:191
+#: src/ui/room_info/details.rs:132
 msgid "You, admin"
 msgstr "Vous, administrateur"
 
-#: src/ui/room_info/details.rs:192
+#: src/ui/room_info/details.rs:133
 msgid "Admin"
 msgstr "Administrateur"
 
-#: src/ui/room_info/details.rs:217
+#: src/ui/room_info/details.rs:158
 msgid "For you"
 msgstr "Pour vous"
 
-#: src/ui/room_info/details.rs:223
+#: src/ui/room_info/details.rs:164
 msgid "Default"
 msgstr "Par défaut"
 
-#: src/ui/room_info/details.rs:228
+#: src/ui/room_info/details.rs:169
 #, rust-format
 msgid "By default here: {level}"
 msgstr "Par défaut ici : {level}"
 
-#: src/ui/room_info/details.rs:246 src/ui/rooms/menu.rs:40
+#: src/ui/room_info/details.rs:187 src/ui/rooms/menu.rs:40
 msgid "Lock this chat"
 msgstr "Verrouiller cette discussion"
 
-#: src/ui/room_info/details.rs:246 src/ui/rooms/menu.rs:42
+#: src/ui/room_info/details.rs:187 src/ui/rooms/menu.rs:42
 msgid "Lock"
 msgstr "Verrouiller"
 
-#: src/ui/room_info/details.rs:247
+#: src/ui/room_info/details.rs:188
 msgid "Opens with your passcode"
 msgstr "S’ouvre avec votre code"
 
-#: src/ui/room_info/details.rs:251 src/ui/rooms/menu.rs:37
+#: src/ui/room_info/details.rs:192 src/ui/rooms/menu.rs:37
 msgid "Wallpaper and colour…"
 msgstr "Fond et couleur…"
 
@@ -2031,6 +1997,57 @@ msgstr "Révoqué"
 #: src/ui/room_info/invite_links.rs:60
 msgid "This link no longer works."
 msgstr "Ce lien ne fonctionne plus."
+
+#: src/ui/room_info/leaving.rs:42 src/ui/room_info/leaving.rs:48
+#, rust-format
+msgid "Leave {name}?"
+msgstr "Quitter {name} ?"
+
+#: src/ui/room_info/leaving.rs:43
+msgid ""
+"Its messages and keys go from this computer, and the members see that you "
+"left. Coming back takes a new invitation."
+msgstr ""
+"Ses messages et ses clés sont effacés de cet ordinateur, et les membres "
+"voient que vous êtes parti. Pour revenir, il faudra une nouvelle invitation."
+
+#: src/ui/room_info/leaving.rs:44 src/ui/room_info/leaving.rs:50
+msgid "Stay"
+msgstr "Rester"
+
+#: src/ui/room_info/leaving.rs:45 src/ui/room_info/leaving.rs:51
+msgid "Leave"
+msgstr "Quitter"
+
+#: src/ui/room_info/leaving.rs:49
+msgid "You're the only member. Leaving deletes this room."
+msgstr "Vous êtes le seul membre. Partir supprime ce salon."
+
+#: src/ui/room_info/leaving.rs:54
+#, rust-format
+msgid "Delete the chat with {name}?"
+msgstr "Supprimer la discussion avec {name} ?"
+
+#: src/ui/room_info/leaving.rs:56
+#, rust-format
+msgid ""
+"Its messages and keys go from this computer, and {name} sees that you left. "
+"Writing again starts a new chat."
+msgstr ""
+"Ses messages et ses clés quittent cet ordinateur, et {name} voit que vous "
+"êtes parti. Écrire de nouveau ouvre une nouvelle discussion."
+
+#: src/ui/room_info/leaving.rs:60 src/ui/room_info/leaving.rs:70
+msgid "Delete chat"
+msgstr "Supprimer la discussion"
+
+#: src/ui/room_info/leaving.rs:70
+msgid "Leave room"
+msgstr "Quitter le salon"
+
+#: src/ui/room_info/leaving.rs:103
+msgid "You're still in this room"
+msgstr "Vous êtes toujours dans ce salon"
 
 #: src/ui/room_info/member.rs:52
 msgid "Agent, admin"
@@ -2085,24 +2102,24 @@ msgstr "Ses messages ne vous notifient pas dans ce salon."
 msgid "Report"
 msgstr "Signaler"
 
-#: src/ui/room_info/mod.rs:34
+#: src/ui/room_info/mod.rs:35
 msgid "Remove as admin"
 msgstr "Retirer des administrateurs"
 
-#: src/ui/room_info/mod.rs:34
+#: src/ui/room_info/mod.rs:35
 msgid "Make admin"
 msgstr "Nommer administrateur"
 
-#: src/ui/room_info/mod.rs:47
+#: src/ui/room_info/mod.rs:48
 msgid "Remove from room"
 msgstr "Retirer du salon"
 
-#: src/ui/room_info/mod.rs:56
+#: src/ui/room_info/mod.rs:57
 #, rust-format
 msgid "Remove {name}?"
 msgstr "Retirer {name} ?"
 
-#: src/ui/room_info/mod.rs:57
+#: src/ui/room_info/mod.rs:58
 msgid ""
 "They stop receiving this room's messages. They can ask to join again with an"
 " invite link."
@@ -2450,6 +2467,12 @@ msgstr "Écouter"
 #: src/ui/media/voice/recorder.rs:286
 msgid "Hold the microphone to record."
 msgstr "Maintenez le micro pour enregistrer."
+
+#~ msgid "Your request to join was declined."
+#~ msgstr "Votre demande d’accès a été refusée."
+
+#~ msgid "Join requested."
+#~ msgstr "Demande envoyée."
 
 #~ msgid "Device link from your other device"
 #~ msgstr "Lien d’appareil venant de votre autre appareil"

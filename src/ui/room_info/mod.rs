@@ -4,6 +4,7 @@
 mod contact_info;
 mod details;
 mod invite_links;
+mod leaving;
 mod member;
 pub mod report;
 pub mod rows;

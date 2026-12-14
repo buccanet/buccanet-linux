@@ -41,7 +41,7 @@ pub fn open(chat: &Rc<Chat>) {
     let handler = chat.clone();
     dialog.connect_response(Some("confirm"), move |_, _| match shown.borrow().clone() {
         Some((_, seen)) if seen.joined => handler.open_room(&seen.room_id, true),
-        Some((link, seen)) => ask(&handler, link, seen.approval),
+        Some((link, seen)) => ask(&handler, link, &seen),
         None => {}
     });
     dialog.present(Some(&chat.toasts));
@@ -144,12 +144,14 @@ fn refusal(error: &SdkError) -> gtk::Widget {
     label.upcast()
 }
 
-fn ask(chat: &Rc<Chat>, link: String, approval: bool) {
-    let chat = chat.clone();
+fn ask(chat: &Rc<Chat>, link: String, seen: &RoomPreview) {
+    let (chat, approval) = (chat.clone(), seen.approval);
+    let name = seen.title.clone().unwrap_or_else(|| tr("A group without a name"));
     glib::spawn_future_local(async move {
         let client = chat.client.clone();
         match on_runtime(async move { client.join(&link).await }).await {
-            Ok(_) if approval => toast(&chat, &tr("Join requested.")),
+            // The card above the rooms waits with it until an admin answers.
+            Ok(pending) if approval => chat.waiting.add(&pending.room_id, &pending.request_id, &name),
             Ok(_) => toast(&chat, &tr("Joining. The room appears in a moment.")),
             Err(error) => toast(&chat, &super::failure_text(&error)),
         }

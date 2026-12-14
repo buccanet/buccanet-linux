@@ -1,7 +1,8 @@
 //! The room's details: its photo, title and description, its members with their role and
 //! whether they are verified, the notification level and the lock, the look, and for admins who
 //! may write, how long messages last, whether new members receive earlier messages and the invite
-//! links they made, with Revoke. A second page gathers what the room shared.
+//! links they made, with Revoke, then Leave room (in `leaving`). A second page gathers what the
+//! room shared.
 
 use std::rc::Rc;
 
@@ -40,68 +41,8 @@ fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo)
         page.add(&super::settings::group(chat, dialog, room));
         page.add(&super::invite_links::group(chat, dialog, room));
     }
-    page.add(&leave_group(chat, dialog, room));
+    page.add(&super::leaving::group(chat, dialog, room));
     page
-}
-
-/// Leave room, behind a confirmation saying what goes. The core refuses the room's only admin,
-/// and its reason shows.
-pub(super) fn leave_group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::new();
-    let leave = adw::ButtonRow::builder().title(if room.peer.is_some() { tr("Delete chat") } else { tr("Leave room") }).build();
-    leave.add_css_class("destructive-action");
-    leave.set_widget_name("leave-room");
-    let (handler, sheet, room_id, name, direct) =
-        (chat.clone(), dialog.clone(), room.room_id.clone(), room_name(room), room.peer.is_some());
-    leave.connect_activated(move |_| confirm_leave(&handler, &sheet, room_id.clone(), &name, direct));
-    group.add(&leave);
-    group
-}
-
-fn confirm_leave(chat: &Rc<Chat>, sheet: &adw::PreferencesDialog, room_id: String, name: &str, direct: bool) {
-    let ask = if direct {
-        let ask = adw::AlertDialog::new(
-            Some(&crate::i18n::tr_f("Delete the chat with {name}?", &[("name", name)])),
-            Some(&crate::i18n::tr_f(
-                "Its messages and keys go from this computer, and {name} sees that you left. Writing again starts a new chat.",
-                &[("name", name)],
-            )),
-        );
-        ask.add_responses(&[("stay", &tr("Cancel")), ("leave", &tr("Delete chat"))]);
-        ask
-    } else {
-        let ask = adw::AlertDialog::new(
-            Some(&crate::i18n::tr_f("Leave {name}?", &[("name", name)])),
-            Some(&tr(
-                "Its messages and keys go from this computer, and the members see that you left. Coming back takes a new invitation.",
-            )),
-        );
-        ask.add_responses(&[("stay", &tr("Stay")), ("leave", &tr("Leave"))]);
-        ask
-    };
-    ask.set_response_appearance("leave", adw::ResponseAppearance::Destructive);
-    ask.set_close_response("stay");
-    let (handler, sheet) = (chat.clone(), sheet.clone());
-    ask.connect_response(Some("leave"), move |_, _| {
-        let (chat, client, room, sheet) = (handler.clone(), handler.client.clone(), room_id.clone(), sheet.clone());
-        glib::spawn_future_local(async move {
-            match on_runtime(async move { client.leave_room(&room).await }).await {
-                Ok(()) => {
-                    sheet.close();
-                    chat.refresh_rooms().await;
-                }
-                Err(error) => refused(&sheet, &crate::ui::failure_text(&error)),
-            }
-        });
-    });
-    ask.present(Some(&chat.toasts));
-}
-
-/// Why the core kept the person in the room, such as being its only admin.
-fn refused(sheet: &adw::PreferencesDialog, reason: &str) {
-    let alert = adw::AlertDialog::new(Some(&tr("You're still in this room")), Some(reason));
-    alert.add_response("close", &tr("Close"));
-    alert.present(Some(sheet));
 }
 
 /// The room's photo on a group of its own, so it stands above the rows; an admin changes it.

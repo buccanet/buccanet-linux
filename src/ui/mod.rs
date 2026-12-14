@@ -36,6 +36,7 @@ mod settings;
 mod share_contact;
 mod stranger;
 mod timings;
+mod waiting;
 mod wallpaper;
 pub mod window;
 

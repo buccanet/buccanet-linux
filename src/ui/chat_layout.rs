@@ -83,6 +83,7 @@ impl Chat {
         filters.append(&self.chips.widget);
         let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["sidebar-column"]).build();
         column.append(&self.invitations_list);
+        column.append(&self.waiting.widget);
         column.append(&self.room_list.archived_entry);
         column.append(&self.room_list.archived_header);
         column.append(&self.room_list.widget);

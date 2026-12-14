@@ -8,7 +8,7 @@ use std::rc::Rc;
 use adw::prelude::*;
 use buccanet_sdk::RoomInfo;
 
-use super::{details, member, settings, shared};
+use super::{details, leaving, member, settings, shared};
 use crate::i18n::tr;
 use crate::ui::chat::Chat;
 use crate::ui::rooms::room_name;
@@ -30,7 +30,7 @@ pub fn open(chat: &Rc<Chat>, room: &RoomInfo) {
         page.add(&absent(room));
         page.add(&details::for_you(chat, &dialog, room));
     }
-    page.add(&details::leave_group(chat, &dialog, room));
+    page.add(&leaving::group(chat, &dialog, room));
     dialog.add(&page);
     dialog.add(&shared::page(chat, &dialog, room));
     dialog.present(Some(&chat.toasts));

@@ -22,6 +22,7 @@ use super::rooms::filters::Chips;
 use super::search::Search;
 use super::search::in_room::RoomSearch;
 use super::stranger::StrangerBar;
+use super::waiting::WaitingList;
 use super::{contacts, devices, invitations};
 use crate::i18n::tr;
 use crate::session::on_runtime;
@@ -63,6 +64,8 @@ pub struct Chat {
     pub contacts: RefCell<Vec<Contact>>,
     pub devices: RefCell<Vec<DeviceInfo>>,
     pub invitations_list: gtk::ListBox,
+    /// The rooms this device asked to join, while it waits.
+    pub waiting: Rc<WaitingList>,
     pub panels: Panels,
 }
 
@@ -140,6 +143,7 @@ impl Chat {
             contacts: RefCell::new(Vec::new()),
             devices: RefCell::new(Vec::new()),
             invitations_list: invitations_list(),
+            waiting: WaitingList::new(),
             panels: Panels::default(),
         };
         chat.split.set_sidebar(Some(&adw::NavigationPage::new(&chat.sidebar(), &tr("Rooms"))));
