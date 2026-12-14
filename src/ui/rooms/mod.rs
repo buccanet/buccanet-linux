@@ -23,6 +23,8 @@ pub use row::{described, room_name};
 
 /// What a right click on a room opens: its menu, on the row.
 type RoomMenu = Rc<dyn Fn(&gtk::Widget, RoomInfo)>;
+/// Opens a room by id; held by the rows so a click on the selected one opens it again.
+type Reopen = Rc<RefCell<Option<Rc<dyn Fn(String)>>>>;
 
 pub struct RoomList {
     pub widget: gtk::ListView,
@@ -40,6 +42,8 @@ pub struct RoomList {
     /// Photos by key: none while loading or when the device holds none.
     photos: RefCell<HashMap<String, Option<gdk::Texture>>>,
     rooms: RefCell<Vec<RoomInfo>>,
+    /// Opens the room of a row clicked while already selected, which changes no selection.
+    reopen: Reopen,
 }
 
 impl RoomList {
@@ -47,7 +51,9 @@ impl RoomList {
         let rows = ListMirror::new();
         let selection = gtk::SingleSelection::builder().model(rows.model()).autoselect(false).can_unselect(true).build();
         let menu: Rc<RefCell<Option<RoomMenu>>> = Rc::default();
-        let widget = gtk::ListView::builder().model(&selection).factory(&factory(&menu)).css_classes(["navigation-sidebar"]).build();
+        let reopen: Reopen = Rc::default();
+        let widget =
+            gtk::ListView::builder().model(&selection).factory(&factory(&menu, &reopen)).css_classes(["navigation-sidebar"]).build();
         widget.set_widget_name("rooms");
         let photos = RefCell::new(HashMap::new());
         let (archived_entry, archived_header, archived_back) = archived_widgets();
@@ -64,6 +70,7 @@ impl RoomList {
             quiet: Cell::new(false),
             photos,
             rooms: RefCell::new(Vec::new()),
+            reopen,
         });
         list.menu_on_keys();
         list
@@ -108,6 +115,8 @@ impl RoomList {
 
     /// Calls `open` with the room the person picks.
     pub fn connect_open(self: &Rc<Self>, open: impl Fn(String) + 'static) {
+        let open: Rc<dyn Fn(String)> = Rc::new(open);
+        *self.reopen.borrow_mut() = Some(open.clone());
         let weak = Rc::downgrade(self);
         self.selection.connect_selection_changed(move |selection, _, _| {
             let Some(list) = weak.upgrade() else { return };
@@ -243,13 +252,14 @@ fn photo_of(room: &RoomInfo) -> Option<(String, PhotoSource)> {
     Some((format!("room/{id}"), PhotoSource::Room(room.room_id.clone())))
 }
 
-fn factory(menu: &Rc<RefCell<Option<RoomMenu>>>) -> gtk::SignalListItemFactory {
+fn factory(menu: &Rc<RefCell<Option<RoomMenu>>>, reopen: &Reopen) -> gtk::SignalListItemFactory {
     let factory = gtk::SignalListItemFactory::new();
-    let menu = menu.clone();
+    let (menu, reopen) = (menu.clone(), reopen.clone());
     factory.connect_setup(move |_, item| {
         let Some(item) = item.downcast_ref::<gtk::ListItem>() else { return };
         let slot = gtk::Box::builder().css_classes(["room-row"]).build();
         slot.add_controller(menu_on_right_click(item, &menu));
+        slot.add_controller(open_again_on_click(item, &reopen));
         item.set_child(Some(&slot));
     });
     factory.connect_bind(|_, item| {
@@ -263,6 +273,25 @@ fn factory(menu: &Rc<RefCell<Option<RoomMenu>>>) -> gtk::SignalListItemFactory {
         item.set_accessible_label(&row::spoken(&row));
     });
     factory
+}
+
+/// A click on the row already selected opens its room again, as on a narrow window where the
+/// list shows alone: the selection does not change, so it says nothing.
+fn open_again_on_click(item: &gtk::ListItem, reopen: &Reopen) -> gtk::GestureClick {
+    let click = gtk::GestureClick::builder().button(gdk::BUTTON_PRIMARY).build();
+    let was_selected = Rc::new(Cell::new(false));
+    let (item_pressed, selected) = (item.downgrade(), was_selected.clone());
+    click.connect_pressed(move |_, _, _, _| selected.set(item_pressed.upgrade().is_some_and(|item| item.is_selected())));
+    let (item, reopen) = (item.downgrade(), reopen.clone());
+    click.connect_released(move |_, _, _, _| {
+        let Some(item) = item.upgrade().filter(|_| was_selected.get()) else { return };
+        let room = item.item().and_then(|object| value_of::<RoomRow>(&object)).map(|row| row.room.room_id);
+        let open = reopen.borrow().clone();
+        if let (Some(room), Some(open)) = (room, open) {
+            open(room);
+        }
+    });
+    click
 }
 
 /// A right click on a row opens the menu of the room it shows now.

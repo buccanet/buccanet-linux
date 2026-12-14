@@ -1,6 +1,7 @@
 //! The line under a room's name: who records a voice message, else who types, else "online"
-//! for the other person of a direct chat when it shares its presence, else the members. It
-//! reads only what `Activity` reports, which expires on its own.
+//! for the other person of a direct chat when it shares its presence, else the members; a direct
+//! chat says instead when the other person has not joined yet or left. It reads only what
+//! `Activity` reports, which expires on its own.
 
 use buccanet_sdk::{Activity, MemberInfo, Presence, RoomInfo};
 
@@ -10,7 +11,20 @@ pub fn status_line(room: &RoomInfo, activity: &[Activity]) -> String {
     acting_line(room, activity, |activity| activity.recording, Doing::Recording)
         .or_else(|| acting_line(room, activity, |activity| activity.typing && !activity.recording, Doing::Typing))
         .or_else(|| online(room, activity))
+        .or_else(|| direct(room))
         .unwrap_or_else(|| room.members.iter().map(|member| member.name.clone()).collect::<Vec<_>>().join(", "))
+}
+
+/// A direct chat names no members: only whether the other person is yet to join or left.
+fn direct(room: &RoomInfo) -> Option<String> {
+    room.peer.as_ref()?;
+    Some(if room.peer_left {
+        tr("Left this chat")
+    } else if room.members.iter().all(|member| member.own) {
+        tr("Has not joined yet")
+    } else {
+        String::new()
+    })
 }
 
 #[derive(Clone, Copy)]
@@ -98,6 +112,16 @@ mod tests {
     fn online_shows_only_in_a_direct_chat_from_shared_presence() {
         assert_eq!(status_line(&room(true), &[activity("ada", Presence::Online, false, false)]), "online");
         assert_eq!(status_line(&room(false), &[activity("ada", Presence::Online, false, false)]), "Lina Martin, Ada Lovelace");
-        assert_eq!(status_line(&room(true), &[activity("me", Presence::Online, false, false)]), "Lina Martin, Ada Lovelace");
+        assert_eq!(status_line(&room(true), &[activity("me", Presence::Online, false, false)]), "");
+    }
+
+    #[test]
+    fn a_direct_chat_says_when_the_other_person_is_yet_to_join_or_left() {
+        let mut waiting = room(true);
+        waiting.members.retain(|member| member.own);
+        assert_eq!(status_line(&waiting, &[]), "Has not joined yet");
+        let mut left = room(true);
+        left.peer_left = true;
+        assert_eq!(status_line(&left, &[]), "Left this chat");
     }
 }

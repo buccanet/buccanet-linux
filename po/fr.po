@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 03:31+0200\n"
+"POT-Creation-Date: 2026-12-14 03:39+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -905,30 +905,38 @@ msgstr "Mes contacts"
 msgid "Nobody"
 msgstr "Personne"
 
-#: src/ui/room_status.rs:32
+#: src/ui/room_status.rs:22
+msgid "Left this chat"
+msgstr "A quitté cette discussion"
+
+#: src/ui/room_status.rs:24
+msgid "Has not joined yet"
+msgstr "N’a pas encore rejoint"
+
+#: src/ui/room_status.rs:46
 #, rust-format
 msgid "{name} is recording a voice message…"
 msgstr "{name} enregistre un message vocal…"
 
-#: src/ui/room_status.rs:33
+#: src/ui/room_status.rs:47
 msgid "Several people are recording voice messages…"
 msgstr "Plusieurs personnes enregistrent des messages vocaux…"
 
-#: src/ui/room_status.rs:34
+#: src/ui/room_status.rs:48
 #, rust-format
 msgid "{name} is typing…"
 msgstr "{name} écrit…"
 
-#: src/ui/room_status.rs:35
+#: src/ui/room_status.rs:49
 #, rust-format
 msgid "{first} and {second} are typing…"
 msgstr "{first} et {second} écrivent…"
 
-#: src/ui/room_status.rs:36
+#: src/ui/room_status.rs:50
 msgid "Several people are typing…"
 msgstr "Plusieurs personnes écrivent…"
 
-#: src/ui/room_status.rs:46
+#: src/ui/room_status.rs:60
 msgid "online"
 msgstr "en ligne"
 

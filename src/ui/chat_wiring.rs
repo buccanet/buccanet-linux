@@ -177,6 +177,7 @@ impl Chat {
             adw::BreakpointCondition::new_length(adw::BreakpointConditionLengthType::MaxWidth, SIDE_BY_SIDE_MIN, adw::LengthUnit::Sp);
         let breakpoint = adw::Breakpoint::new(condition);
         breakpoint.add_setter(&self.split, "collapsed", Some(&true.to_value()));
+        breakpoint.add_setter(&self.buttons.wide_only, "visible", Some(&false.to_value()));
         window.add_breakpoint(breakpoint);
     }
 

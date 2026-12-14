@@ -13,6 +13,9 @@ pub struct Buttons {
     pub join: gtk::Button,
     pub invite: gtk::Button,
     pub people: gtk::Button,
+    /// Holds People in the header; a narrow window hides it, leaving the room's name room to
+    /// show, as the details list the members too.
+    pub wide_only: gtk::Box,
     pub contacts: gtk::Button,
     pub devices: gtk::Button,
     pub details: gtk::Button,
@@ -29,6 +32,7 @@ impl Buttons {
             join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
             invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
             people: icon_button("system-users-symbolic", &tr("People"), "people"),
+            wide_only: gtk::Box::new(gtk::Orientation::Horizontal, 0),
             contacts: icon_button("avatar-default-symbolic", &tr("Contacts"), "contacts"),
             devices: icon_button("computer-symbolic", &tr("Devices"), "devices"),
             details: icon_button("view-more-horizontal-symbolic", &tr("Room details"), "room-details"),
@@ -102,7 +106,8 @@ impl Chat {
         header.pack_start(&self.buttons.timer);
         header.pack_end(&self.buttons.details);
         header.pack_end(&self.buttons.invite);
-        header.pack_end(&self.buttons.people);
+        self.buttons.wide_only.append(&self.buttons.people);
+        header.pack_end(&self.buttons.wide_only);
         header.pack_end(&self.room_search.toggle);
         let empty =
             adw::StatusPage::builder().title(tr("No room open")).description(tr("Pick a room, or make one with the + button.")).build();
