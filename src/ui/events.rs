@@ -190,7 +190,7 @@ fn hand_back(chat: &Rc<Chat>, title: Option<&str>, unsent: Vec<String>) {
         count,
         &[("room", &room)],
     );
-    let toast = adw::Toast::builder().title(said).button_label(tr("Copy")).timeout(0).use_markup(false).build();
+    let toast = adw::Toast::builder().custom_title(&super::toast_text(&said)).button_label(tr("Copy")).timeout(0).build();
     let (clipboard, texts) = (chat.toasts.clipboard(), unsent.join("\n\n"));
     toast.connect_button_clicked(move |_| clipboard.set_text(&texts));
     chat.toasts.add_toast(toast);

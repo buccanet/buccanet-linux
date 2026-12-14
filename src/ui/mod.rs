@@ -49,7 +49,18 @@ use crate::i18n::{tr, tr_f};
 /// A toast that shows its text as written. Names, room titles and errors come from other
 /// devices, and AdwToast parses its title as Pango markup unless told otherwise.
 pub fn plain_toast(text: &str) -> adw::Toast {
-    adw::Toast::builder().title(text).use_markup(false).build()
+    adw::Toast::builder().custom_title(&toast_text(text)).build()
+}
+
+/// A toast's words, wrapped on a narrow window where a single line would cut them off.
+pub fn toast_text(text: &str) -> gtk::Label {
+    gtk::Label::builder()
+        .label(text)
+        .wrap(true)
+        .wrap_mode(gtk::pango::WrapMode::WordChar)
+        .justify(gtk::Justification::Center)
+        .css_classes(["heading"])
+        .build()
 }
 
 /// What the app says about a failed call: its own sentence for a code the person acts on, the

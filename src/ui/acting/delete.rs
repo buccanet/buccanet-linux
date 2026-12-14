@@ -96,7 +96,7 @@ fn for_me(chat: &Rc<Chat>, messages: Vec<ChatMessage>) {
 
 fn offer_undo(chat: &Rc<Chat>, room_id: String, ids: Vec<String>) {
     let said = ntr_f("{count} message deleted", "{count} messages deleted", ids.len() as u32, &[]);
-    let toast = adw::Toast::builder().title(said).button_label(tr("Undo")).timeout(UNDO_SECS).build();
+    let toast = adw::Toast::builder().custom_title(&crate::ui::toast_text(&said)).button_label(tr("Undo")).timeout(UNDO_SECS).build();
     let chat_for_undo = chat.clone();
     toast.connect_button_clicked(move |_| undo(&chat_for_undo, room_id.clone(), ids.clone()));
     chat.toasts.add_toast(toast);

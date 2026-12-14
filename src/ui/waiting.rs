@@ -68,7 +68,7 @@ pub async fn rejected(chat: &Rc<Chat>, request_id: &str) {
         ),
         None => tr("Your request to join was turned down. Ask a member for a new invite if you still want to join."),
     };
-    chat.toasts.add_toast(adw::Toast::builder().title(said).timeout(0).build());
+    chat.toasts.add_toast(adw::Toast::builder().custom_title(&crate::ui::toast_text(&said)).timeout(0).build());
     load(chat).await;
 }
 
