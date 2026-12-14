@@ -1,6 +1,8 @@
-//! Photos and videos full screen: the room's media in order, Left and Right or the arrows to
-//! move between them, a zoom by double click, Ctrl and the wheel or a pinch, Save and Copy, and
-//! Escape or a swipe down to close.
+//! Photos and videos full screen: the room's media in order, Left and Right, the arrows or a
+//! sideways swipe to move between them, a zoom by double click or tap, Ctrl and the wheel, or a
+//! pinch around the fingers, a drag to move around a zoomed picture, Save and Copy, and Escape
+//! or a swipe down to close, the picture shrinking and fading with the finger and coming back
+//! when let go short.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -17,8 +19,11 @@ use crate::ui::{format, plain_toast};
 /// The zoom a double click gives, and the most there is.
 const ZOOM_IN: f64 = 2.5;
 const ZOOM_MAX: f64 = 6.0;
-/// How far a swipe down closes the viewer, in pixels.
+/// How far a swipe down closes the viewer, and a sideways one moves to the next item, in pixels.
 const SWIPE_CLOSE: f64 = 140.0;
+const SWIPE_STEP: f64 = 100.0;
+/// How long a picture let go short of closing takes to come back.
+const SETTLE_MS: u32 = 180;
 
 /// What a control of the viewer does.
 type ViewerAction = fn(&Rc<Viewer>);
@@ -32,6 +37,9 @@ struct Viewer {
     picture: gtk::Picture,
     title: gtk::Label,
     zoom: Cell<f64>,
+    /// Where the stage scrolls once the zoomed picture is laid out, to keep the pinch's focus
+    /// under the fingers.
+    focus_scroll: Cell<Option<(f64, f64)>>,
     video: RefCell<Option<gtk::Video>>,
 }
 
@@ -66,6 +74,7 @@ pub fn open(chat: &Rc<Chat>, message: &ChatMessage, index: usize) {
         picture,
         title: gtk::Label::builder().css_classes(["osd", "viewer-title"]).build(),
         zoom: Cell::new(1.0),
+        focus_scroll: Cell::new(None),
         video: RefCell::new(None),
     });
     viewer.layout();
@@ -145,7 +154,8 @@ impl Viewer {
     }
 
     fn gestures(self: &Rc<Self>) {
-        let double = gtk::GestureClick::new();
+        // In the capture phase, so the stage's own touch scrolling leaves the double tap to it.
+        let double = gtk::GestureClick::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
         let weak = Rc::downgrade(self);
         double.connect_pressed(move |_, presses, _, _| {
             if let (2, Some(viewer)) = (presses, weak.upgrade()) {
@@ -153,17 +163,7 @@ impl Viewer {
             }
         });
         self.stage.add_controller(double);
-        let pinch = gtk::GestureZoom::new();
-        let (weak, start) = (Rc::downgrade(self), Rc::new(Cell::new(1.0)));
-        let begin = start.clone();
-        let begun = weak.clone();
-        pinch.connect_begin(move |_, _| begin.set(begun.upgrade().map_or(1.0, |viewer| viewer.zoom.get())));
-        pinch.connect_scale_changed(move |_, scale| {
-            if let Some(viewer) = weak.upgrade() {
-                viewer.set_zoom(start.get() * scale);
-            }
-        });
-        self.stage.add_controller(pinch);
+        self.pinch();
         let wheel = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
         let weak = Rc::downgrade(self);
         wheel.connect_scroll(move |controller, _, dy| {
@@ -173,14 +173,91 @@ impl Viewer {
             glib::Propagation::Stop
         });
         self.stage.add_controller(wheel);
+        self.swipes();
+    }
+
+    /// A pinch zooms around the point between the fingers.
+    fn pinch(self: &Rc<Self>) {
+        let pinch = gtk::GestureZoom::new();
+        let (weak, start) = (Rc::downgrade(self), Rc::new(Cell::new(1.0)));
+        let (begin, begun) = (start.clone(), weak.clone());
+        pinch.connect_begin(move |_, _| begin.set(begun.upgrade().map_or(1.0, |viewer| viewer.zoom.get())));
+        pinch.connect_scale_changed(move |gesture, scale| {
+            let Some(viewer) = weak.upgrade() else { return };
+            let focus = gesture.bounding_box_center().unwrap_or((viewer.stage.width() as f64 / 2.0, viewer.stage.height() as f64 / 2.0));
+            viewer.zoom_at(start.get() * scale, focus);
+        });
+        self.stage.add_controller(pinch);
+        for adjustment in [self.stage.hadjustment(), self.stage.vadjustment()] {
+            let weak = Rc::downgrade(self);
+            adjustment.connect_changed(move |_| {
+                if let Some(viewer) = weak.upgrade() {
+                    viewer.scroll_to_focus();
+                }
+            });
+        }
+    }
+
+    /// Zooms keeping the picture's point under `focus`, in the stage's coordinates, where it is.
+    fn zoom_at(&self, zoom: f64, focus: (f64, f64)) {
+        let before = self.zoom.get();
+        let (across, down) = (self.stage.hadjustment().value() + focus.0, self.stage.vadjustment().value() + focus.1);
+        self.set_zoom(zoom);
+        let ratio = self.zoom.get() / before;
+        self.focus_scroll.set(Some((across * ratio - focus.0, down * ratio - focus.1)));
+    }
+
+    /// Once the zoomed picture is laid out, scrolls to where the pinch asked.
+    fn scroll_to_focus(&self) {
+        let Some((across, down)) = self.focus_scroll.get() else { return };
+        self.stage.hadjustment().set_value(across);
+        self.stage.vadjustment().set_value(down);
+        let (h, v) = (self.stage.hadjustment(), self.stage.vadjustment());
+        if h.upper() - h.page_size() >= across && v.upper() - v.page_size() >= down {
+            self.focus_scroll.set(None);
+        }
+    }
+
+    /// At the picture's own size, a finger down shrinks and fades it, closing past the
+    /// threshold and coming back short of it; sideways it moves to the next or previous item.
+    fn swipes(self: &Rc<Self>) {
         let swipe = gtk::GestureDrag::builder().touch_only(true).build();
         let weak = Rc::downgrade(self);
+        swipe.connect_drag_update(move |_, x, y| {
+            if let Some(viewer) = weak.upgrade().filter(|viewer| viewer.zoom.get() <= 1.0 && y > x.abs()) {
+                viewer.follow_down(y);
+            }
+        });
+        let weak = Rc::downgrade(self);
         swipe.connect_drag_end(move |_, x, y| {
-            if let Some(viewer) = weak.upgrade().filter(|viewer| viewer.zoom.get() <= 1.0 && y > SWIPE_CLOSE && y > x.abs()) {
+            let Some(viewer) = weak.upgrade().filter(|viewer| viewer.zoom.get() <= 1.0) else { return };
+            if y > SWIPE_CLOSE && y > x.abs() {
                 viewer.close();
+            } else if x.abs() > SWIPE_STEP && x.abs() > y.abs() {
+                viewer.step(if x < 0.0 { 1 } else { -1 });
+            } else {
+                viewer.settle(y.max(0.0));
             }
         });
         self.stage.add_controller(swipe);
+    }
+
+    /// The picture lowered by `down` pixels, smaller and fainter as it goes.
+    fn follow_down(&self, down: f64) {
+        self.picture.set_margin_top(down.max(0.0) as i32);
+        self.picture.set_opacity(1.0 - (down / (SWIPE_CLOSE * 3.0)).clamp(0.0, 0.6));
+    }
+
+    /// Brings the picture back from `down` to its place.
+    fn settle(self: &Rc<Self>, down: f64) {
+        let weak = Rc::downgrade(self);
+        let target = adw::CallbackAnimationTarget::new(move |value| {
+            if let Some(viewer) = weak.upgrade() {
+                viewer.follow_down(value);
+            }
+        });
+        let animation = adw::TimedAnimation::new(&self.picture, down, 0.0, SETTLE_MS, target);
+        adw::prelude::AnimationExt::play(&animation);
     }
 
     fn set_zoom(&self, zoom: f64) {
@@ -203,6 +280,7 @@ impl Viewer {
 
     fn show(self: &Rc<Self>) {
         self.set_zoom(1.0);
+        self.follow_down(0.0);
         if let Some(video) = self.video.take() {
             video.set_file(None::<&gtk::gio::File>);
         }

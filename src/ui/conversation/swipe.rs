@@ -1,6 +1,6 @@
 //! Replying by dragging a bubble to the right. The bubble follows the finger or the pointer up
 //! to the threshold, then with resistance, and slides back on release; past the threshold on
-//! release it answers the message. A drag that starts on the message's text selects text.
+//! release it answers the message. With a mouse, a drag that starts on the text selects it.
 
 use std::cell::{Cell, OnceCell};
 use std::rc::Rc;
@@ -90,14 +90,16 @@ pub fn shown_offset(x: f64) -> f64 {
 /// Lets `bubble` drag to reply, moving `shift` with it. The gesture sits on `shift`, which stays
 /// in place, so the drag reads the pointer's own travel while the bubble moves.
 pub fn follow(bubble: &gtk::Box, shift: &SwipeShift, message: &ChatMessage, context: &Rc<RowContext>) {
-    let drag = gtk::GestureDrag::new();
+    // In the capture phase, so a finger on the text swipes before the text would select.
+    let drag = gtk::GestureDrag::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
     let (area, target) = (shift.clone(), bubble.clone());
     drag.connect_drag_begin(move |gesture, x, y| {
         let picked = area.pick(x, y, gtk::PickFlags::DEFAULT);
         let on_bubble = picked.as_ref().is_some_and(|widget| widget == target.upcast_ref::<gtk::Widget>() || widget.is_ancestor(&target));
-        // Text keeps its own drag, which selects it.
+        // With a mouse, text keeps its own drag, which selects it.
+        let touch = gesture.device().is_some_and(|device| device.source() == gtk::gdk::InputSource::Touchscreen);
         let on_text = picked.and_downcast::<gtk::Label>().is_some_and(|label| label.is_selectable());
-        if !on_bubble || on_text {
+        if !on_bubble || (on_text && !touch) {
             gesture.set_state(gtk::EventSequenceState::Denied);
         }
     });

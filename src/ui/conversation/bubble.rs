@@ -194,14 +194,19 @@ fn add_gestures(bubble: &gtk::Box, message: &ChatMessage, context: &Rc<RowContex
         sink.emit(RowEvent::Menu { anchor: anchor.clone().upcast(), message: shown.clone() });
     });
     bubble.add_controller(menu);
-    let hold = gtk::GestureLongPress::builder().touch_only(true).build();
+    // Touch gestures watch in the capture phase: the selectable text would take the touch first.
+    let hold = gtk::GestureLongPress::builder().touch_only(true).propagation_phase(gtk::PropagationPhase::Capture).build();
     let (anchor, sink, shown) = (bubble.clone(), context.clone(), message.clone());
-    hold.connect_pressed(move |_, _, _| sink.emit(RowEvent::Menu { anchor: anchor.clone().upcast(), message: shown.clone() }));
+    hold.connect_pressed(move |gesture, _, _| {
+        gesture.set_state(gtk::EventSequenceState::Claimed);
+        sink.emit(RowEvent::Menu { anchor: anchor.clone().upcast(), message: shown.clone() });
+    });
     bubble.add_controller(hold);
-    let taps = gtk::GestureClick::builder().touch_only(true).build();
+    let taps = gtk::GestureClick::builder().touch_only(true).propagation_phase(gtk::PropagationPhase::Capture).build();
     let (sink, shown) = (context.clone(), message.clone());
-    taps.connect_pressed(move |_, presses, _, _| {
+    taps.connect_pressed(move |gesture, presses, _, _| {
         if presses == 2 {
+            gesture.set_state(gtk::EventSequenceState::Claimed);
             sink.emit(RowEvent::React { message: shown.clone(), emoji: FIRST_QUICK_EMOJI.into() });
         }
     });
