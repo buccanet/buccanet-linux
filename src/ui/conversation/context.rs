@@ -28,6 +28,11 @@ pub enum RowEvent {
     Reply(ChatMessage),
     /// A tap on a quote: the message it quotes.
     Quote(String),
+    /// A tap on the quote of a private reply: the message it answers, in its room.
+    QuoteElsewhere {
+        room_id: String,
+        id: String,
+    },
     /// A tap on a message while selecting.
     Toggle(String),
     /// A tap on a mentioned name: the member's sheet, by device id.

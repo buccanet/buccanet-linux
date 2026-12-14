@@ -33,7 +33,7 @@ fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo)
     page.add(&identity(chat, dialog, room));
     page.add(&members(chat, dialog, room));
     page.add(&for_you(chat, dialog, room));
-    if room.admin {
+    if super::manages(room) {
         page.add(&super::settings::group(chat, dialog, room));
         page.add(&super::invite_links::group(chat, dialog, room));
     }
@@ -92,7 +92,7 @@ fn photo(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> a
     load_photo(chat, &room.room_id, &avatar);
     let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["member-identity"]).build();
     column.append(&avatar);
-    if room.admin {
+    if super::manages(room) {
         let change = gtk::Button::builder().label(tr("Change photo…")).halign(gtk::Align::Center).css_classes(["pill"]).build();
         change.set_widget_name("room-photo");
         let (handler, sheet, room_id, shown) = (chat.clone(), dialog.clone(), room.room_id.clone(), avatar.clone());
@@ -105,7 +105,8 @@ fn photo(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> a
 
 fn identity(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
-    let title = adw::EntryRow::builder().title(tr("Name")).text(room_name(room)).show_apply_button(true).editable(room.admin).build();
+    let title =
+        adw::EntryRow::builder().title(tr("Name")).text(room_name(room)).show_apply_button(true).editable(super::manages(room)).build();
     let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     title.connect_apply(move |entry| {
         let (client, sheet, room, name) = (client.clone(), sheet.clone(), room_id.clone(), entry.text().trim().to_string());
@@ -118,7 +119,7 @@ fn identity(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -
         .title(tr("Description"))
         .text(room.description.clone().unwrap_or_default())
         .show_apply_button(true)
-        .editable(room.admin)
+        .editable(super::manages(room))
         .build();
     let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     description.connect_apply(move |entry| {

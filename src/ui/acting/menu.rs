@@ -56,6 +56,7 @@ fn entries(message: &ChatMessage, allowed: MessageActions) -> Vec<(Act, String)>
     let own_sent = message.own && message.seq > 0;
     let candidates = [
         (allowed.reply, Act::Reply, tr("Reply")),
+        (allowed.reply_privately, Act::ReplyPrivately, tr("Reply privately")),
         (allowed.copy, Act::Copy, tr("Copy")),
         (allowed.forward, Act::Forward, tr("Forward")),
         (allowed.forward_needs_download, Act::ForwardNotHeld, tr("Forward")),

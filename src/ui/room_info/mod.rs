@@ -22,6 +22,12 @@ use crate::ui::plain_toast;
 pub use details::open as open_details;
 pub use member::member_sheet;
 
+/// Whether this device runs the room as its admin: a direct chat and the person's devices room
+/// have no roles to give, members to remove, or name, photo and settings to change.
+pub fn manages(room: &RoomInfo) -> bool {
+    room.admin && room.peer.is_none() && !room.devices
+}
+
 /// Make or stop being an admin, and remove from the room, for an admin looking at a member.
 pub fn admin_rows(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &MemberInfo) -> Vec<adw::ButtonRow> {
     let role = adw::ButtonRow::builder().title(if member.admin { tr("Remove as admin") } else { tr("Make admin") }).build();

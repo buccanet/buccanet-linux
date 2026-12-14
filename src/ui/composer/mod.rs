@@ -324,7 +324,7 @@ impl Composer {
     pub fn set_may_write(&self, may_write: bool) {
         self.line.set_visible(may_write);
         self.banner.widget.set_visible(may_write);
-        self.notice.set_label(&tr("Only admins can send messages"));
+        self.notice.set_label(&tr("Only admins can send messages. To answer a post, choose Reply privately in its menu."));
         self.notice.set_visible(!may_write);
     }
 

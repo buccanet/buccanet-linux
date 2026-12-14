@@ -78,6 +78,16 @@ impl Composer {
         self.widget.set_visible(room_id.is_some());
     }
 
+    /// Shows the reply the SDK stored for `room_id`, as a private reply puts it there.
+    pub fn show_stored_reply(&self, room_id: &str, quote: &Quote) {
+        let context = Context::from_quote(quote);
+        if self.room.borrow().as_deref() == Some(room_id) {
+            self.banner.show(Some(&context));
+        }
+        self.contexts.borrow_mut().insert(room_id.to_string(), context);
+        self.focus();
+    }
+
     /// The open room's stored reply changed: one whose message was deleted or left the device
     /// shows so on the card, which stays.
     pub fn follow_reply(&self, room_id: &str, stored_reply: Option<&Quote>) {

@@ -31,6 +31,8 @@ pub use sheets::refresh_receipts;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Act {
     Reply,
+    /// Answer the author in a direct chat, quoting the message with its room.
+    ReplyPrivately,
     Copy,
     Forward,
     /// Forward, for a message whose attachments this computer does not hold yet.
@@ -47,6 +49,7 @@ impl Act {
     fn name(self) -> &'static str {
         match self {
             Act::Reply => "reply",
+            Act::ReplyPrivately => "reply-privately",
             Act::Copy => "copy",
             Act::Forward => "forward",
             Act::ForwardNotHeld => "forward-not-held",
@@ -68,6 +71,7 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
         RowEvent::Reactions(message) => reactions_sheet::open(chat, &message),
         RowEvent::Reply(message) if message.seq > 0 && !message.deleted => chat.composer.start_reply(&message),
         RowEvent::Quote(id) => chat.conversation.jump_to(&id),
+        RowEvent::QuoteElsewhere { room_id, id } => chat.open_room_at(&room_id, &id),
         RowEvent::Toggle(id) => {
             chat.conversation.toggle_selected(&id);
             selection_bar::changed(chat);
@@ -111,6 +115,7 @@ fn open_menu(chat: &Rc<Chat>, anchor: gtk::Widget, message: ChatMessage) {
 pub fn perform(chat: &Rc<Chat>, act: Act, message: &ChatMessage) {
     match act {
         Act::Reply => chat.composer.start_reply(message),
+        Act::ReplyPrivately => reply_privately(chat, message),
         Act::Copy => copy(chat, std::slice::from_ref(message)),
         Act::Forward => forward::open(chat, vec![message.clone()]),
         Act::ForwardNotHeld => {
@@ -172,6 +177,24 @@ where
             Ok(message) => {
                 reactions_sheet::follow(&chat, &message.id);
                 chat.conversation.replace(message);
+            }
+            Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
+        }
+    });
+}
+
+/// Opens the direct chat with the message's author, the quote of the message and its room
+/// above the field; sending answers there only.
+fn reply_privately(chat: &Rc<Chat>, message: &ChatMessage) {
+    let (chat, client, room_id, id) = (chat.clone(), chat.client.clone(), message.room_id.clone(), message.id.clone());
+    glib::spawn_future_local(async move {
+        match on_runtime(async move { client.open_private_reply(&room_id, &id).await }).await {
+            Ok(direct) => {
+                chat.refresh_rooms().await;
+                chat.open_room(&direct.room_id, true);
+                if let Some(quote) = &direct.draft_reply {
+                    chat.composer.show_stored_reply(&direct.room_id, quote);
+                }
             }
             Err(error) => chat.toasts.add_toast(plain_toast(&super::failure_text(&error))),
         }

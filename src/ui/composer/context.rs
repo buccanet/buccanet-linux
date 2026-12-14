@@ -13,8 +13,9 @@ const EXCERPT_CHARS: usize = 120;
 #[derive(Debug, Clone, PartialEq)]
 pub enum Context {
     /// `gone` when the message answered was deleted or left this device: the text then goes
-    /// without the quote, as the card says.
-    Reply { message_id: String, author: String, excerpt: String, gone: bool },
+    /// without the quote, as the card says. `room` names the room the message was posted in,
+    /// for a private reply.
+    Reply { message_id: String, author: String, excerpt: String, gone: bool, room: Option<String> },
     /// `before` is what the field held when editing started, given back after.
     Edit { message_id: String, before: String },
 }
@@ -29,7 +30,7 @@ impl Context {
             .chars()
             .take(EXCERPT_CHARS)
             .collect();
-        Self::Reply { message_id: message.id.clone(), author, excerpt, gone: false }
+        Self::Reply { message_id: message.id.clone(), author, excerpt, gone: false, room: None }
     }
 
     /// The reply a stored draft answers, as the core describes it now.
@@ -43,7 +44,8 @@ impl Context {
         };
         let gone = quote.deleted || !quote.available;
         let author = if quote.own { tr("You") } else { quote.author_name.clone() };
-        Self::Reply { message_id: quote.id.clone(), author, excerpt, gone }
+        let room = quote.origin.as_ref().map(|origin| origin.room_title.clone().unwrap_or_else(|| tr("another room")));
+        Self::Reply { message_id: quote.id.clone(), author, excerpt, gone, room }
     }
 
     /// The message a reply quotes, gone or not: the draft keeps it so the card comes back.
@@ -105,8 +107,12 @@ impl Banner {
             return;
         };
         let (icon, title, excerpt, close) = match context {
-            Context::Reply { author, excerpt, .. } => {
-                ("mail-reply-sender-symbolic", tr_f("Reply to {name}", &[("name", author)]), excerpt.clone(), tr("Remove the quote"))
+            Context::Reply { author, excerpt, room, .. } => {
+                let title = match room {
+                    Some(room) => tr_f("Replying to {name} · {room}", &[("name", author), ("room", room)]),
+                    None => tr_f("Replying to {name}", &[("name", author)]),
+                };
+                ("mail-reply-sender-symbolic", title, excerpt.clone(), tr("Remove the quote"))
             }
             Context::Edit { .. } => ("document-edit-symbolic", tr("Edit message"), tr("Enter saves the change"), tr("Cancel editing")),
         };

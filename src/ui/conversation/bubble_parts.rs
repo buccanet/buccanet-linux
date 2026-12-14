@@ -11,7 +11,7 @@ use buccanet_sdk::{ChatMessage, Delivery, Quote, ReactionCount};
 use gtk::glib;
 
 use super::context::{RowContext, RowEvent};
-use crate::i18n::{ntr_f, tr};
+use crate::i18n::{ntr_f, tr, tr_f};
 use crate::ui::format;
 use crate::ui::rich_text::{self, EVERYONE_HREF, MEMBER_HREF, Mention};
 
@@ -55,7 +55,12 @@ pub fn forwarded() -> gtk::Box {
 pub fn quote(quoted: &Quote, context: &Rc<RowContext>) -> gtk::Button {
     let card = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["quote"]).build();
     let author = if quoted.own { tr("You") } else { quoted.author_name.clone() };
-    card.append(&gtk::Label::builder().label(author).xalign(0.0).css_classes(["caption-heading", "accent"]).build());
+    // A private reply names the room the message was posted in.
+    let heading = match quoted.origin.as_ref().and_then(|origin| origin.room_title.as_deref()) {
+        Some(room) => tr_f("{name} · {room}", &[("name", &author), ("room", room)]),
+        None => author,
+    };
+    card.append(&gtk::Label::builder().label(heading).xalign(0.0).css_classes(["caption-heading", "accent"]).build());
     let excerpt = if quoted.deleted { tr("This message was deleted") } else { rich_text::plain(&quoted.excerpt) };
     let excerpt = gtk::Label::builder()
         .label(excerpt)
@@ -70,8 +75,13 @@ pub fn quote(quoted: &Quote, context: &Rc<RowContext>) -> gtk::Button {
     }
     card.append(&excerpt);
     let button = gtk::Button::builder().child(&card).css_classes(["flat", "quote-button"]).sensitive(quoted.available).build();
-    let (context, id) = (context.clone(), quoted.id.clone());
-    button.connect_clicked(move |_| context.emit(RowEvent::Quote(id.clone())));
+    let (context, id, origin) = (context.clone(), quoted.id.clone(), quoted.origin.as_ref().map(|origin| origin.room_id.clone()));
+    button.connect_clicked(move |_| {
+        context.emit(match &origin {
+            Some(room_id) => RowEvent::QuoteElsewhere { room_id: room_id.clone(), id: id.clone() },
+            None => RowEvent::Quote(id.clone()),
+        })
+    });
     button
 }
 

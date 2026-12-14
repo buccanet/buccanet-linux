@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 02:26+0200\n"
+"POT-Creation-Date: 2026-12-14 02:51+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -338,7 +338,7 @@ msgstr[0] "Vous n’êtes plus dans {room}. {count} message n’a pas été envo
 msgstr[1] ""
 "Vous n’êtes plus dans {room}. {count} messages n’ont pas été envoyés."
 
-#: src/ui/events.rs:189 src/ui/acting/menu.rs:59
+#: src/ui/events.rs:189 src/ui/acting/menu.rs:60
 #: src/ui/acting/selection_bar.rs:35 src/ui/media/viewer.rs:98
 msgid "Copy"
 msgstr "Copier"
@@ -558,7 +558,7 @@ msgstr "Supprimer {name} ?"
 msgid "Its rooms stay in your room list on all your devices."
 msgstr "Ses salons restent dans votre liste de salons sur tous vos appareils."
 
-#: src/ui/lists.rs:90 src/ui/acting/menu.rs:67
+#: src/ui/lists.rs:90 src/ui/acting/menu.rs:68
 #: src/ui/acting/selection_bar.rs:38 src/ui/media/voice/recorder.rs:106
 msgid "Delete"
 msgstr "Supprimer"
@@ -1126,50 +1126,54 @@ msgstr[1] "{count} messages transférés"
 msgid "Reply"
 msgstr "Répondre"
 
-#: src/ui/acting/menu.rs:60 src/ui/acting/menu.rs:61
+#: src/ui/acting/menu.rs:59
+msgid "Reply privately"
+msgstr "Répondre en privé"
+
+#: src/ui/acting/menu.rs:61 src/ui/acting/menu.rs:62
 #: src/ui/acting/selection_bar.rs:36
 msgid "Forward"
 msgstr "Transférer"
 
-#: src/ui/acting/menu.rs:62
+#: src/ui/acting/menu.rs:63
 msgid "Unstar"
 msgstr "Retirer l’étoile"
 
-#: src/ui/acting/menu.rs:62 src/ui/acting/selection_bar.rs:37
+#: src/ui/acting/menu.rs:63 src/ui/acting/selection_bar.rs:37
 msgid "Star"
 msgstr "Marquer d’une étoile"
 
-#: src/ui/acting/menu.rs:63 src/ui/rooms/menu.rs:24
+#: src/ui/acting/menu.rs:64 src/ui/rooms/menu.rs:24
 msgid "Unpin"
 msgstr "Désépingler"
 
-#: src/ui/acting/menu.rs:63 src/ui/rooms/menu.rs:24
+#: src/ui/acting/menu.rs:64 src/ui/rooms/menu.rs:24
 msgid "Pin"
 msgstr "Épingler"
 
-#: src/ui/acting/menu.rs:64 src/ui/conversation/gatherings.rs:214
+#: src/ui/acting/menu.rs:65 src/ui/conversation/gatherings.rs:214
 msgid "Edit"
 msgstr "Modifier"
 
-#: src/ui/acting/menu.rs:65
+#: src/ui/acting/menu.rs:66
 msgid "Info"
 msgstr "Infos"
 
-#: src/ui/acting/menu.rs:66
+#: src/ui/acting/menu.rs:67
 msgid "Select"
 msgstr "Sélectionner"
 
-#: src/ui/acting/menu.rs:90
+#: src/ui/acting/menu.rs:91
 msgid "More reactions"
 msgstr "Autres réactions"
 
-#: src/ui/acting/mod.rs:117
+#: src/ui/acting/mod.rs:122
 msgid "Open the attachment once so this computer holds it, then forward it."
 msgstr ""
 "Ouvrez la pièce jointe une fois pour que cet ordinateur la garde, puis "
 "transférez-la."
 
-#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:336
+#: src/ui/acting/mod.rs:157 src/ui/media/viewer.rs:336
 msgid "Copied"
 msgstr "Copié"
 
@@ -1202,8 +1206,8 @@ msgstr "Message épinglé"
 msgid "Pinned message {at} of {count}"
 msgstr "Message épinglé {at} sur {count}"
 
-#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:24
-#: src/ui/composer/context.rs:45 src/ui/conversation/bubble_parts.rs:57
+#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:25
+#: src/ui/composer/context.rs:46 src/ui/conversation/bubble_parts.rs:57
 #: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:173
 msgid "You"
 msgstr "Vous"
@@ -1241,7 +1245,7 @@ msgstr "Personne d’autre n’est encore dans ce salon"
 msgid "Read {when}"
 msgstr "Lu {when}"
 
-#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:217
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:227
 msgid "Read"
 msgstr "Lu"
 
@@ -1250,7 +1254,7 @@ msgstr "Lu"
 msgid "Delivered {when}"
 msgstr "Distribué {when}"
 
-#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:216
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:226
 msgid "Delivered"
 msgstr "Distribué"
 
@@ -1277,34 +1281,43 @@ msgid "Star a message from its menu to find it here."
 msgstr ""
 "Marquez un message d’une étoile depuis son menu pour le retrouver ici."
 
-#: src/ui/composer/context.rs:38
+#: src/ui/composer/context.rs:39
 msgid "This message was deleted. Yours goes without the quote."
 msgstr "Ce message a été supprimé. Le vôtre partira sans la citation."
 
-#: src/ui/composer/context.rs:40
+#: src/ui/composer/context.rs:41
 msgid ""
 "This message is no longer on this device. Yours goes without the quote."
 msgstr ""
 "Ce message n’est plus sur cet appareil. Le vôtre partira sans la citation."
 
-#: src/ui/composer/context.rs:109
+#: src/ui/composer/context.rs:47
+msgid "another room"
+msgstr "un autre salon"
+
+#: src/ui/composer/context.rs:112
 #, rust-format
-msgid "Reply to {name}"
+msgid "Replying to {name} · {room}"
+msgstr "Réponse à {name} · {room}"
+
+#: src/ui/composer/context.rs:113
+#, rust-format
+msgid "Replying to {name}"
 msgstr "Réponse à {name}"
 
-#: src/ui/composer/context.rs:109
+#: src/ui/composer/context.rs:115
 msgid "Remove the quote"
 msgstr "Retirer la citation"
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Edit message"
 msgstr "Modifier le message"
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Enter saves the change"
 msgstr "Entrée enregistre la modification"
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Cancel editing"
 msgstr "Annuler la modification"
 
@@ -1345,8 +1358,12 @@ msgid "Attach"
 msgstr "Joindre"
 
 #: src/ui/composer/mod.rs:327
-msgid "Only admins can send messages"
-msgstr "Seuls les administrateurs peuvent envoyer des messages"
+msgid ""
+"Only admins can send messages. To answer a post, choose Reply privately in "
+"its menu."
+msgstr ""
+"Seuls les administrateurs peuvent envoyer des messages. Pour répondre à une "
+"publication, choisissez Répondre en privé dans son menu."
 
 #: src/ui/composer/widgets.rs:33 src/ui/composer/widgets.rs:37
 msgid "Emoji"
@@ -1372,53 +1389,58 @@ msgstr "Fichier"
 msgid "Forwarded"
 msgstr "Transféré"
 
-#: src/ui/conversation/bubble_parts.rs:59
-#: src/ui/conversation/bubble_parts.rs:90 src/ui/conversation/spoken.rs:13
+#: src/ui/conversation/bubble_parts.rs:60
+#, rust-format
+msgid "{name} · {room}"
+msgstr "{name} · {room}"
+
+#: src/ui/conversation/bubble_parts.rs:64
+#: src/ui/conversation/bubble_parts.rs:100 src/ui/conversation/spoken.rs:13
 #: src/ui/rooms/row.rs:68
 msgid "This message was deleted"
 msgstr "Ce message a été supprimé"
 
-#: src/ui/conversation/bubble_parts.rs:179
+#: src/ui/conversation/bubble_parts.rs:189
 msgid "Update Buccanet to see this message"
 msgstr "Mettez Buccanet à jour pour voir ce message"
 
-#: src/ui/conversation/bubble_parts.rs:190
+#: src/ui/conversation/bubble_parts.rs:200
 msgid "Starred"
 msgstr "Marqué"
 
-#: src/ui/conversation/bubble_parts.rs:193
+#: src/ui/conversation/bubble_parts.rs:203
 msgid "Disappears"
 msgstr "Éphémère"
 
-#: src/ui/conversation/bubble_parts.rs:196 src/ui/conversation/spoken.rs:16
+#: src/ui/conversation/bubble_parts.rs:206 src/ui/conversation/spoken.rs:16
 msgid "Edited"
 msgstr "Modifié"
 
-#: src/ui/conversation/bubble_parts.rs:214
+#: src/ui/conversation/bubble_parts.rs:224
 msgid "Sending"
 msgstr "Envoi en cours"
 
-#: src/ui/conversation/bubble_parts.rs:215
+#: src/ui/conversation/bubble_parts.rs:225
 msgid "Sent"
 msgstr "Envoyé"
 
-#: src/ui/conversation/bubble_parts.rs:218
-#: src/ui/conversation/bubble_parts.rs:276
+#: src/ui/conversation/bubble_parts.rs:228
+#: src/ui/conversation/bubble_parts.rs:286
 msgid "Not sent"
 msgstr "Non envoyé"
 
-#: src/ui/conversation/bubble_parts.rs:244
+#: src/ui/conversation/bubble_parts.rs:254
 #, rust-format
 msgid "{count} more reaction"
 msgid_plural "{count} more reactions"
 msgstr[0] "{count} autre réaction"
 msgstr[1] "{count} autres réactions"
 
-#: src/ui/conversation/bubble_parts.rs:280
+#: src/ui/conversation/bubble_parts.rs:290
 msgid "Retry"
 msgstr "Réessayer"
 
-#: src/ui/conversation/bubble_parts.rs:280
+#: src/ui/conversation/bubble_parts.rs:290
 msgid "Discard"
 msgstr "Supprimer"
 
@@ -2315,6 +2337,9 @@ msgstr "Écouter"
 #: src/ui/media/voice/recorder.rs:286
 msgid "Hold the microphone to record."
 msgstr "Maintenez le micro pour enregistrer."
+
+#~ msgid "Only admins can send messages"
+#~ msgstr "Seuls les administrateurs peuvent envoyer des messages"
 
 #~ msgid "Video, sent as H.264 within 16 MB"
 #~ msgstr "Vidéo, envoyée en H.264 en moins de 16 Mo"

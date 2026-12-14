@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 02:26+0200\n"
+"POT-Creation-Date: 2026-12-14 02:51+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -325,7 +325,7 @@ msgid_plural "You're no longer in {room}. {count} messages weren't sent."
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/events.rs:189 src/ui/acting/menu.rs:59
+#: src/ui/events.rs:189 src/ui/acting/menu.rs:60
 #: src/ui/acting/selection_bar.rs:35 src/ui/media/viewer.rs:98
 msgid "Copy"
 msgstr ""
@@ -531,7 +531,7 @@ msgstr ""
 msgid "Its rooms stay in your room list on all your devices."
 msgstr ""
 
-#: src/ui/lists.rs:90 src/ui/acting/menu.rs:67
+#: src/ui/lists.rs:90 src/ui/acting/menu.rs:68
 #: src/ui/acting/selection_bar.rs:38 src/ui/media/voice/recorder.rs:106
 msgid "Delete"
 msgstr ""
@@ -1072,48 +1072,52 @@ msgstr[1] ""
 msgid "Reply"
 msgstr ""
 
-#: src/ui/acting/menu.rs:60 src/ui/acting/menu.rs:61
+#: src/ui/acting/menu.rs:59
+msgid "Reply privately"
+msgstr ""
+
+#: src/ui/acting/menu.rs:61 src/ui/acting/menu.rs:62
 #: src/ui/acting/selection_bar.rs:36
 msgid "Forward"
 msgstr ""
 
-#: src/ui/acting/menu.rs:62
+#: src/ui/acting/menu.rs:63
 msgid "Unstar"
 msgstr ""
 
-#: src/ui/acting/menu.rs:62 src/ui/acting/selection_bar.rs:37
+#: src/ui/acting/menu.rs:63 src/ui/acting/selection_bar.rs:37
 msgid "Star"
 msgstr ""
 
-#: src/ui/acting/menu.rs:63 src/ui/rooms/menu.rs:24
+#: src/ui/acting/menu.rs:64 src/ui/rooms/menu.rs:24
 msgid "Unpin"
 msgstr ""
 
-#: src/ui/acting/menu.rs:63 src/ui/rooms/menu.rs:24
+#: src/ui/acting/menu.rs:64 src/ui/rooms/menu.rs:24
 msgid "Pin"
 msgstr ""
 
-#: src/ui/acting/menu.rs:64 src/ui/conversation/gatherings.rs:214
+#: src/ui/acting/menu.rs:65 src/ui/conversation/gatherings.rs:214
 msgid "Edit"
 msgstr ""
 
-#: src/ui/acting/menu.rs:65
+#: src/ui/acting/menu.rs:66
 msgid "Info"
 msgstr ""
 
-#: src/ui/acting/menu.rs:66
+#: src/ui/acting/menu.rs:67
 msgid "Select"
 msgstr ""
 
-#: src/ui/acting/menu.rs:90
+#: src/ui/acting/menu.rs:91
 msgid "More reactions"
 msgstr ""
 
-#: src/ui/acting/mod.rs:117
+#: src/ui/acting/mod.rs:122
 msgid "Open the attachment once so this computer holds it, then forward it."
 msgstr ""
 
-#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:336
+#: src/ui/acting/mod.rs:157 src/ui/media/viewer.rs:336
 msgid "Copied"
 msgstr ""
 
@@ -1146,8 +1150,8 @@ msgstr ""
 msgid "Pinned message {at} of {count}"
 msgstr ""
 
-#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:24
-#: src/ui/composer/context.rs:45 src/ui/conversation/bubble_parts.rs:57
+#: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:25
+#: src/ui/composer/context.rs:46 src/ui/conversation/bubble_parts.rs:57
 #: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:173
 msgid "You"
 msgstr ""
@@ -1185,7 +1189,7 @@ msgstr ""
 msgid "Read {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:217
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:227
 msgid "Read"
 msgstr ""
 
@@ -1194,7 +1198,7 @@ msgstr ""
 msgid "Delivered {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:216
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:226
 msgid "Delivered"
 msgstr ""
 
@@ -1220,32 +1224,41 @@ msgstr ""
 msgid "Star a message from its menu to find it here."
 msgstr ""
 
-#: src/ui/composer/context.rs:38
+#: src/ui/composer/context.rs:39
 msgid "This message was deleted. Yours goes without the quote."
 msgstr ""
 
-#: src/ui/composer/context.rs:40
+#: src/ui/composer/context.rs:41
 msgid "This message is no longer on this device. Yours goes without the quote."
 msgstr ""
 
-#: src/ui/composer/context.rs:109
-#, rust-format
-msgid "Reply to {name}"
+#: src/ui/composer/context.rs:47
+msgid "another room"
 msgstr ""
 
-#: src/ui/composer/context.rs:109
+#: src/ui/composer/context.rs:112
+#, rust-format
+msgid "Replying to {name} · {room}"
+msgstr ""
+
+#: src/ui/composer/context.rs:113
+#, rust-format
+msgid "Replying to {name}"
+msgstr ""
+
+#: src/ui/composer/context.rs:115
 msgid "Remove the quote"
 msgstr ""
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Edit message"
 msgstr ""
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Enter saves the change"
 msgstr ""
 
-#: src/ui/composer/context.rs:111
+#: src/ui/composer/context.rs:117
 msgid "Cancel editing"
 msgstr ""
 
@@ -1286,7 +1299,9 @@ msgid "Attach"
 msgstr ""
 
 #: src/ui/composer/mod.rs:327
-msgid "Only admins can send messages"
+msgid ""
+"Only admins can send messages. To answer a post, choose Reply privately in "
+"its menu."
 msgstr ""
 
 #: src/ui/composer/widgets.rs:33 src/ui/composer/widgets.rs:37
@@ -1313,53 +1328,58 @@ msgstr ""
 msgid "Forwarded"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:59
-#: src/ui/conversation/bubble_parts.rs:90 src/ui/conversation/spoken.rs:13
+#: src/ui/conversation/bubble_parts.rs:60
+#, rust-format
+msgid "{name} · {room}"
+msgstr ""
+
+#: src/ui/conversation/bubble_parts.rs:64
+#: src/ui/conversation/bubble_parts.rs:100 src/ui/conversation/spoken.rs:13
 #: src/ui/rooms/row.rs:68
 msgid "This message was deleted"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:179
+#: src/ui/conversation/bubble_parts.rs:189
 msgid "Update Buccanet to see this message"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:190
+#: src/ui/conversation/bubble_parts.rs:200
 msgid "Starred"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:193
+#: src/ui/conversation/bubble_parts.rs:203
 msgid "Disappears"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:196 src/ui/conversation/spoken.rs:16
+#: src/ui/conversation/bubble_parts.rs:206 src/ui/conversation/spoken.rs:16
 msgid "Edited"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:214
+#: src/ui/conversation/bubble_parts.rs:224
 msgid "Sending"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:215
+#: src/ui/conversation/bubble_parts.rs:225
 msgid "Sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:218
-#: src/ui/conversation/bubble_parts.rs:276
+#: src/ui/conversation/bubble_parts.rs:228
+#: src/ui/conversation/bubble_parts.rs:286
 msgid "Not sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:244
+#: src/ui/conversation/bubble_parts.rs:254
 #, rust-format
 msgid "{count} more reaction"
 msgid_plural "{count} more reactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/conversation/bubble_parts.rs:280
+#: src/ui/conversation/bubble_parts.rs:290
 msgid "Retry"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:280
+#: src/ui/conversation/bubble_parts.rs:290
 msgid "Discard"
 msgstr ""
 

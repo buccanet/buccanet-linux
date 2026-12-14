@@ -150,7 +150,7 @@ fn in_room(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &Memb
         row.add_suffix(&action);
         group.add(&row);
     }
-    if room.admin {
+    if super::manages(room) {
         super::admin_rows(chat, dialog, room, member).into_iter().for_each(|row| group.add(&row));
     }
     group
