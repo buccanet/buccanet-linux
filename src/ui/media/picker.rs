@@ -7,8 +7,9 @@ use std::rc::Rc;
 use gtk::prelude::*;
 use gtk::{gdk, gio, glib};
 
+use super::items::Item;
 use super::prepare;
-use super::preview::{self, Item};
+use super::preview;
 use crate::i18n::tr;
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
@@ -102,7 +103,7 @@ async fn item_of(file: gio::File) -> Result<Item, String> {
         gio::content_type_get_mime_type(&content_type).map_or_else(|| "application/octet-stream".to_string(), |mime| mime.to_string());
     if mime.starts_with("video/") {
         let path = file.path().ok_or_else(|| tr("This video is not on this computer"))?;
-        return Ok(Item::Video { name: Some(name), path });
+        return Ok(Item::Video { name: Some(name), path, span: None });
     }
     let (bytes, _) = file.load_contents_future().await.map_err(|error| error.to_string())?;
     let bytes = bytes.to_vec();

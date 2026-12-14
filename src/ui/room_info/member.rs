@@ -75,7 +75,8 @@ fn identity(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGroup {
     group
 }
 
-fn load_photo(chat: &Rc<Chat>, member: &MemberInfo, avatar: &adw::Avatar) {
+/// Puts the member's photo in `avatar` once read, when the member shares one with this room.
+pub(super) fn load_photo(chat: &Rc<Chat>, member: &MemberInfo, avatar: &adw::Avatar) {
     let Some(photo) = member.photo.clone() else { return };
     let (client, avatar) = (chat.client.clone(), avatar.clone());
     glib::spawn_future_local(async move {

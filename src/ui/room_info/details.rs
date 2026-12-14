@@ -174,7 +174,9 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
             (false, false) => String::new(),
         };
         let row = adw::ActionRow::builder().title(&member.name).subtitle(role).use_markup(false).activatable(true).build();
-        row.add_prefix(&adw::Avatar::builder().size(32).text(&member.name).show_initials(true).build());
+        let avatar = adw::Avatar::builder().size(32).text(&member.name).show_initials(true).build();
+        super::member::load_photo(chat, member, &avatar);
+        row.add_prefix(&avatar);
         if member.verified {
             row.add_suffix(
                 &gtk::Image::builder().icon_name("security-high-symbolic").tooltip_text(tr("Verified")).css_classes(["accent"]).build(),

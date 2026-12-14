@@ -1,20 +1,18 @@
 //! The screen between picking and sending: the items numbered in the order they go, each shown
-//! large (photos in the editor with rotate, crop, drawing and undo), a caption for each, and HD
-//! for photos. Send prepares every item off the main thread and queues one message, or one per
-//! item when their captions differ.
+//! large (photos in the editor with rotate, crop, drawing and undo, videos in the trimmer), a
+//! caption for each, and HD for photos. Send prepares every item off the main thread and queues
+//! one message, or one per item when their captions differ.
 
 use std::cell::{Cell, RefCell};
-use std::path::PathBuf;
 use std::rc::Rc;
 
 use adw::prelude::*;
 use buccanet_sdk::AttachmentDraft;
 use gtk::glib;
-use image::DynamicImage;
 
 use super::editor::{self, Editor, Mode};
-use super::prepare::{self, Stroke};
-use super::video;
+use super::items::{Item, messages_of, prepare_all};
+use super::trim::Trimmer;
 use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 use crate::ui::chat::Chat;
@@ -27,40 +25,6 @@ const SHEET_HEIGHT: i32 = 640;
 /// The drawing colours: red, yellow, green, blue, white and black.
 const COLOURS: [[u8; 4]; 6] =
     [[255, 59, 48, 255], [255, 204, 0, 255], [52, 199, 89, 255], [0, 122, 255, 255], [255, 255, 255, 255], [0, 0, 0, 255]];
-
-/// One thing picked, as it will be prepared.
-#[derive(Clone)]
-pub enum Item {
-    Photo {
-        name: Option<String>,
-        image: DynamicImage,
-        strokes: Vec<Stroke>,
-    },
-    /// Animated pictures go as they are.
-    Gif {
-        name: Option<String>,
-        bytes: Vec<u8>,
-    },
-    Video {
-        name: Option<String>,
-        path: PathBuf,
-    },
-    File {
-        name: String,
-        mime: String,
-        bytes: Vec<u8>,
-    },
-}
-
-impl Item {
-    fn label(&self) -> String {
-        match self {
-            Item::Photo { name, .. } | Item::Gif { name, .. } => name.clone().unwrap_or_else(|| tr("Photo")),
-            Item::Video { name, .. } => name.clone().unwrap_or_else(|| tr("Video")),
-            Item::File { name, .. } => name.clone(),
-        }
-    }
-}
 
 /// An item with the caption written for it.
 struct Picked {
@@ -78,6 +42,7 @@ struct Sheet {
     stage: gtk::Stack,
     other: adw::StatusPage,
     editor: Rc<Editor>,
+    trimmer: Rc<Trimmer>,
     tools: gtk::Box,
     caption: gtk::Entry,
     hd: gtk::ToggleButton,
@@ -101,6 +66,7 @@ pub fn open(chat: &Rc<Chat>, items: Vec<Item>) {
         stage: gtk::Stack::builder().vexpand(true).build(),
         other: adw::StatusPage::new(),
         editor: Editor::new(),
+        trimmer: Trimmer::new(),
         tools: gtk::Box::builder().css_classes(["editor-tools"]).halign(gtk::Align::Center).build(),
         caption: gtk::Entry::builder().placeholder_text(tr("Add a caption")).hexpand(true).build(),
         hd: gtk::ToggleButton::builder().label("HD").tooltip_text(tr("Send photos in high definition")).build(),
@@ -122,6 +88,7 @@ impl Sheet {
         self.caption.set_widget_name("caption");
         self.send.set_widget_name("media-send");
         self.stage.add_named(&self.editor.widget, Some("photo"));
+        self.stage.add_named(&self.trimmer.widget, Some("video"));
         self.stage.add_named(&self.other, Some("other"));
         self.build_tools();
         let header = adw::HeaderBar::new();
@@ -250,17 +217,14 @@ impl Sheet {
                 self.editor.set_image(image.clone(), strokes.clone());
                 self.stage.set_visible_child_name("photo");
             }
-            other => {
-                let (icon, detail) = match other {
-                    Item::Video { .. } => ("video-x-generic-symbolic", tr("Video, sent as H.264 within 16 MB")),
-                    Item::Gif { bytes, .. } | Item::File { bytes, .. } => {
-                        ("text-x-generic-symbolic", glib::format_size(bytes.len() as u64).to_string())
-                    }
-                    Item::Photo { .. } => unreachable!("handled above"),
-                };
-                self.other.set_icon_name(Some(icon));
-                self.other.set_title(&other.label());
-                self.other.set_description(Some(&detail));
+            Item::Video { path, span, .. } => {
+                self.trimmer.set_video(path, *span);
+                self.stage.set_visible_child_name("video");
+            }
+            Item::Gif { bytes, .. } | Item::File { bytes, .. } => {
+                self.other.set_icon_name(Some("text-x-generic-symbolic"));
+                self.other.set_title(&item.label());
+                self.other.set_description(Some(&glib::format_size(bytes.len() as u64)));
                 self.stage.set_visible_child_name("other");
             }
         }
@@ -275,6 +239,10 @@ impl Sheet {
         let mut items = self.items.borrow_mut();
         let Some(picked) = items.get_mut(self.shown.get()) else { return };
         picked.caption = self.caption.text().trim().to_string();
+        if let Item::Video { span, .. } = &mut picked.item {
+            *span = self.trimmer.span();
+            return;
+        }
         let Some((image, edits)) = self.editor.take() else { return };
         if let Item::Photo { image: kept, strokes, .. } = &mut picked.item {
             *kept = image;
@@ -335,55 +303,4 @@ fn tool(icon: &str, said: &str, name: &str) -> gtk::Button {
     let button = gtk::Button::builder().icon_name(icon).tooltip_text(said).build();
     button.set_widget_name(name);
     button
-}
-
-/// The messages the items go in, as their caption and how many items each carries, in the order
-/// picked: one for them all when only the first item has words or every item has the same, else
-/// one per item with its own caption.
-fn messages_of(captions: &[String]) -> Vec<(String, usize)> {
-    let Some((first, rest)) = captions.split_first() else { return Vec::new() };
-    if rest.iter().all(|caption| caption.is_empty() || caption == first) {
-        return vec![(first.clone(), captions.len())];
-    }
-    captions.iter().map(|caption| (caption.clone(), 1)).collect()
-}
-
-/// Each item as an attachment: photos painted, resized and compressed; videos transcoded.
-fn prepare_all(items: Vec<Item>, hd: bool) -> Result<Vec<AttachmentDraft>, String> {
-    items
-        .into_iter()
-        .map(|item| match item {
-            Item::Photo { name, image, strokes } => prepare::image_draft(&prepare::draw(&image, &strokes), hd, name),
-            Item::Gif { name, bytes } => prepare::gif_draft(bytes, name),
-            Item::Video { name, path } => {
-                let folder = glib::user_cache_dir().join("buccanet");
-                std::fs::create_dir_all(&folder).map_err(|error| error.to_string())?;
-                video::video_draft(&path, name, folder.join(format!("video-{}.mp4", glib::monotonic_time())))
-            }
-            Item::File { name, mime, bytes } => prepare::file_draft(bytes, name, mime),
-        })
-        .collect()
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn owned(captions: &[&str]) -> Vec<String> {
-        captions.iter().map(|caption| caption.to_string()).collect()
-    }
-
-    #[test]
-    fn one_caption_or_the_same_one_makes_one_message() {
-        assert_eq!(messages_of(&owned(&["Beach", "", ""])), vec![("Beach".to_string(), 3)]);
-        assert_eq!(messages_of(&owned(&["Beach", "Beach"])), vec![("Beach".to_string(), 2)]);
-        assert_eq!(messages_of(&owned(&["", ""])), vec![(String::new(), 2)]);
-    }
-
-    #[test]
-    fn different_captions_make_a_message_each() {
-        let groups = messages_of(&owned(&["Beach", "", "Dinner"]));
-        assert_eq!(groups, vec![("Beach".to_string(), 1), (String::new(), 1), ("Dinner".to_string(), 1)]);
-        assert_eq!(messages_of(&owned(&["", "Dinner"])).len(), 2);
-    }
 }

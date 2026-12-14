@@ -23,6 +23,7 @@ mod notes;
 mod notification_levels;
 mod notifications;
 mod preferences;
+mod privacy;
 mod rich_text;
 mod room_info;
 mod room_status;

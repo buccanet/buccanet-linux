@@ -1,12 +1,13 @@
 //! Preferences: whether archived rooms stay archived when a message arrives, on every device
 //! of the person; how direct chats and groups notify unless a room has its own level, and
-//! whether reactions do, on every device too; what this device shares with the members of its rooms, each reciprocal as the
-//! SDK keeps it; link previews; and the passcode that opens locked rooms on this computer.
+//! whether reactions do, on every device too; the person's photo; what this device shares and
+//! with whom, in `privacy`; link previews; and the passcode that opens locked rooms on this
+//! computer.
 
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::{NotificationDefaults, Privacy};
+use buccanet_sdk::NotificationDefaults;
 use gtk::glib;
 
 use super::chat::Chat;
@@ -23,7 +24,12 @@ pub fn open(chat: &Rc<Chat>) {
         let page = adw::PreferencesPage::new();
         page.add(&rooms_group(&chat, keep));
         page.add(&notifications_group(&chat, defaults));
-        page.add(&privacy_group(&chat, privacy));
+        page.add(&photo_group(&chat));
+        let [sharing, presence, photo] = super::privacy::groups(&chat, privacy);
+        sharing.add(&link_previews_row(&chat));
+        for group in [sharing, presence, photo] {
+            page.add(&group);
+        }
         page.add(&lock_group(&chat));
         let dialog = adw::PreferencesDialog::new();
         dialog.add(&page);
@@ -94,33 +100,73 @@ fn notifications_group(chat: &Rc<Chat>, defaults: NotificationDefaults) -> adw::
     group
 }
 
-/// What this device shares, each reciprocal, then link previews, off until turned on.
-fn privacy_group(chat: &Rc<Chat>, privacy: Privacy) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder()
-        .title(tr("Privacy"))
-        .description(tr("What you stop sharing, you stop seeing from others too."))
-        .build();
-    let typing = sharing_row(&tr("Typing"), &tr("Members see when you type."), privacy.share_typing, "share-typing");
-    let read = sharing_row(&tr("Read receipts"), &tr("Members see how far you read."), privacy.share_read, "share-read");
-    let presence = sharing_row(&tr("Online status"), &tr("Members see when you are online."), privacy.share_presence, "share-presence");
-    let rows = [typing.clone(), read.clone(), presence.clone()];
-    for row in &rows {
-        let (client, typing, read, presence) = (chat.client.clone(), typing.clone(), read.clone(), presence.clone());
-        row.connect_active_notify(move |_| {
-            let privacy = Privacy { share_typing: typing.is_active(), share_read: read.is_active(), share_presence: presence.is_active() };
-            let client = client.clone();
-            glib::spawn_future_local(on_runtime(async move { client.set_privacy(privacy).await }));
-        });
-        group.add(row);
-    }
-    group.add(&link_previews_row(chat));
+/// The person's photo, which the audience chosen under Privacy decides who gets.
+fn photo_group(chat: &Rc<Chat>) -> adw::PreferencesGroup {
+    let group = adw::PreferencesGroup::builder().title(tr("Your photo")).build();
+    let avatar = adw::Avatar::builder().size(64).show_initials(true).halign(gtk::Align::Center).build();
+    let change = gtk::Button::builder().label(tr("Change photo…")).css_classes(["pill"]).build();
+    change.set_widget_name("own-photo-change");
+    let remove = gtk::Button::builder().label(tr("Remove photo")).css_classes(["pill", "destructive-action"]).build();
+    let buttons = gtk::Box::builder().spacing(12).halign(gtk::Align::Center).build();
+    buttons.append(&change);
+    buttons.append(&remove);
+    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(12).build();
+    column.append(&avatar);
+    column.append(&buttons);
+    group.add(&column);
+    show_own_photo(chat, &avatar, &remove);
+    let (handler, shown, removing) = (chat.clone(), avatar.clone(), remove.clone());
+    change.connect_clicked(move |_| change_photo(&handler, &shown, &removing));
+    let (handler, shown) = (chat.clone(), avatar);
+    remove.connect_clicked(move |button| remove_photo(&handler, &shown, button));
     group
 }
 
-fn sharing_row(title: &str, subtitle: &str, active: bool, name: &str) -> adw::SwitchRow {
-    let row = adw::SwitchRow::builder().title(title).subtitle(subtitle).active(active).build();
-    row.set_widget_name(name);
-    row
+/// Lets the person pick a picture, made a small square, as their photo.
+fn change_photo(chat: &Rc<Chat>, avatar: &adw::Avatar, remove: &gtk::Button) {
+    let parent = chat.toasts.root().and_downcast::<gtk::Window>();
+    let (chat, avatar, remove) = (chat.clone(), avatar.clone(), remove.clone());
+    glib::spawn_future_local(async move {
+        let Some(photo) = room_info::rows::pick_photo(parent.as_ref()).await else { return };
+        let client = chat.client.clone();
+        let set = match photo {
+            Ok(photo) => on_runtime(async move { client.set_photo(photo).await.map(|_| ()) }).await,
+            Err(reason) => Err(buccanet_sdk::SdkError::Invalid(reason)),
+        };
+        if let Err(error) = set {
+            chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
+        }
+        show_own_photo(&chat, &avatar, &remove);
+    });
+}
+
+fn remove_photo(chat: &Rc<Chat>, avatar: &adw::Avatar, remove: &gtk::Button) {
+    let (chat, avatar, remove, client) = (chat.clone(), avatar.clone(), remove.clone(), chat.client.clone());
+    glib::spawn_future_local(async move {
+        if let Err(error) = on_runtime(async move { client.remove_photo().await }).await {
+            chat.toasts.add_toast(plain_toast(&super::failure_text(&error)));
+        }
+        show_own_photo(&chat, &avatar, &remove);
+    });
+}
+
+/// Shows this device's photo, or the initials of its name, and offers Remove when there is one.
+fn show_own_photo(chat: &Rc<Chat>, avatar: &adw::Avatar, remove: &gtk::Button) {
+    let (client, avatar, remove) = (chat.client.clone(), avatar.clone(), remove.clone());
+    glib::spawn_future_local(async move {
+        let (name, bytes) = on_runtime(async move {
+            let bytes = match client.own_photo().await {
+                Some(id) => client.photo(&id).await,
+                None => None,
+            };
+            (client.name(), bytes)
+        })
+        .await;
+        avatar.set_text(Some(&name));
+        let texture = bytes.and_then(|bytes| gtk::gdk::Texture::from_bytes(&glib::Bytes::from_owned(bytes)).ok());
+        remove.set_visible(texture.is_some());
+        avatar.set_custom_image(texture.as_ref());
+    });
 }
 
 fn link_previews_row(chat: &Rc<Chat>) -> adw::SwitchRow {

@@ -1,6 +1,6 @@
-//! Videos through GStreamer, off the main thread: what a file holds, a frame for the
-//! thumbnail, and a transcode to H.264 in MP4 that fits in 16 MB, upright and at most 1280
-//! pixels on its longest side.
+//! Videos through GStreamer, off the main thread: what a file holds, frames at chosen moments
+//! for the thumbnail and the trim timeline, and a transcode of the whole video or of the part
+//! kept to H.264 in MP4 that fits in 16 MB, upright and at most 1280 pixels on its longest side.
 
 use std::path::{Path, PathBuf};
 
@@ -20,6 +20,8 @@ const VIDEO_KBPS_MIN: u64 = 250;
 const VIDEO_KBPS_MAX: u64 = 4000;
 /// How long a probe may take.
 const PROBE_SECONDS: u64 = 15;
+/// How long a frame may take to come after a seek.
+const FRAME_SECONDS: u64 = 5;
 
 #[derive(Debug, Clone, Copy)]
 pub struct VideoInfo {
@@ -91,10 +93,23 @@ fn set_location(pipeline: &gst::Pipeline, name: &str, path: &Path) -> Result<(),
     Ok(())
 }
 
-/// Transcodes to H.264 and AAC in MP4, written to `out`.
-pub fn transcode(input: &Path, out: &Path, info: &VideoInfo) -> Result<(), String> {
+/// The part of a video kept, in milliseconds from its start.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Span {
+    pub start_ms: u64,
+    pub end_ms: u64,
+}
+
+impl Span {
+    pub fn length_ms(&self) -> u64 {
+        self.end_ms.saturating_sub(self.start_ms)
+    }
+}
+
+/// Transcodes the part kept to H.264 and AAC in MP4, written to `out`.
+pub fn transcode(input: &Path, out: &Path, info: &VideoInfo, span: Span) -> Result<(), String> {
     let (width, height) = sent_size(info);
-    let kbps = video_kbps(info.duration_ms)?;
+    let kbps = video_kbps(span.length_ms())?;
     let video = format!(
         "queue ! videoconvert ! videoflip video-direction=auto ! videoscale ! video/x-raw,width={width},height={height},pixel-aspect-ratio=1/1 \
          ! x264enc bitrate={kbps} speed-preset=veryfast ! video/x-h264,profile=main ! h264parse ! m."
@@ -108,24 +123,77 @@ pub fn transcode(input: &Path, out: &Path, info: &VideoInfo) -> Result<(), Strin
     let pipeline = launch(&description)?;
     set_location(&pipeline, "in", input)?;
     set_location(&pipeline, "out", out)?;
+    if span != (Span { start_ms: 0, end_ms: info.duration_ms }) {
+        keep_only(&pipeline, span)?;
+    }
     run(&pipeline)
 }
 
-/// A frame a second in, or half way through a shorter video, upright.
-pub fn frame(input: &Path, info: &VideoInfo) -> Result<DynamicImage, String> {
-    let pipeline = launch(
-        "filesrc name=in ! decodebin ! videoconvert ! videoflip video-direction=auto ! videoscale \
-         ! video/x-raw,format=RGBA,pixel-aspect-ratio=1/1 ! appsink name=sink",
-    )?;
-    set_location(&pipeline, "in", input)?;
-    let sink = pipeline.by_name("sink").and_then(|sink| sink.downcast::<gst_app::AppSink>().ok()).ok_or("no frame sink")?;
+/// Prerolls the pipeline and seeks it to the part kept, so the output starts and stops there.
+fn keep_only(pipeline: &gst::Pipeline, span: Span) -> Result<(), String> {
     pipeline.set_state(gst::State::Paused).map_err(|error| error.to_string())?;
     let _ = pipeline.state(gst::ClockTime::from_seconds(PROBE_SECONDS));
-    let at = gst::ClockTime::from_mseconds((info.duration_ms / 2).min(1000));
-    let _ = pipeline.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::KEY_UNIT, at);
-    let sample = sink.pull_preroll().map_err(|error| error.to_string());
+    let (start, stop) = (gst::ClockTime::from_mseconds(span.start_ms), gst::ClockTime::from_mseconds(span.end_ms));
+    pipeline
+        .seek(1.0, gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE, gst::SeekType::Set, start, gst::SeekType::Set, stop)
+        .map_err(|error| error.to_string())
+}
+
+/// A frame a second into `span`, or half way through a shorter one, upright.
+pub fn frame(input: &Path, span: Span) -> Result<DynamicImage, String> {
+    let at = span.start_ms + (span.length_ms() / 2).min(1000);
+    frames(input, &[at], None)?.pop().ok_or_else(|| "no frame".to_string())
+}
+
+/// The frames at `moments`, in milliseconds, upright, each within `side` pixels when given.
+pub fn frames(input: &Path, moments: &[u64], side: Option<u32>) -> Result<Vec<DynamicImage>, String> {
+    let (pipeline, sink) = frame_player(input)?;
+    pipeline.set_state(gst::State::Paused).map_err(|error| error.to_string())?;
+    let _ = pipeline.state(gst::ClockTime::from_seconds(PROBE_SECONDS));
+    let shots = grab(&pipeline, &sink, moments, side);
     let _ = pipeline.set_state(gst::State::Null);
-    rgba_of(&sample?)
+    shots
+}
+
+/// Seeks the paused player to each moment and takes the frame it prerolls there.
+fn grab(pipeline: &gst::Pipeline, sink: &gst_app::AppSink, moments: &[u64], side: Option<u32>) -> Result<Vec<DynamicImage>, String> {
+    let mut shots: Vec<DynamicImage> = Vec::with_capacity(moments.len());
+    for at in moments {
+        let _ = pipeline.seek_simple(gst::SeekFlags::FLUSH | gst::SeekFlags::ACCURATE, gst::ClockTime::from_mseconds(*at));
+        // The seek prerolls again: the frame is there once the pipeline is paused anew.
+        let _ = pipeline.state(gst::ClockTime::from_seconds(FRAME_SECONDS));
+        let shot = sink.try_pull_preroll(gst::ClockTime::from_seconds(FRAME_SECONDS)).map(|sample| rgba_of(&sample));
+        match (shot, shots.last()) {
+            (Some(shot), _) => {
+                let shot = shot?;
+                shots.push(side.map_or_else(|| shot.clone(), |side| shot.thumbnail(side, side)));
+            }
+            // Past the last picture, as when the sound runs longer: the last frame stands.
+            (None, Some(last)) => shots.push(last.clone()),
+            (None, None) => return Err("no frame at this moment".into()),
+        }
+    }
+    Ok(shots)
+}
+
+/// A player that sends the video to an app sink as upright RGBA frames and its sound nowhere,
+/// so a video with sound prerolls as one without.
+fn frame_player(input: &Path) -> Result<(gst::Pipeline, gst_app::AppSink), String> {
+    let frames = gst::parse::bin_from_description(
+        "videoconvert ! videoflip video-direction=auto ! videoscale ! video/x-raw,format=RGBA,pixel-aspect-ratio=1/1 ! appsink name=sink",
+        true,
+    )
+    .map_err(|error| error.to_string())?;
+    let sink = frames.by_name("sink").and_then(|sink| sink.downcast::<gst_app::AppSink>().ok()).ok_or("no frame sink")?;
+    let silence = gst::ElementFactory::make("fakesink").build().map_err(|error| error.to_string())?;
+    let player = gst::ElementFactory::make("playbin")
+        .property("uri", uri(input)?)
+        .property("video-sink", &frames)
+        .property("audio-sink", &silence)
+        .build()
+        .map_err(|error| error.to_string())?;
+    let pipeline = player.downcast::<gst::Pipeline>().map_err(|_| "not a pipeline".to_string())?;
+    Ok((pipeline, sink))
 }
 
 fn rgba_of(sample: &gst::Sample) -> Result<DynamicImage, String> {
@@ -145,11 +213,13 @@ fn rgba_of(sample: &gst::Sample) -> Result<DynamicImage, String> {
     RgbaImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgba8).ok_or_else(|| "a frame of the wrong size".to_string())
 }
 
-/// A video as sent: transcoded, with its thumbnail, size and length. The work file goes away.
-pub fn video_draft(input: &Path, name: Option<String>, work: PathBuf) -> Result<AttachmentDraft, String> {
+/// A video as sent: the part kept, or all of it, transcoded, with its thumbnail, size and
+/// length. The work file goes away.
+pub fn video_draft(input: &Path, name: Option<String>, span: Option<Span>, work: PathBuf) -> Result<AttachmentDraft, String> {
     let info = probe(input)?;
-    let shot = frame(input, &info)?;
-    transcode(input, &work, &info)?;
+    let span = span.unwrap_or(Span { start_ms: 0, end_ms: info.duration_ms });
+    let shot = frame(input, span)?;
+    transcode(input, &work, &info, span)?;
     let bytes = std::fs::read(&work).map_err(|error| error.to_string());
     let _ = std::fs::remove_file(&work);
     let bytes = bytes?;
@@ -164,7 +234,7 @@ pub fn video_draft(input: &Path, name: Option<String>, work: PathBuf) -> Result<
         bytes,
         width: Some(width),
         height: Some(height),
-        duration_ms: Some(info.duration_ms),
+        duration_ms: Some(span.length_ms()),
         thumbnail: prepare::thumbnail(&shot)?,
         ..AttachmentDraft::default()
     })

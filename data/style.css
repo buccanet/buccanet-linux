@@ -204,6 +204,11 @@ button.hit-area-filled:disabled > image {
   -gtk-icon-size: 14px;
 }
 
+/* The @ of a room that notifies on mentions only: muted, the size of the icons beside it. */
+.room-state.mentions-only {
+  font-size: 0.8em;
+}
+
 .unread-badge.dot {
   min-width: 10px;
   min-height: 10px;

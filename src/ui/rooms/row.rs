@@ -130,6 +130,7 @@ pub fn spoken(row: &RoomRow) -> String {
     let room = &row.room;
     let shown = preview(room, row.voice_draft, &row.own_device);
     let mut parts = vec![room_name(room)];
+    parts.extend(state_marks(room).into_iter().map(|(_, said)| said));
     parts.push(match &shown.prefix {
         Some(prefix) => format!("{prefix} {}", shown.text),
         None => shown.text,
@@ -172,12 +173,16 @@ fn title_line(room: &RoomInfo, name: &str) -> gtk::Box {
         .css_classes(["heading"])
         .build();
     line.append(&title);
-    for (shown, icon, said) in state_icons(room) {
-        if shown {
-            let image = gtk::Image::builder().icon_name(icon).tooltip_text(&said).css_classes(["room-state", "dim-label"]).build();
-            image.update_property(&[gtk::accessible::Property::Label(&said)]);
-            line.append(&image);
-        }
+    for (mark, said) in state_marks(room) {
+        let shown: gtk::Widget = match mark {
+            Mark::Icon(icon) => gtk::Image::builder().icon_name(icon).build().upcast(),
+            Mark::Text(text) => gtk::Label::builder().label(text).css_classes(["caption-heading", "mentions-only"]).build().upcast(),
+        };
+        shown.add_css_class("room-state");
+        shown.add_css_class("dim-label");
+        shown.set_tooltip_text(Some(&said));
+        shown.update_property(&[gtk::accessible::Property::Label(&said)]);
+        line.append(&shown);
     }
     let time = format::local_of_ms(room.last_activity_ms).map(|moment| format::contextual(&moment, &format::now())).unwrap_or_default();
     let time = gtk::Label::builder().label(time).css_classes(["caption", "numeric", "dim-label", "room-time"]).build();
@@ -189,13 +194,23 @@ fn title_line(room: &RoomInfo, name: &str) -> gtk::Box {
     line
 }
 
-/// Pinned, muted and locked, each shown when it applies.
-fn state_icons(room: &RoomInfo) -> [(bool, &'static str, String); 3] {
-    [
-        (room.pinned_at_ms.is_some(), "view-pin-symbolic", tr("Pinned")),
-        (room.notifications != NotificationLevel::Every, "notifications-disabled-symbolic", tr("Muted")),
-        (room.locked, "system-lock-screen-symbolic", tr("Locked")),
-    ]
+/// A mark beside a room's name: an icon, or a short text such as the @ of mentions only.
+enum Mark {
+    Icon(&'static str),
+    Text(&'static str),
+}
+
+/// Pinned, muted, mentions only and locked, each with what it says, shown when it applies. The
+/// @ of mentions only is muted, apart from the @ badge of an unread mention.
+fn state_marks(room: &RoomInfo) -> Vec<(Mark, String)> {
+    let mentions_only = room.notifications == NotificationLevel::Mentions;
+    let marks = [
+        (room.pinned_at_ms.is_some(), Mark::Icon("view-pin-symbolic"), tr("Pinned")),
+        (room.notifications != NotificationLevel::Every, Mark::Icon("notifications-disabled-symbolic"), tr("Muted")),
+        (mentions_only, Mark::Text("@"), tr("Mentions only")),
+        (room.locked, Mark::Icon("system-lock-screen-symbolic"), tr("Locked")),
+    ];
+    marks.into_iter().filter(|(shown, _, _)| *shown).map(|(_, mark, said)| (mark, said)).collect()
 }
 
 fn preview_line(row: &RoomRow) -> gtk::Box {
@@ -327,5 +342,15 @@ mod tests {
         }
         let shown = preview(&photo, None, "me");
         assert_eq!((shown.icon, shown.text.as_str()), (Some("image-x-generic-symbolic"), "Photo"));
+    }
+
+    #[test]
+    fn a_mentions_only_room_says_so_apart_from_muted() {
+        let mut quiet = room(None, None, None);
+        quiet.notifications = NotificationLevel::Mentions;
+        let said: Vec<String> = state_marks(&quiet).into_iter().map(|(_, said)| said).collect();
+        assert_eq!(said, vec!["Muted".to_string(), "Mentions only".to_string()]);
+        quiet.notifications = NotificationLevel::Off;
+        assert!(!state_marks(&quiet).iter().any(|(mark, _)| matches!(mark, Mark::Text(_))));
     }
 }
