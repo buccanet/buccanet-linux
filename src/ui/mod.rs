@@ -13,6 +13,7 @@ mod format;
 mod gatherings;
 pub mod invitations;
 mod joining;
+mod keys;
 mod links;
 mod list_model;
 mod lists;

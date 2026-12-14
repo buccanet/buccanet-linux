@@ -10,8 +10,7 @@ use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::filters::Filter;
 use super::{
-    acting, contacts, devices, dialogs, gatherings, invitations, joining, lists, media, new_group, notifications, preferences, room_info,
-    rooms, share_contact,
+    acting, contacts, devices, dialogs, gatherings, joining, keys, lists, media, new_group, notifications, room_info, rooms, share_contact,
 };
 
 /// Below this width, in scale independent pixels, the list and the conversation take turns.
@@ -19,7 +18,7 @@ const SIDE_BY_SIDE_MIN: f64 = 640.0;
 /// The smallest window, in pixels, as a phone held upright.
 const NARROWEST: (i32, i32) = (360, 480);
 
-/// What a keyboard shortcut opens.
+/// What a menu entry opens.
 type ChatAction = fn(&Rc<Chat>);
 
 /// Escape ends a selection; otherwise it goes on to whatever else it closes.
@@ -33,13 +32,6 @@ fn escape_ends_selection(chat: &Rc<Chat>) -> gtk::Shortcut {
         _ => glib::Propagation::Proceed,
     });
     gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string("Escape"), Some(callback))
-}
-
-/// Ctrl+F searches the open room.
-fn search_room(chat: &Rc<Chat>) {
-    if chat.selected.borrow().is_some() {
-        chat.room_search.bar.set_search_mode(true);
-    }
 }
 
 impl Chat {
@@ -146,11 +138,10 @@ impl Chat {
     /// What the main menu and the attach menu name: starred messages, preferences, attaching.
     fn add_actions(self: &Rc<Self>) {
         let group = gio::SimpleActionGroup::new();
-        let entries: [(&str, ChatAction); 7] = [
+        let entries: [(&str, ChatAction); 6] = [
             ("new-poll", gatherings::new_poll),
             ("new-event", gatherings::new_event),
             ("starred", acting::starred::open),
-            ("preferences", preferences::open),
             ("attach-media", media::gallery::open),
             ("attach-file", media::picker::pick_files),
             ("share-contact", share_contact::pick),
@@ -165,7 +156,12 @@ impl Chat {
             });
             group.add_action(&entry);
         }
-        self.toasts.insert_action_group("chat", Some(&group));
+        keys::install(self, &group);
+        // On the window: the application's accelerators look for actions from there.
+        match self.toasts.root().and_downcast::<gtk::Window>() {
+            Some(window) => window.insert_action_group("chat", Some(&group)),
+            None => self.toasts.insert_action_group("chat", Some(&group)),
+        }
     }
 
     /// A narrow window shows the room list or the conversation, one at a time, with Back; a
@@ -192,29 +188,10 @@ impl Chat {
         });
     }
 
-    /// Keyboard first, like the terminal UI: Ctrl+N a new room, Ctrl+J join from a link, Ctrl+K
-    /// contacts, Ctrl+D devices, Ctrl+I the first waiting invitation, Ctrl+F search in the room,
-    /// Ctrl+comma the preferences, as GNOME apps open them.
+    /// Escape ends a selection; the other keys are actions, in `keys`.
     fn add_shortcuts(self: &Rc<Self>) {
         let controller = gtk::ShortcutController::new();
         controller.set_scope(gtk::ShortcutScope::Global);
-        let actions: [(&str, ChatAction); 7] = [
-            ("<Control>n", new_group::open),
-            ("<Control>j", joining::open),
-            ("<Control>k", contacts::open),
-            ("<Control>d", devices::open),
-            ("<Control>i", invitations::focus_first),
-            ("<Control>f", search_room),
-            ("<Control>comma", preferences::open),
-        ];
-        for (trigger, action) in actions {
-            let chat = self.clone();
-            let callback = gtk::CallbackAction::new(move |_, _| {
-                action(&chat);
-                glib::Propagation::Stop
-            });
-            controller.add_shortcut(gtk::Shortcut::new(gtk::ShortcutTrigger::parse_string(trigger), Some(callback)));
-        }
         controller.add_shortcut(escape_ends_selection(self));
         self.toasts.add_controller(controller);
     }

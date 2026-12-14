@@ -4,52 +4,56 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:16+0200\n"
+"POT-Creation-Date: 2026-12-14 04:28+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
-#: src/ui/chat_layout.rs:31 src/ui/new_group/mod.rs:53
+#: src/ui/chat_layout.rs:32 src/ui/keys.rs:127 src/ui/new_group/mod.rs:53
 msgid "New group"
 msgstr "Nouveau groupe"
 
-#: src/ui/chat_layout.rs:32
+#: src/ui/chat_layout.rs:33 src/ui/keys.rs:128
 msgid "Join from a link"
 msgstr "Rejoindre avec un lien"
 
-#: src/ui/chat_layout.rs:33
+#: src/ui/chat_layout.rs:34
 msgid "Invite"
 msgstr "Inviter"
 
-#: src/ui/chat_layout.rs:34 src/ui/dialogs.rs:83
+#: src/ui/chat_layout.rs:35 src/ui/dialogs.rs:83
 msgid "People"
 msgstr "Membres"
 
-#: src/ui/chat_layout.rs:36 src/ui/contacts.rs:25 src/ui/search/mod.rs:183
+#: src/ui/chat_layout.rs:37 src/ui/contacts.rs:25 src/ui/search/mod.rs:184
 msgid "Contacts"
 msgstr "Contacts"
 
-#: src/ui/chat_layout.rs:37 src/ui/devices.rs:26
+#: src/ui/chat_layout.rs:38 src/ui/devices.rs:26 src/ui/keys.rs:135
 msgid "Devices"
 msgstr "Appareils"
 
-#: src/ui/chat_layout.rs:38 src/ui/chat_layout.rs:55 src/ui/room_view.rs:138
+#: src/ui/chat_layout.rs:39 src/ui/chat_layout.rs:56 src/ui/room_view.rs:138
 msgid "Room details"
 msgstr "Infos du salon"
 
-#: src/ui/chat_layout.rs:57 src/ui/room_view.rs:138
+#: src/ui/chat_layout.rs:58 src/ui/room_view.rs:138
 msgid "Opens the room's details"
 msgstr "Ouvre les infos du salon"
 
-#: src/ui/chat_layout.rs:65 src/ui/acting/starred.rs:34
+#: src/ui/chat_layout.rs:66 src/ui/acting/starred.rs:34
 msgid "Starred messages"
 msgstr "Messages marqués"
 
-#: src/ui/chat_layout.rs:66 src/ui/preferences.rs:34
+#: src/ui/chat_layout.rs:68 src/ui/keys.rs:135 src/ui/preferences.rs:34
 msgid "Preferences"
 msgstr "Préférences"
+
+#: src/ui/chat_layout.rs:69 src/ui/keys.rs:135
+msgid "Keyboard shortcuts"
+msgstr "Raccourcis clavier"
 
 #: src/ui/chat_layout.rs:70
 msgid "Main menu"
@@ -79,11 +83,12 @@ msgstr "Ses messages s’affichent après votre code."
 msgid "Connecting…"
 msgstr "Connexion…"
 
-#: src/ui/chat.rs:145 src/ui/preferences.rs:41 src/ui/search/mod.rs:177
+#: src/ui/chat.rs:145 src/ui/keys.rs:122 src/ui/preferences.rs:41
+#: src/ui/search/mod.rs:178
 msgid "Rooms"
 msgstr "Salons"
 
-#: src/ui/chat.rs:146
+#: src/ui/chat.rs:146 src/ui/keys.rs:132
 msgid "Conversation"
 msgstr "Conversation"
 
@@ -512,6 +517,35 @@ msgstr "Demande envoyée."
 msgid "Joining. The room appears in a moment."
 msgstr "Vous rejoignez le groupe. Il apparaît dans un instant."
 
+#: src/ui/keys.rs:124 src/ui/search/mod.rs:48 src/ui/search/mod.rs:49
+msgid "Search rooms and messages"
+msgstr "Rechercher des salons et des messages"
+
+#: src/ui/keys.rs:125
+msgid "Previous room"
+msgstr "Salon précédent"
+
+#: src/ui/keys.rs:126
+msgid "Next room"
+msgstr "Salon suivant"
+
+#: src/ui/keys.rs:129
+msgid "First waiting invitation"
+msgstr "Première invitation en attente"
+
+#: src/ui/keys.rs:132 src/ui/room_view.rs:138 src/ui/search/in_room.rs:45
+#: src/ui/search/in_room.rs:47 src/ui/search/in_room.rs:68
+msgid "Search this room"
+msgstr "Rechercher dans ce salon"
+
+#: src/ui/keys.rs:132
+msgid "Close the topmost layer"
+msgstr "Fermer le plan du dessus"
+
+#: src/ui/keys.rs:134
+msgid "App"
+msgstr "Application"
+
 #: src/ui/lists.rs:21 src/ui/new_group/about.rs:30
 #: src/ui/room_info/details.rs:128
 msgid "Name"
@@ -614,16 +648,16 @@ msgstr "Les deux codes sont différents."
 msgid "Unlock {name}"
 msgstr "Déverrouiller {name}"
 
-#: src/ui/mod.rs:57
+#: src/ui/mod.rs:58
 msgid "You're already in this room."
 msgstr "Vous êtes déjà dans ce salon."
 
-#: src/ui/mod.rs:58
+#: src/ui/mod.rs:59
 msgid "Your admin role is being set up. Try again in a moment."
 msgstr ""
 "Votre rôle d’admin est en cours de mise en place. Réessayez dans un instant."
 
-#: src/ui/mod.rs:60
+#: src/ui/mod.rs:61
 #, rust-format
 msgid "An attachment can be {size} at most."
 msgstr "Une pièce jointe fait {size} au plus."
@@ -754,7 +788,7 @@ msgstr "Garder les salons archivés"
 msgid "A new message leaves an archived room where it is."
 msgstr "Un nouveau message laisse un salon archivé dans les archives."
 
-#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:219
+#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:225
 #: src/ui/rooms/menu.rs:34
 msgid "Notifications"
 msgstr "Notifications"
@@ -960,11 +994,6 @@ msgstr "Ouvre les infos du contact"
 #: src/ui/room_view.rs:136
 msgid "Search in this chat"
 msgstr "Rechercher dans cette discussion"
-
-#: src/ui/room_view.rs:138 src/ui/search/in_room.rs:45
-#: src/ui/search/in_room.rs:47 src/ui/search/in_room.rs:68
-msgid "Search this room"
-msgstr "Rechercher dans ce salon"
 
 #: src/ui/room_view.rs:237
 #, rust-format
@@ -1711,7 +1740,7 @@ msgstr "Parcourir…"
 
 #: src/ui/media/gallery.rs:91 src/ui/media/picker.rs:24
 #: src/ui/media/picker.rs:27 src/ui/media/viewer.rs:62
-#: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:70
+#: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:71
 msgid "Photos and videos"
 msgstr "Photos et vidéos"
 
@@ -1745,7 +1774,7 @@ msgid "Saved"
 msgstr "Enregistré"
 
 #: src/ui/media/picker.rs:31 src/ui/room_info/shared.rs:25
-#: src/ui/search/mod.rs:72
+#: src/ui/search/mod.rs:73
 msgid "Files"
 msgstr "Fichiers"
 
@@ -1942,19 +1971,28 @@ msgstr "Administrateur"
 msgid "For you"
 msgstr "Pour vous"
 
-#: src/ui/room_info/details.rs:236 src/ui/rooms/menu.rs:40
+#: src/ui/room_info/details.rs:223
+msgid "Default"
+msgstr "Par défaut"
+
+#: src/ui/room_info/details.rs:228
+#, rust-format
+msgid "By default here: {level}"
+msgstr "Par défaut ici : {level}"
+
+#: src/ui/room_info/details.rs:246 src/ui/rooms/menu.rs:40
 msgid "Lock this chat"
 msgstr "Verrouiller cette discussion"
 
-#: src/ui/room_info/details.rs:236 src/ui/rooms/menu.rs:42
+#: src/ui/room_info/details.rs:246 src/ui/rooms/menu.rs:42
 msgid "Lock"
 msgstr "Verrouiller"
 
-#: src/ui/room_info/details.rs:237
+#: src/ui/room_info/details.rs:247
 msgid "Opens with your passcode"
 msgstr "S’ouvre avec votre code"
 
-#: src/ui/room_info/details.rs:241 src/ui/rooms/menu.rs:37
+#: src/ui/room_info/details.rs:251 src/ui/rooms/menu.rs:37
 msgid "Wallpaper and colour…"
 msgstr "Fond et couleur…"
 
@@ -2185,7 +2223,7 @@ msgstr "Chaque membre voit un changement dans la conversation."
 msgid "Shared"
 msgstr "Partagé"
 
-#: src/ui/room_info/shared.rs:24 src/ui/search/mod.rs:71
+#: src/ui/room_info/shared.rs:24 src/ui/search/mod.rs:72
 msgid "Links"
 msgstr "Liens"
 
@@ -2193,7 +2231,7 @@ msgstr "Liens"
 msgid "Voice messages"
 msgstr "Messages vocaux"
 
-#: src/ui/room_info/shared.rs:27 src/ui/search/mod.rs:74
+#: src/ui/room_info/shared.rs:27 src/ui/search/mod.rs:75
 msgid "Polls"
 msgstr "Sondages"
 
@@ -2201,7 +2239,7 @@ msgstr "Sondages"
 msgid "Nothing shared yet"
 msgstr "Rien de partagé pour l’instant"
 
-#: src/ui/rooms/filters.rs:130 src/ui/search/mod.rs:69
+#: src/ui/rooms/filters.rs:130 src/ui/search/mod.rs:70
 msgid "All"
 msgstr "Tous"
 
@@ -2237,15 +2275,15 @@ msgstr "Déverrouiller cette discussion"
 msgid "New list…"
 msgstr "Nouvelle liste…"
 
-#: src/ui/rooms/mod.rs:214
+#: src/ui/rooms/mod.rs:224
 msgid "Back to the rooms"
 msgstr "Retour aux salons"
 
-#: src/ui/rooms/mod.rs:218
+#: src/ui/rooms/mod.rs:228
 msgid "Archived"
 msgstr "Archivés"
 
-#: src/ui/rooms/mod.rs:231
+#: src/ui/rooms/mod.rs:241
 #, rust-format
 msgid "Archived · {count} room"
 msgid_plural "Archived · {count} rooms"
@@ -2256,7 +2294,7 @@ msgstr[1] "Archivés · {count} salons"
 msgid "Untitled room"
 msgstr "Salon sans titre"
 
-#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:211 src/ui/search/mod.rs:242
+#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:211 src/ui/search/mod.rs:243
 msgid "Locked"
 msgstr "Verrouillé"
 
@@ -2356,23 +2394,19 @@ msgstr "Aucun message à partir de ce jour"
 msgid "Search"
 msgstr "Rechercher"
 
-#: src/ui/search/mod.rs:48
-msgid "Search rooms and messages"
-msgstr "Rechercher des salons et des messages"
-
-#: src/ui/search/mod.rs:73
+#: src/ui/search/mod.rs:74
 msgid "Voice"
 msgstr "Vocaux"
 
-#: src/ui/search/mod.rs:149
+#: src/ui/search/mod.rs:150
 msgid "Type to search, or choose a kind"
 msgstr "Tapez pour rechercher, ou choisissez un type"
 
-#: src/ui/search/mod.rs:189
+#: src/ui/search/mod.rs:190
 msgid "Messages"
 msgstr "Messages"
 
-#: src/ui/search/mod.rs:195
+#: src/ui/search/mod.rs:196
 msgid "Nothing found"
 msgstr "Aucun résultat"
 

@@ -6,6 +6,7 @@ use adw::prelude::*;
 use gtk::gio;
 
 use super::chat::Chat;
+use super::keys;
 use crate::i18n::tr;
 
 pub struct Buttons {
@@ -28,13 +29,13 @@ pub struct Buttons {
 impl Buttons {
     pub fn new() -> Self {
         Self {
-            new_room: icon_button("list-add-symbolic", &tr("New group"), "new-room"),
-            join: icon_button("insert-link-symbolic", &tr("Join from a link"), "join"),
+            new_room: icon_button("list-add-symbolic", &keys::with_keys(&tr("New group"), "<Control>n"), "new-room"),
+            join: icon_button("insert-link-symbolic", &keys::with_keys(&tr("Join from a link"), "<Control>j"), "join"),
             invite: icon_button("contact-new-symbolic", &tr("Invite"), "invite"),
             people: icon_button("system-users-symbolic", &tr("People"), "people"),
             wide_only: gtk::Box::new(gtk::Orientation::Horizontal, 0),
             contacts: icon_button("avatar-default-symbolic", &tr("Contacts"), "contacts"),
-            devices: icon_button("computer-symbolic", &tr("Devices"), "devices"),
+            devices: icon_button("computer-symbolic", &keys::with_keys(&tr("Devices"), "<Control>d"), "devices"),
             details: icon_button("view-more-horizontal-symbolic", &tr("Room details"), "room-details"),
             timer: gtk::Image::builder().icon_name("buccanet-timer-symbolic").visible(false).build(),
             title: title_button(),
@@ -63,10 +64,9 @@ fn title_button() -> gtk::Button {
 fn main_menu() -> gtk::MenuButton {
     let menu = gio::Menu::new();
     menu.append(Some(&tr("Starred messages")), Some("chat.starred"));
-    let preferences = gio::MenuItem::new(Some(&tr("Preferences")), Some("chat.preferences"));
-    // Shown beside the entry, as GNOME menus show a shortcut.
-    preferences.set_attribute_value("accel", Some(&"<Control>comma".to_variant()));
-    menu.append_item(&preferences);
+    // The menus show each entry's keys, set on the application in `keys`.
+    menu.append(Some(&tr("Preferences")), Some("chat.preferences"));
+    menu.append(Some(&tr("Keyboard shortcuts")), Some("chat.shortcuts"));
     let button = gtk::MenuButton::builder().icon_name("open-menu-symbolic").menu_model(&menu).tooltip_text(tr("Main menu")).build();
     button.set_widget_name("main-menu");
     button

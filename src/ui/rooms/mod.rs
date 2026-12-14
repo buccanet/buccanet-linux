@@ -171,6 +171,16 @@ impl RoomList {
         self.quiet.set(quiet);
     }
 
+    /// The room `step` rows from `of` in the list as shown, or the first one when none is open.
+    pub fn neighbour(&self, of: Option<&str>, step: i32) -> Option<String> {
+        let rows = self.rows.items();
+        let at = match of.and_then(|id| rows.iter().position(|row| row.room.room_id == id)) {
+            Some(at) => at.checked_add_signed(step as isize)?,
+            None => 0,
+        };
+        rows.get(at).map(|row| row.room.room_id.clone())
+    }
+
     /// Binds every row again, as times read "Yesterday" after midnight.
     pub fn refresh_times(&self, selected: Option<&str>) {
         self.quiet.set(true);

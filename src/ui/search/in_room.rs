@@ -34,9 +34,9 @@ fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
 }
 
 impl RoomSearch {
-    /// Names what the search looks through: this room, or this chat.
-    pub fn set_scope(&self, said: &str) {
-        self.toggle.set_tooltip_text(Some(said));
+    /// Names what the search looks through, this room or this chat; `tip` adds its keys.
+    pub fn set_scope(&self, said: &str, tip: &str) {
+        self.toggle.set_tooltip_text(Some(tip));
         self.entry.set_placeholder_text(Some(said));
         self.entry.update_property(&[gtk::accessible::Property::Label(said)]);
     }

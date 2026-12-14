@@ -215,11 +215,21 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
 /// What only the person chooses: notifications, the lock and the look.
 pub(super) fn for_you(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder().title(tr("For you")).build();
-    let (names, at) = levels::choices(room);
+    let (mut names, at) = levels::choices(room);
+    let level_now = levels::label(room.notifications);
+    // "Default" alone beside the title, the level it gives under it: "Default (Every message)"
+    // does not fit beside the title.
+    if !room.notifications_chosen {
+        names[0] = tr("Default");
+    }
     let level = rows::choice(&tr("Notifications"), &names, at);
     level.set_widget_name("room-notifications");
+    if !room.notifications_chosen {
+        level.set_subtitle(&crate::i18n::tr_f("By default here: {level}", &[("level", &level_now)]));
+    }
     let (client, sheet, room_id) = (chat.client.clone(), dialog.clone(), room.room_id.clone());
     level.connect_selected_notify(move |row| {
+        row.set_subtitle("");
         let (client, sheet, room, chosen) = (client.clone(), sheet.clone(), room_id.clone(), levels::chosen_at(row.selected() as usize));
         glib::spawn_future_local(async move {
             let set = on_runtime(async move {

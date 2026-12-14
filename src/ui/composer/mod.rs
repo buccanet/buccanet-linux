@@ -368,6 +368,12 @@ impl Composer {
         self.link_card.allowed.set(allowed);
     }
 
+    /// Whether the person is writing here: the field has the keyboard and holds text, or an
+    /// input method composes. Shortcuts wait then.
+    pub fn is_typing(&self) -> bool {
+        self.composing.get() || (self.field.has_focus() && self.field.buffer().char_count() > 0)
+    }
+
     /// The room the composer writes to now.
     pub fn room(&self) -> Option<String> {
         self.room.borrow().clone()
