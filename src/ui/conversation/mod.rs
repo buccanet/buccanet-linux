@@ -75,6 +75,8 @@ pub struct Conversation {
     rows: ListMirror<Row>,
     jump: gtk::Revealer,
     jump_count: gtk::Label,
+    /// Says a room has no messages yet, once its page has loaded empty.
+    empty: adw::StatusPage,
     state: RefCell<State>,
     /// A timer per shown poll that closes later, by message id.
     deadlines: RefCell<HashMap<String, glib::SourceId>>,
@@ -94,6 +96,14 @@ impl Conversation {
         let (jump, jump_button, jump_count) = widgets::jump_button();
         let widget = gtk::Overlay::builder().child(&scroller).build();
         widget.add_overlay(&jump);
+        let empty = adw::StatusPage::builder()
+            .title(crate::i18n::tr("No messages yet"))
+            .description(crate::i18n::tr("Messages here are end to end encrypted. Write the first one below."))
+            .css_classes(["compact", "dim-label"])
+            .can_target(false)
+            .visible(false)
+            .build();
+        widget.add_overlay(&empty);
         let conversation = Rc::new(Self {
             widget,
             client,
@@ -102,6 +112,7 @@ impl Conversation {
             rows,
             jump,
             jump_count,
+            empty,
             state: RefCell::default(),
             deadlines: RefCell::default(),
             context,
@@ -123,6 +134,7 @@ impl Conversation {
             State { room: Some(room.room_id.clone()), direct: room.peer.is_some(), unread_after, ..State::default() };
         self.set_members(room);
         self.rows.apply(Vec::new());
+        self.empty.set_visible(false);
         self.jump.set_reveal_child(false);
         self.load_newest((room.unread + UNREAD_CONTEXT).clamp(PAGE, PAGE_MAX), None);
     }
@@ -171,6 +183,7 @@ impl Conversation {
         self.forget_deadlines();
         *self.state.borrow_mut() = State::default();
         self.rows.apply(Vec::new());
+        self.empty.set_visible(false);
         self.jump.set_reveal_child(false);
     }
 
@@ -187,6 +200,7 @@ impl Conversation {
             };
             (timeline::rows(&state.messages, &shape), state.settled && state.at_bottom && !state.more_after)
         };
+        self.empty.set_visible(rows.is_empty());
         self.rows.apply(rows);
         self.watch_deadlines();
         if stick {

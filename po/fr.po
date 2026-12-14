@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:13+0200\n"
+"POT-Creation-Date: 2026-12-14 04:16+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -1570,6 +1570,15 @@ msgstr "Je n’y vais pas"
 msgid "Cancel event"
 msgstr "Annuler l’événement"
 
+#: src/ui/conversation/mod.rs:100 src/ui/rooms/row.rs:54
+msgid "No messages yet"
+msgstr "Aucun message pour l’instant"
+
+#: src/ui/conversation/mod.rs:101
+msgid "Messages here are end to end encrypted. Write the first one below."
+msgstr ""
+"Les messages sont chiffrés de bout en bout. Écrivez le premier ci-dessous."
+
 #: src/ui/conversation/spoken.rs:14
 #, rust-format
 msgid "{author} at {time}: {said}"
@@ -2259,10 +2268,6 @@ msgstr "Message vocal {length}"
 #: src/ui/rooms/row.rs:48 src/ui/rooms/row.rs:51
 msgid "Draft:"
 msgstr "Brouillon :"
-
-#: src/ui/rooms/row.rs:54
-msgid "No messages yet"
-msgstr "Aucun message pour l’instant"
 
 #: src/ui/rooms/row.rs:60
 msgid "You:"
