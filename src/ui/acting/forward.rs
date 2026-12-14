@@ -29,6 +29,7 @@ pub fn open(chat: &Rc<Chat>, messages: Vec<ChatMessage>) {
     let send = gtk::Button::builder().label(tr("Send")).sensitive(false).css_classes(["suggested-action"]).build();
     send.set_widget_name("forward-send");
     let search = gtk::SearchEntry::builder().placeholder_text(tr("Search rooms")).build();
+    search.update_property(&[gtk::accessible::Property::Label(&tr("Search rooms"))]);
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).selection_mode(gtk::SelectionMode::None).build();
     for room in &rooms {
         list.append(&room_row(room, &chosen, &send));

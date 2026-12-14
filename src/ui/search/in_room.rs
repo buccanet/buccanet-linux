@@ -34,9 +34,17 @@ fn icon_button(icon: &str, said: &str, name: &str) -> gtk::Button {
 }
 
 impl RoomSearch {
+    /// Names what the search looks through: this room, or this chat.
+    pub fn set_scope(&self, said: &str) {
+        self.toggle.set_tooltip_text(Some(said));
+        self.entry.set_placeholder_text(Some(said));
+        self.entry.update_property(&[gtk::accessible::Property::Label(said)]);
+    }
+
     pub fn new() -> Rc<Self> {
         let entry = gtk::SearchEntry::builder().placeholder_text(tr("Search this room")).hexpand(true).build();
         entry.set_widget_name("room-search");
+        entry.update_property(&[gtk::accessible::Property::Label(&tr("Search this room"))]);
         let count = gtk::Label::builder().css_classes(["caption", "numeric", "dim-label"]).build();
         let older = icon_button("go-up-symbolic", &tr("Older match"), "search-older");
         let newer = icon_button("go-down-symbolic", &tr("Newer match"), "search-newer");

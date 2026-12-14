@@ -141,7 +141,7 @@ impl Chat {
         self.buttons.details.update_property(&[gtk::accessible::Property::Label(&details)]);
         self.buttons.title.set_tooltip_text(Some(&details));
         self.buttons.title.update_property(&[gtk::accessible::Property::Description(&opens)]);
-        self.room_search.toggle.set_tooltip_text(Some(&search));
+        self.room_search.set_scope(&search);
     }
 
     /// The room locks again when the person locks it or leaves it.

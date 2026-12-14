@@ -73,7 +73,11 @@ impl PeopleStep {
                 .max_children_per_line(8)
                 .css_classes(["group-chips"])
                 .build(),
-            search: gtk::SearchEntry::builder().placeholder_text(tr("Search people")).build(),
+            search: {
+                let search = gtk::SearchEntry::builder().placeholder_text(tr("Search people")).build();
+                search.update_property(&[gtk::accessible::Property::Label(&tr("Search people"))]);
+                search
+            },
             list: gtk::ListBox::builder().selection_mode(gtk::SelectionMode::None).css_classes(["boxed-list"]).build(),
             people,
             checks,

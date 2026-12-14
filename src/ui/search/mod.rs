@@ -45,6 +45,7 @@ impl Search {
     pub fn new() -> Rc<Self> {
         let entry = gtk::SearchEntry::builder().placeholder_text(tr("Search")).css_classes(["sidebar-search"]).build();
         entry.set_widget_name("search");
+        entry.update_property(&[gtk::accessible::Property::Label(&tr("Search rooms and messages"))]);
         let list = gtk::ListBox::builder().css_classes(["navigation-sidebar", "search-results"]).build();
         list.set_widget_name("search-results");
         let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&list).build();
