@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:28+0200\n"
+"POT-Creation-Date: 2026-12-14 09:21+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -51,7 +51,7 @@ msgstr "Messages marqués"
 msgid "Preferences"
 msgstr "Préférences"
 
-#: src/ui/chat_layout.rs:69 src/ui/keys.rs:135
+#: src/ui/chat_layout.rs:69 src/ui/keys.rs:135 src/ui/keys.rs:145
 msgid "Keyboard shortcuts"
 msgstr "Raccourcis clavier"
 
@@ -422,6 +422,10 @@ msgid "Asked to join. The room opens once {name}'s device lets you in."
 msgstr ""
 "Demande envoyée. Le salon s’ouvre quand l’appareil de {name} vous fait "
 "entrer."
+
+#: src/ui/invitations.rs:101
+msgid "This chat no longer exists."
+msgstr "Cette discussion n’existe plus."
 
 #: src/ui/joining.rs:27
 msgid "Join a room"
@@ -938,11 +942,11 @@ msgstr "Mes contacts"
 msgid "Nobody"
 msgstr "Personne"
 
-#: src/ui/room_status.rs:22
+#: src/ui/room_status.rs:22 src/ui/room_info/contact_info.rs:46
 msgid "Left this chat"
 msgstr "A quitté cette discussion"
 
-#: src/ui/room_status.rs:24
+#: src/ui/room_status.rs:24 src/ui/room_info/contact_info.rs:46
 msgid "Has not joined yet"
 msgstr "N’a pas encore rejoint"
 
@@ -983,7 +987,7 @@ msgstr "Écrire à {name}"
 msgid "Message {room}"
 msgstr "Écrire dans {room}"
 
-#: src/ui/room_view.rs:136 src/ui/room_info/contact_info.rs:16
+#: src/ui/room_view.rs:136 src/ui/room_info/contact_info.rs:17
 msgid "Contact info"
 msgstr "Infos du contact"
 
@@ -1517,7 +1521,7 @@ msgid "Message actions"
 msgstr "Actions du message"
 
 #: src/ui/conversation/contact_card.rs:20 src/ui/new_group/people.rs:110
-#: src/ui/room_info/contact_info.rs:18 src/ui/room_info/member.rs:151
+#: src/ui/room_info/contact_info.rs:19 src/ui/room_info/member.rs:151
 msgid "Contact"
 msgstr "Contact"
 

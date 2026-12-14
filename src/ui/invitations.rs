@@ -3,7 +3,7 @@
 use std::rc::Rc;
 
 use adw::prelude::*;
-use buccanet_sdk::Invitation;
+use buccanet_sdk::{INVITE_EXPIRED_CODE, Invitation, NOT_FOUND_CODE};
 use gtk::glib;
 
 use super::chat::Chat;
@@ -88,8 +88,17 @@ fn answer(chat: &Rc<Chat>, letter: String, accepted_from: Option<String>) {
                 toast(&chat, &tr_f("Asked to join. The room opens once {name}'s device lets you in.", &[("name", &name)]))
             }
             (Ok(()), None) => {}
-            (Err(error), _) => toast(&chat, &super::failure_text(&error)),
+            (Err(error), _) => toast(&chat, &refusal(&error)),
         }
         load(&chat).await;
     });
+}
+
+/// Why an answer failed: a chat whose sender gave it up says so plainly, as the core has
+/// already cleared its invitation.
+fn refusal(error: &buccanet_sdk::SdkError) -> String {
+    match error.code() {
+        Some(INVITE_EXPIRED_CODE | NOT_FOUND_CODE) => tr("This chat no longer exists."),
+        _ => super::failure_text(error),
+    }
 }

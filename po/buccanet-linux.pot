@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 04:28+0200\n"
+"POT-Creation-Date: 2026-12-14 09:21+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -58,7 +58,7 @@ msgstr ""
 msgid "Preferences"
 msgstr ""
 
-#: src/ui/chat_layout.rs:69 src/ui/keys.rs:135
+#: src/ui/chat_layout.rs:69 src/ui/keys.rs:135 src/ui/keys.rs:145
 msgid "Keyboard shortcuts"
 msgstr ""
 
@@ -403,6 +403,10 @@ msgstr ""
 #: src/ui/invitations.rs:88
 #, rust-format
 msgid "Asked to join. The room opens once {name}'s device lets you in."
+msgstr ""
+
+#: src/ui/invitations.rs:101
+msgid "This chat no longer exists."
 msgstr ""
 
 #: src/ui/joining.rs:27
@@ -896,11 +900,11 @@ msgstr ""
 msgid "Nobody"
 msgstr ""
 
-#: src/ui/room_status.rs:22
+#: src/ui/room_status.rs:22 src/ui/room_info/contact_info.rs:46
 msgid "Left this chat"
 msgstr ""
 
-#: src/ui/room_status.rs:24
+#: src/ui/room_status.rs:24 src/ui/room_info/contact_info.rs:46
 msgid "Has not joined yet"
 msgstr ""
 
@@ -941,7 +945,7 @@ msgstr ""
 msgid "Message {room}"
 msgstr ""
 
-#: src/ui/room_view.rs:136 src/ui/room_info/contact_info.rs:16
+#: src/ui/room_view.rs:136 src/ui/room_info/contact_info.rs:17
 msgid "Contact info"
 msgstr ""
 
@@ -1455,7 +1459,7 @@ msgid "Message actions"
 msgstr ""
 
 #: src/ui/conversation/contact_card.rs:20 src/ui/new_group/people.rs:110
-#: src/ui/room_info/contact_info.rs:18 src/ui/room_info/member.rs:151
+#: src/ui/room_info/contact_info.rs:19 src/ui/room_info/member.rs:151
 msgid "Contact"
 msgstr ""
 
