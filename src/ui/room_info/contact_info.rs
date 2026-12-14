@@ -11,6 +11,7 @@ use buccanet_sdk::RoomInfo;
 use super::{details, member, settings, shared};
 use crate::i18n::tr;
 use crate::ui::chat::Chat;
+use crate::ui::rooms::room_name;
 
 pub fn open(chat: &Rc<Chat>, room: &RoomInfo) {
     let dialog = adw::PreferencesDialog::builder().title(tr("Contact info")).search_enabled(false).build();
@@ -26,10 +27,25 @@ pub fn open(chat: &Rc<Chat>, room: &RoomInfo) {
         }
         page.add(&member::safety_actions(chat, dialog.upcast_ref(), room, other));
     } else {
+        page.add(&absent(room));
         page.add(&details::for_you(chat, &dialog, room));
     }
     page.add(&details::leave_group(chat, &dialog, room));
     dialog.add(&page);
     dialog.add(&shared::page(chat, &dialog, room));
     dialog.present(Some(&chat.toasts));
+}
+
+/// The other person's name and where they are, while they are not in the chat: yet to join, or
+/// gone. Their safety number waits for their device.
+fn absent(room: &RoomInfo) -> adw::PreferencesGroup {
+    let name = room_name(room);
+    let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).spacing(8).css_classes(["member-identity"]).build();
+    column.append(&adw::Avatar::builder().size(72).text(&name).show_initials(true).build());
+    column.append(&gtk::Label::builder().label(&name).css_classes(["title-2"]).build());
+    let state = if room.peer_left { tr("Left this chat") } else { tr("Has not joined yet") };
+    column.append(&gtk::Label::builder().label(state).css_classes(["dim-label"]).build());
+    let group = adw::PreferencesGroup::new();
+    group.add(&column);
+    group
 }
