@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 01:49+0200\n"
+"POT-Creation-Date: 2026-12-14 02:26+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -103,7 +103,7 @@ msgid "A direct chat or an invitation from a contact opens at once."
 msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
-#: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:90
+#: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:99
 #: src/ui/room_info/details.rs:84
 msgid "Close"
 msgstr ""
@@ -271,47 +271,63 @@ msgstr ""
 msgid "person"
 msgstr ""
 
-#: src/ui/events.rs:45
+#: src/ui/events.rs:50
 #, rust-format
 msgid "{name} shared {count} earlier message"
 msgid_plural "{name} shared {count} earlier messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/events.rs:102
+#: src/ui/events.rs:107
 msgid "Open Devices to compare its code."
 msgstr ""
 
-#: src/ui/events.rs:102
+#: src/ui/events.rs:107
 msgid "Open People to let them in."
 msgstr ""
 
-#: src/ui/events.rs:103
+#: src/ui/events.rs:108
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr ""
 
-#: src/ui/events.rs:107
+#: src/ui/events.rs:112
 msgid "Your request to join was declined."
 msgstr ""
 
-#: src/ui/events.rs:116
+#: src/ui/events.rs:121
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 
-#: src/ui/events.rs:139
+#: src/ui/events.rs:144
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:140
+#: src/ui/events.rs:145
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr ""
 
-#: src/ui/events.rs:162
+#: src/ui/events.rs:167
 msgid "Offline"
+msgstr ""
+
+#: src/ui/events.rs:181
+msgid "this room"
+msgstr ""
+
+#: src/ui/events.rs:184
+#, rust-format
+msgid "You're no longer in {room}. {count} message wasn't sent."
+msgid_plural "You're no longer in {room}. {count} messages weren't sent."
+msgstr[0] ""
+msgstr[1] ""
+
+#: src/ui/events.rs:189 src/ui/acting/menu.rs:59
+#: src/ui/acting/selection_bar.rs:35 src/ui/media/viewer.rs:98
+msgid "Copy"
 msgstr ""
 
 #. Translators: the time of a message, as a strftime pattern; "%H:%M" is 14:05 and
@@ -539,7 +555,7 @@ msgid ""
 "characters or more."
 msgstr ""
 
-#: src/ui/lock.rs:92 src/ui/preferences.rs:194
+#: src/ui/lock.rs:92 src/ui/preferences.rs:199
 msgid "Choose a passcode"
 msgstr ""
 
@@ -553,7 +569,7 @@ msgstr ""
 
 #: src/ui/lock.rs:95 src/ui/conversation/attachments.rs:215
 #: src/ui/gatherings/event_form.rs:75 src/ui/gatherings/poll_form.rs:71
-#: src/ui/media/mod.rs:49 src/ui/media/viewer.rs:88
+#: src/ui/media/mod.rs:49 src/ui/media/viewer.rs:97
 msgid "Save"
 msgstr ""
 
@@ -746,31 +762,31 @@ msgstr ""
 msgid "Remove photo"
 msgstr ""
 
-#: src/ui/preferences.rs:169
+#: src/ui/preferences.rs:174
 msgid "Link previews"
 msgstr ""
 
-#: src/ui/preferences.rs:171
+#: src/ui/preferences.rs:176
 msgid ""
 "Shows a preview of the first link of a message before you send it. Fetching "
 "it tells the site this computer's address."
 msgstr ""
 
-#: src/ui/preferences.rs:190
+#: src/ui/preferences.rs:195
 msgid "Locked rooms"
 msgstr ""
 
-#: src/ui/preferences.rs:191
+#: src/ui/preferences.rs:196
 msgid ""
 "Lock a room from its menu in the room list. It opens only after this "
 "passcode."
 msgstr ""
 
-#: src/ui/preferences.rs:194 src/ui/preferences.rs:210
+#: src/ui/preferences.rs:199 src/ui/preferences.rs:215
 msgid "Change passcode"
 msgstr ""
 
-#: src/ui/preferences.rs:204
+#: src/ui/preferences.rs:209
 msgid "Passcode saved."
 msgstr ""
 
@@ -1056,11 +1072,6 @@ msgstr[1] ""
 msgid "Reply"
 msgstr ""
 
-#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:35
-#: src/ui/media/viewer.rs:89
-msgid "Copy"
-msgstr ""
-
 #: src/ui/acting/menu.rs:60 src/ui/acting/menu.rs:61
 #: src/ui/acting/selection_bar.rs:36
 msgid "Forward"
@@ -1102,7 +1113,7 @@ msgstr ""
 msgid "Open the attachment once so this computer holds it, then forward it."
 msgstr ""
 
-#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:258
+#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:336
 msgid "Copied"
 msgstr ""
 
@@ -1569,7 +1580,7 @@ msgid "Browse…"
 msgstr ""
 
 #: src/ui/media/gallery.rs:91 src/ui/media/picker.rs:24
-#: src/ui/media/picker.rs:27 src/ui/media/viewer.rs:54
+#: src/ui/media/picker.rs:27 src/ui/media/viewer.rs:62
 #: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:69
 msgid "Photos and videos"
 msgstr ""
@@ -1668,15 +1679,15 @@ msgstr ""
 msgid "{start} to {end}, {length}"
 msgstr ""
 
-#: src/ui/media/viewer.rs:101
+#: src/ui/media/viewer.rs:110
 msgid "Previous"
 msgstr ""
 
-#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:134
+#: src/ui/media/viewer.rs:110 src/ui/new_group/mod.rs:134
 msgid "Next"
 msgstr ""
 
-#: src/ui/media/viewer.rs:215
+#: src/ui/media/viewer.rs:293
 #, rust-format
 msgid "{author} · {when} · {at} of {count}"
 msgstr ""

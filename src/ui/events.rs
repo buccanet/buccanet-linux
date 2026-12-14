@@ -3,6 +3,7 @@
 use std::rc::Rc;
 use std::sync::Arc;
 
+use adw::prelude::*;
 use buccanet_sdk::{ChatMessage, ClientEvent};
 use gtk::glib;
 
@@ -39,7 +40,11 @@ async fn on_event(chat: &Rc<Chat>, event: ClientEvent) {
             chat.set_lists(lists);
             chat.refresh_rooms().await;
         }
-        ClientEvent::RoomUpdated { .. } | ClientEvent::LeftRoom { .. } => chat.refresh_rooms().await,
+        ClientEvent::RoomUpdated { .. } => chat.refresh_rooms().await,
+        ClientEvent::LeftRoom { title, unsent, .. } => {
+            hand_back(chat, title.as_deref(), unsent);
+            chat.refresh_rooms().await;
+        }
         ClientEvent::HistoryImported { room_id, count, shared_by } => {
             let shared =
                 ntr_f("{name} shared {count} earlier message", "{name} shared {count} earlier messages", count, &[("name", &shared_by)]);
@@ -165,4 +170,24 @@ async fn connection(chat: &Rc<Chat>, live: bool) {
         devices::redraw(chat);
         invitations::load(chat).await;
     }
+}
+
+/// The texts a room took with it when this device left it, removed or by choice, offered back
+/// with Copy: the toast stays until the person closes it.
+fn hand_back(chat: &Rc<Chat>, title: Option<&str>, unsent: Vec<String>) {
+    if unsent.is_empty() {
+        return;
+    }
+    let room = title.map_or_else(|| tr("this room"), str::to_string);
+    let count = u32::try_from(unsent.len()).unwrap_or(u32::MAX);
+    let said = ntr_f(
+        "You're no longer in {room}. {count} message wasn't sent.",
+        "You're no longer in {room}. {count} messages weren't sent.",
+        count,
+        &[("room", &room)],
+    );
+    let toast = adw::Toast::builder().title(said).button_label(tr("Copy")).timeout(0).use_markup(false).build();
+    let (clipboard, texts) = (chat.toasts.clipboard(), unsent.join("\n\n"));
+    toast.connect_button_clicked(move |_| clipboard.set_text(&texts));
+    chat.toasts.add_toast(toast);
 }

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 01:49+0200\n"
+"POT-Creation-Date: 2026-12-14 02:26+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -98,7 +98,7 @@ msgstr ""
 "aussitôt."
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
-#: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:90
+#: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:99
 #: src/ui/room_info/details.rs:84
 msgid "Close"
 msgstr "Fermer"
@@ -281,50 +281,67 @@ msgstr "personne, administrateur"
 msgid "person"
 msgstr "personne"
 
-#: src/ui/events.rs:45
+#: src/ui/events.rs:50
 #, rust-format
 msgid "{name} shared {count} earlier message"
 msgid_plural "{name} shared {count} earlier messages"
 msgstr[0] "{name} a partagé {count} message antérieur"
 msgstr[1] "{name} a partagé {count} messages antérieurs"
 
-#: src/ui/events.rs:102
+#: src/ui/events.rs:107
 msgid "Open Devices to compare its code."
 msgstr "Ouvrez Appareils pour comparer son code."
 
-#: src/ui/events.rs:102
+#: src/ui/events.rs:107
 msgid "Open People to let them in."
 msgstr "Ouvrez Membres pour la faire entrer."
 
-#: src/ui/events.rs:103
+#: src/ui/events.rs:108
 #, rust-format
 msgid "{name} asks to join. {place}"
 msgstr "{name} demande à rejoindre. {place}"
 
-#: src/ui/events.rs:107
+#: src/ui/events.rs:112
 msgid "Your request to join was declined."
 msgstr "Votre demande d’accès a été refusée."
 
-#: src/ui/events.rs:116
+#: src/ui/events.rs:121
 #, rust-format
 msgid "{name} sent you an invitation. It waits above your rooms."
 msgstr ""
 "{name} vous a envoyé une invitation. Elle vous attend au-dessus de vos "
 "salons."
 
-#: src/ui/events.rs:139
+#: src/ui/events.rs:144
 #, rust-format
 msgid "Your edit was not saved: {reason}"
 msgstr "Votre modification n’a pas été enregistrée : {reason}"
 
-#: src/ui/events.rs:140
+#: src/ui/events.rs:145
 #, rust-format
 msgid "That change was not made: {reason}"
 msgstr "Ce changement n’a pas été fait : {reason}"
 
-#: src/ui/events.rs:162
+#: src/ui/events.rs:167
 msgid "Offline"
 msgstr "Hors ligne"
+
+#: src/ui/events.rs:181
+msgid "this room"
+msgstr "ce salon"
+
+#: src/ui/events.rs:184
+#, rust-format
+msgid "You're no longer in {room}. {count} message wasn't sent."
+msgid_plural "You're no longer in {room}. {count} messages weren't sent."
+msgstr[0] "Vous n’êtes plus dans {room}. {count} message n’a pas été envoyé."
+msgstr[1] ""
+"Vous n’êtes plus dans {room}. {count} messages n’ont pas été envoyés."
+
+#: src/ui/events.rs:189 src/ui/acting/menu.rs:59
+#: src/ui/acting/selection_bar.rs:35 src/ui/media/viewer.rs:98
+msgid "Copy"
+msgstr "Copier"
 
 #. Translators: the time of a message, as a strftime pattern; "%H:%M" is 14:05
 #. and
@@ -567,7 +584,7 @@ msgstr ""
 "Les salons verrouillés s’ouvrent avec ce code sur cet ordinateur. Utilisez "
 "au moins {count} caractères."
 
-#: src/ui/lock.rs:92 src/ui/preferences.rs:194
+#: src/ui/lock.rs:92 src/ui/preferences.rs:199
 msgid "Choose a passcode"
 msgstr "Choisir un code"
 
@@ -581,7 +598,7 @@ msgstr "Répétez-le"
 
 #: src/ui/lock.rs:95 src/ui/conversation/attachments.rs:215
 #: src/ui/gatherings/event_form.rs:75 src/ui/gatherings/poll_form.rs:71
-#: src/ui/media/mod.rs:49 src/ui/media/viewer.rs:88
+#: src/ui/media/mod.rs:49 src/ui/media/viewer.rs:97
 msgid "Save"
 msgstr "Enregistrer"
 
@@ -775,11 +792,11 @@ msgstr "Changer la photo…"
 msgid "Remove photo"
 msgstr "Retirer la photo"
 
-#: src/ui/preferences.rs:169
+#: src/ui/preferences.rs:174
 msgid "Link previews"
 msgstr "Aperçus des liens"
 
-#: src/ui/preferences.rs:171
+#: src/ui/preferences.rs:176
 msgid ""
 "Shows a preview of the first link of a message before you send it. Fetching "
 "it tells the site this computer's address."
@@ -787,11 +804,11 @@ msgstr ""
 "Affiche un aperçu du premier lien d’un message avant l’envoi. Le récupérer "
 "donne au site l’adresse de cet ordinateur."
 
-#: src/ui/preferences.rs:190
+#: src/ui/preferences.rs:195
 msgid "Locked rooms"
 msgstr "Salons verrouillés"
 
-#: src/ui/preferences.rs:191
+#: src/ui/preferences.rs:196
 msgid ""
 "Lock a room from its menu in the room list. It opens only after this "
 "passcode."
@@ -799,11 +816,11 @@ msgstr ""
 "Verrouillez un salon depuis son menu dans la liste des salons. Il s’ouvre "
 "ensuite avec ce code."
 
-#: src/ui/preferences.rs:194 src/ui/preferences.rs:210
+#: src/ui/preferences.rs:199 src/ui/preferences.rs:215
 msgid "Change passcode"
 msgstr "Changer de code"
 
-#: src/ui/preferences.rs:204
+#: src/ui/preferences.rs:209
 msgid "Passcode saved."
 msgstr "Code enregistré."
 
@@ -1109,11 +1126,6 @@ msgstr[1] "{count} messages transférés"
 msgid "Reply"
 msgstr "Répondre"
 
-#: src/ui/acting/menu.rs:59 src/ui/acting/selection_bar.rs:35
-#: src/ui/media/viewer.rs:89
-msgid "Copy"
-msgstr "Copier"
-
 #: src/ui/acting/menu.rs:60 src/ui/acting/menu.rs:61
 #: src/ui/acting/selection_bar.rs:36
 msgid "Forward"
@@ -1157,7 +1169,7 @@ msgstr ""
 "Ouvrez la pièce jointe une fois pour que cet ordinateur la garde, puis "
 "transférez-la."
 
-#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:258
+#: src/ui/acting/mod.rs:152 src/ui/media/viewer.rs:336
 msgid "Copied"
 msgstr "Copié"
 
@@ -1627,7 +1639,7 @@ msgid "Browse…"
 msgstr "Parcourir…"
 
 #: src/ui/media/gallery.rs:91 src/ui/media/picker.rs:24
-#: src/ui/media/picker.rs:27 src/ui/media/viewer.rs:54
+#: src/ui/media/picker.rs:27 src/ui/media/viewer.rs:62
 #: src/ui/room_info/shared.rs:23 src/ui/search/mod.rs:69
 msgid "Photos and videos"
 msgstr "Photos et vidéos"
@@ -1726,15 +1738,15 @@ msgstr "Cette vidéo ne peut pas être lue : {reason}"
 msgid "{start} to {end}, {length}"
 msgstr "De {start} à {end}, {length}"
 
-#: src/ui/media/viewer.rs:101
+#: src/ui/media/viewer.rs:110
 msgid "Previous"
 msgstr "Précédent"
 
-#: src/ui/media/viewer.rs:101 src/ui/new_group/mod.rs:134
+#: src/ui/media/viewer.rs:110 src/ui/new_group/mod.rs:134
 msgid "Next"
 msgstr "Suivant"
 
-#: src/ui/media/viewer.rs:215
+#: src/ui/media/viewer.rs:293
 #, rust-format
 msgid "{author} · {when} · {at} of {count}"
 msgstr "{author} · {when} · {at} sur {count}"
