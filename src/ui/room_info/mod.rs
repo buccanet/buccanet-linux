@@ -1,6 +1,7 @@
 //! About a room and its members: the room's details and what it shared, the member sheet, and
 //! what an admin may do to a member.
 
+mod contact_info;
 mod details;
 mod invite_links;
 mod member;

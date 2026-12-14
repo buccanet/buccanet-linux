@@ -31,7 +31,7 @@ pub fn member_sheet(chat: &Rc<Chat>, device_id: &str) {
     view.add_top_bar(&adw::HeaderBar::new());
     view.set_content(Some(&page));
     dialog.set_child(Some(&view));
-    page.add(&identity(chat, &member));
+    page.add(&identity(chat, &member, room.peer.is_some()));
     if !member.own {
         page.add(&safety(chat, &member));
         page.add(&in_room(chat, &dialog, &room, &member));
@@ -56,7 +56,9 @@ fn role(member: &MemberInfo) -> String {
     }
 }
 
-fn identity(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGroup {
+/// The member's photo, name and what they are; `direct` leaves out a role, which a direct
+/// chat does not have.
+pub(super) fn identity(chat: &Rc<Chat>, member: &MemberInfo, direct: bool) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
     let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["member-identity"]).build();
     let avatar = adw::Avatar::builder().size(AVATAR_SIZE).text(&member.name).show_initials(true).build();
@@ -69,7 +71,12 @@ fn identity(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGroup {
         name.append(&mark);
     }
     column.append(&name);
-    let subtitle = if member.own { tr("One of your devices") } else { role(member) };
+    let subtitle = match (member.own, direct, member.kind == DeviceKind::Agent) {
+        (true, _, _) => tr("One of your devices"),
+        (false, true, true) => tr("Agent"),
+        (false, true, false) => tr("Person"),
+        (false, false, _) => role(member),
+    };
     column.append(&gtk::Label::builder().label(subtitle).css_classes(["dim-label"]).build());
     group.add(&column);
     group
@@ -89,7 +96,7 @@ pub(super) fn load_photo(chat: &Rc<Chat>, member: &MemberInfo, avatar: &adw::Ava
 
 /// The 60 digits both devices compute from their keys, and the switch that marks the member
 /// verified on every device of the person.
-fn safety(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGroup {
+pub(super) fn safety(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder()
         .title(tr("Safety number"))
         .description(tr_f(
@@ -157,7 +164,7 @@ fn in_room(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &Memb
 }
 
 /// Block and Report, two separate actions, each saying what it does before doing it.
-fn safety_actions(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &MemberInfo) -> adw::PreferencesGroup {
+pub(super) fn safety_actions(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &MemberInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
     let block = adw::ButtonRow::builder().title(tr("Block")).build();
     block.add_css_class("destructive-action");

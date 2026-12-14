@@ -1,0 +1,35 @@
+//! Contact info: what a direct chat shows in place of a room's details. The other person's
+//! profile (photo, name, safety number with Mark as verified), what only this person chooses
+//! (notifications, Lock this chat, the look), disappearing messages, Block and Report, and Delete
+//! chat; a second page gathers what the chat shared. A direct chat has no members list.
+
+use std::rc::Rc;
+
+use adw::prelude::*;
+use buccanet_sdk::RoomInfo;
+
+use super::{details, member, settings, shared};
+use crate::i18n::tr;
+use crate::ui::chat::Chat;
+
+pub fn open(chat: &Rc<Chat>, room: &RoomInfo) {
+    let dialog = adw::PreferencesDialog::builder().title(tr("Contact info")).search_enabled(false).build();
+    dialog.set_widget_name("contact-info");
+    let page = adw::PreferencesPage::builder().title(tr("Contact")).icon_name("avatar-default-symbolic").build();
+    // The other person, once they joined; before that the chat shows what this person chooses.
+    if let Some(other) = room.members.iter().find(|member| !member.own) {
+        page.add(&member::identity(chat, other, true));
+        page.add(&member::safety(chat, other));
+        page.add(&details::for_you(chat, &dialog, room));
+        if room.admin {
+            page.add(&settings::group(chat, &dialog, room));
+        }
+        page.add(&member::safety_actions(chat, dialog.upcast_ref(), room, other));
+    } else {
+        page.add(&details::for_you(chat, &dialog, room));
+    }
+    page.add(&details::leave_group(chat, &dialog, room));
+    dialog.add(&page);
+    dialog.add(&shared::page(chat, &dialog, room));
+    dialog.present(Some(&chat.toasts));
+}

@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 02:51+0200\n"
+"POT-Creation-Date: 2026-12-14 03:15+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -35,11 +35,11 @@ msgstr "Contacts"
 msgid "Devices"
 msgstr "Appareils"
 
-#: src/ui/chat_layout.rs:34 src/ui/chat_layout.rs:51
+#: src/ui/chat_layout.rs:34 src/ui/chat_layout.rs:51 src/ui/room_view.rs:138
 msgid "Room details"
 msgstr "Infos du salon"
 
-#: src/ui/chat_layout.rs:53
+#: src/ui/chat_layout.rs:53 src/ui/room_view.rs:138
 msgid "Opens the room's details"
 msgstr "Ouvre les infos du salon"
 
@@ -63,7 +63,7 @@ msgstr "Aucun salon ouvert"
 msgid "Pick a room, or make one with the + button."
 msgstr "Choisissez un salon, ou créez-en un avec le bouton +."
 
-#: src/ui/chat_layout.rs:128 src/ui/lock.rs:66 src/ui/rooms/menu.rs:38
+#: src/ui/chat_layout.rs:128 src/ui/lock.rs:66 src/ui/rooms/menu.rs:41
 msgid "Unlock"
 msgstr "Déverrouiller"
 
@@ -99,7 +99,7 @@ msgstr ""
 
 #: src/ui/contacts.rs:27 src/ui/devices.rs:30 src/ui/devices.rs:184
 #: src/ui/dialogs.rs:61 src/ui/dialogs.rs:90 src/ui/media/viewer.rs:99
-#: src/ui/room_info/details.rs:84
+#: src/ui/room_info/details.rs:103
 msgid "Close"
 msgstr "Fermer"
 
@@ -135,7 +135,7 @@ msgstr "Écrire"
 
 #: src/ui/contacts.rs:88 src/ui/gatherings/poll_form.rs:133
 #: src/ui/media/preview.rs:186 src/ui/new_group/people.rs:166
-#: src/ui/room_info/mod.rs:52
+#: src/ui/room_info/mod.rs:59
 msgid "Remove"
 msgstr "Retirer"
 
@@ -260,7 +260,7 @@ msgstr ""
 "Les messages et les noms sont chiffrés de bout en bout avec MLS. Le relais "
 "stocke des messages scellés et ne connaît aucune liste de membres."
 
-#: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:182
+#: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:202
 #: src/ui/room_info/member.rs:68
 msgid "Verified"
 msgstr "Vérifié"
@@ -437,8 +437,8 @@ msgstr "Lien d’invitation"
 #: src/ui/lock.rs:66 src/ui/lock.rs:95 src/ui/share_contact.rs:38
 #: src/ui/acting/delete.rs:59 src/ui/acting/pins.rs:25
 #: src/ui/acting/selection_bar.rs:32 src/ui/gatherings/poll_form.rs:71
-#: src/ui/room_info/mod.rs:52 src/ui/room_info/report.rs:28
-#: src/ui/room_info/report.rs:91
+#: src/ui/room_info/details.rs:70 src/ui/room_info/mod.rs:59
+#: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:91
 msgid "Cancel"
 msgstr "Annuler"
 
@@ -514,7 +514,7 @@ msgid "Joining. The room appears in a moment."
 msgstr "Vous rejoignez le groupe. Il apparaît dans un instant."
 
 #: src/ui/lists.rs:21 src/ui/new_group/about.rs:30
-#: src/ui/room_info/details.rs:108
+#: src/ui/room_info/details.rs:128
 msgid "Name"
 msgstr "Nom"
 
@@ -755,7 +755,7 @@ msgstr "Garder les salons archivés"
 msgid "A new message leaves an archived room where it is."
 msgstr "Un nouveau message laisse un salon archivé dans les archives."
 
-#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:199
+#: src/ui/preferences.rs:64 src/ui/room_info/details.rs:219
 #: src/ui/rooms/menu.rs:34
 msgid "Notifications"
 msgstr "Notifications"
@@ -784,7 +784,7 @@ msgstr "Quand quelqu’un réagit à votre message."
 msgid "Your photo"
 msgstr "Votre photo"
 
-#: src/ui/preferences.rs:107 src/ui/room_info/details.rs:96
+#: src/ui/preferences.rs:107 src/ui/room_info/details.rs:115
 msgid "Change photo…"
 msgstr "Changer la photo…"
 
@@ -942,7 +942,24 @@ msgstr "Écrire à {name}"
 msgid "Message {room}"
 msgstr "Écrire dans {room}"
 
-#: src/ui/room_view.rs:219
+#: src/ui/room_view.rs:136 src/ui/room_info/contact_info.rs:16
+msgid "Contact info"
+msgstr "Infos du contact"
+
+#: src/ui/room_view.rs:136
+msgid "Opens the contact's info"
+msgstr "Ouvre les infos du contact"
+
+#: src/ui/room_view.rs:136
+msgid "Search in this chat"
+msgstr "Rechercher dans cette discussion"
+
+#: src/ui/room_view.rs:138 src/ui/search/in_room.rs:38
+#: src/ui/search/in_room.rs:60
+msgid "Search this room"
+msgstr "Rechercher dans ce salon"
+
+#: src/ui/room_view.rs:236
 #, rust-format
 msgid "Messages disappear after {duration}"
 msgstr "Les messages disparaissent après {duration}"
@@ -1208,7 +1225,7 @@ msgstr "Message épinglé {at} sur {count}"
 
 #: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:25
 #: src/ui/composer/context.rs:46 src/ui/conversation/bubble_parts.rs:57
-#: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:173
+#: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:193
 msgid "You"
 msgstr "Vous"
 
@@ -1453,7 +1470,7 @@ msgid "Message actions"
 msgstr "Actions du message"
 
 #: src/ui/conversation/contact_card.rs:20 src/ui/new_group/people.rs:106
-#: src/ui/room_info/member.rs:144
+#: src/ui/room_info/contact_info.rs:18 src/ui/room_info/member.rs:144
 msgid "Contact"
 msgstr "Contact"
 
@@ -1773,7 +1790,7 @@ msgstr "Suivant"
 msgid "{author} · {when} · {at} of {count}"
 msgstr "{author} · {when} · {at} sur {count}"
 
-#: src/ui/new_group/about.rs:31 src/ui/room_info/details.rs:118
+#: src/ui/new_group/about.rs:31 src/ui/room_info/details.rs:138
 msgid "Description"
 msgstr "Description"
 
@@ -1826,20 +1843,38 @@ msgstr "Une personne qui rejoint avec un lien attend un admin."
 msgid "Admins can change these later in the room's details."
 msgstr "Les admins pourront les modifier ensuite dans les infos du salon."
 
-#: src/ui/room_info/details.rs:31
+#: src/ui/room_info/details.rs:34
 msgid "Room"
 msgstr "Salon"
 
-#: src/ui/room_info/details.rs:48
+#: src/ui/room_info/details.rs:51 src/ui/room_info/details.rs:70
+msgid "Delete chat"
+msgstr "Supprimer la discussion"
+
+#: src/ui/room_info/details.rs:51
 msgid "Leave room"
 msgstr "Quitter le salon"
 
-#: src/ui/room_info/details.rs:59
+#: src/ui/room_info/details.rs:64
+#, rust-format
+msgid "Delete the chat with {name}?"
+msgstr "Supprimer la discussion avec {name} ?"
+
+#: src/ui/room_info/details.rs:66
+#, rust-format
+msgid ""
+"Its messages and keys go from this computer, and {name} sees that you left. "
+"Writing again starts a new chat."
+msgstr ""
+"Ses messages et ses clés quittent cet ordinateur, et {name} voit que vous "
+"êtes parti. Écrire de nouveau ouvre une nouvelle discussion."
+
+#: src/ui/room_info/details.rs:74
 #, rust-format
 msgid "Leave {name}?"
 msgstr "Quitter {name} ?"
 
-#: src/ui/room_info/details.rs:60
+#: src/ui/room_info/details.rs:76
 msgid ""
 "Its messages and keys go from this computer, and the members see that you "
 "left. Coming back takes a new invitation."
@@ -1847,43 +1882,47 @@ msgstr ""
 "Ses messages et ses clés sont effacés de cet ordinateur, et les membres "
 "voient que vous êtes parti. Pour revenir, il faudra une nouvelle invitation."
 
-#: src/ui/room_info/details.rs:62
+#: src/ui/room_info/details.rs:79
 msgid "Stay"
 msgstr "Rester"
 
-#: src/ui/room_info/details.rs:62
+#: src/ui/room_info/details.rs:79
 msgid "Leave"
 msgstr "Quitter"
 
-#: src/ui/room_info/details.rs:83
+#: src/ui/room_info/details.rs:102
 msgid "You're still in this room"
 msgstr "Vous êtes toujours dans ce salon"
 
-#: src/ui/room_info/details.rs:168
+#: src/ui/room_info/details.rs:188
 msgid "Members"
 msgstr "Membres"
 
-#: src/ui/room_info/details.rs:171
+#: src/ui/room_info/details.rs:191
 msgid "You, admin"
 msgstr "Vous, administrateur"
 
-#: src/ui/room_info/details.rs:172
+#: src/ui/room_info/details.rs:192
 msgid "Admin"
 msgstr "Administrateur"
 
-#: src/ui/room_info/details.rs:197
+#: src/ui/room_info/details.rs:217
 msgid "For you"
 msgstr "Pour vous"
 
-#: src/ui/room_info/details.rs:216 src/ui/rooms/menu.rs:38
+#: src/ui/room_info/details.rs:236 src/ui/rooms/menu.rs:40
+msgid "Lock this chat"
+msgstr "Verrouiller cette discussion"
+
+#: src/ui/room_info/details.rs:236 src/ui/rooms/menu.rs:42
 msgid "Lock"
 msgstr "Verrouiller"
 
-#: src/ui/room_info/details.rs:216
+#: src/ui/room_info/details.rs:237
 msgid "Opens with your passcode"
 msgstr "S’ouvre avec votre code"
 
-#: src/ui/room_info/details.rs:220 src/ui/rooms/menu.rs:37
+#: src/ui/room_info/details.rs:241 src/ui/rooms/menu.rs:37
 msgid "Wallpaper and colour…"
 msgstr "Fond et couleur…"
 
@@ -1972,24 +2011,24 @@ msgstr "Ses messages ne vous notifient pas dans ce salon."
 msgid "Report"
 msgstr "Signaler"
 
-#: src/ui/room_info/mod.rs:27
+#: src/ui/room_info/mod.rs:34
 msgid "Remove as admin"
 msgstr "Retirer des administrateurs"
 
-#: src/ui/room_info/mod.rs:27
+#: src/ui/room_info/mod.rs:34
 msgid "Make admin"
 msgstr "Nommer administrateur"
 
-#: src/ui/room_info/mod.rs:40
+#: src/ui/room_info/mod.rs:47
 msgid "Remove from room"
 msgstr "Retirer du salon"
 
-#: src/ui/room_info/mod.rs:49
+#: src/ui/room_info/mod.rs:56
 #, rust-format
 msgid "Remove {name}?"
 msgstr "Retirer {name} ?"
 
-#: src/ui/room_info/mod.rs:50
+#: src/ui/room_info/mod.rs:57
 msgid ""
 "They stop receiving this room's messages. They can ask to join again with an"
 " invite link."
@@ -2086,7 +2125,7 @@ msgstr "Qui peut envoyer des messages"
 msgid "Only admins"
 msgstr "Seuls les administrateurs"
 
-#: src/ui/room_info/rows.rs:33
+#: src/ui/room_info/rows.rs:33 src/ui/room_info/settings.rs:33
 msgid "Disappearing messages"
 msgstr "Messages éphémères"
 
@@ -2098,11 +2137,15 @@ msgstr "Les nouveaux membres reçoivent les messages précédents"
 msgid "Choose a photo"
 msgstr "Choisir une photo"
 
-#: src/ui/room_info/settings.rs:32
+#: src/ui/room_info/settings.rs:33
+msgid "You both see a change in the chat."
+msgstr "Vous voyez tous les deux un changement dans la discussion."
+
+#: src/ui/room_info/settings.rs:35
 msgid "Settings"
 msgstr "Réglages"
 
-#: src/ui/room_info/settings.rs:32
+#: src/ui/room_info/settings.rs:35
 msgid "Every member sees a change in the conversation."
 msgstr "Chaque membre voit un changement dans la conversation."
 
@@ -2154,7 +2197,11 @@ msgstr "Archiver"
 msgid "Lists"
 msgstr "Listes"
 
-#: src/ui/rooms/menu.rs:58
+#: src/ui/rooms/menu.rs:39
+msgid "Unlock this chat"
+msgstr "Déverrouiller cette discussion"
+
+#: src/ui/rooms/menu.rs:64
 msgid "New list…"
 msgstr "Nouvelle liste…"
 
@@ -2251,10 +2298,6 @@ msgstr "Vous avez été mentionné"
 #: src/ui/rooms/row.rs:267
 msgid "Marked as unread"
 msgstr "Marqué comme non lu"
-
-#: src/ui/search/in_room.rs:38 src/ui/search/in_room.rs:60
-msgid "Search this room"
-msgstr "Rechercher dans ce salon"
 
 #: src/ui/search/in_room.rs:41
 msgid "Older match"

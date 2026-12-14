@@ -1,7 +1,7 @@
 //! The room's rules in its details, for admins: who may write, how long messages last, and
-//! whether new members receive earlier messages. A change the core refuses, such as one from a
-//! device whose admin role is still being set up, says why inside the dialog and puts the rows
-//! back as the room has them.
+//! whether new members receive earlier messages; a direct chat's contact info offers only how
+//! long messages last. A change the core refuses, such as one from a device whose admin role is
+//! still being set up, says why inside the dialog and puts the rows back as the room has them.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -28,8 +28,12 @@ struct Rules {
 }
 
 pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
-    let group =
-        adw::PreferencesGroup::builder().title(tr("Settings")).description(tr("Every member sees a change in the conversation.")).build();
+    let direct = room.peer.is_some();
+    let group = if direct {
+        adw::PreferencesGroup::builder().description(tr("You both see a change in the chat.")).build()
+    } else {
+        adw::PreferencesGroup::builder().title(tr("Settings")).description(tr("Every member sees a change in the conversation.")).build()
+    };
     let rules = Rc::new(Rules {
         chat: chat.clone(),
         dialog: dialog.clone(),
@@ -57,9 +61,14 @@ pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) 
             rules.edit(SettingsEdit { share_history: Some(row.is_active()), ..SettingsEdit::default() });
         }
     });
-    group.add(&rules.writers);
+    // A direct chat has no one else to let write or to give earlier messages to.
+    if !direct {
+        group.add(&rules.writers);
+    }
     group.add(&rules.disappearing);
-    group.add(&rules.history);
+    if !direct {
+        group.add(&rules.history);
+    }
     // The rows hold the rules weakly: the dialog keeps them while it is open.
     let keeper = RefCell::new(Some(rules));
     dialog.connect_closed(move |_| {

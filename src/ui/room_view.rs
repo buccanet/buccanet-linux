@@ -10,7 +10,7 @@ use gtk::prelude::*;
 use super::acting::selection_bar;
 use super::chat::Chat;
 use super::rooms::room_name;
-use crate::i18n::tr_f;
+use crate::i18n::{tr, tr_f};
 use crate::session::on_runtime;
 
 /// Where the composer's text goes: the person in a direct chat, the room otherwise.
@@ -128,6 +128,22 @@ impl Chat {
         }
     }
 
+    /// A direct chat says "chat" and has no people to list or invite; a group says "room".
+    fn chat_or_room(&self, direct: bool) {
+        self.buttons.people.set_visible(!direct);
+        self.buttons.invite.set_visible(!direct);
+        let (details, opens, search) = if direct {
+            (tr("Contact info"), tr("Opens the contact's info"), tr("Search in this chat"))
+        } else {
+            (tr("Room details"), tr("Opens the room's details"), tr("Search this room"))
+        };
+        self.buttons.details.set_tooltip_text(Some(&details));
+        self.buttons.details.update_property(&[gtk::accessible::Property::Label(&details)]);
+        self.buttons.title.set_tooltip_text(Some(&details));
+        self.buttons.title.update_property(&[gtk::accessible::Property::Description(&opens)]);
+        self.room_search.toggle.set_tooltip_text(Some(&search));
+    }
+
     /// The room locks again when the person locks it or leaves it.
     pub fn forget_unlocked(&self, room_id: &str) {
         let mut unlocked = self.unlocked.borrow_mut();
@@ -214,6 +230,7 @@ impl Chat {
         self.conversation.set_members(&room);
         self.pinned.show(&room);
         self.stranger.show(Some(&room));
+        self.chat_or_room(room.peer.is_some());
         self.buttons.timer.set_visible(room.disappearing_secs > 0);
         let lasting = super::notes::duration(room.disappearing_secs.max(1));
         self.buttons.timer.set_tooltip_text(Some(&tr_f("Messages disappear after {duration}", &[("duration", &lasting)])));

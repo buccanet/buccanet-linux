@@ -20,6 +20,9 @@ use crate::ui::{lock, plain_toast};
 const PHOTO_SIZE: i32 = 96;
 pub fn open(chat: &Rc<Chat>) {
     let Some(room) = chat.open_room_info() else { return };
+    if room.peer.is_some() {
+        return super::contact_info::open(chat, &room);
+    }
     let dialog = adw::PreferencesDialog::builder().title(room_name(&room)).search_enabled(false).build();
     dialog.set_widget_name("room-details");
     dialog.add(&about_page(chat, &dialog, &room));
@@ -43,23 +46,39 @@ fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo)
 
 /// Leave room, behind a confirmation saying what goes. The core refuses the room's only admin,
 /// and its reason shows.
-fn leave_group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
+pub(super) fn leave_group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::new();
-    let leave = adw::ButtonRow::builder().title(tr("Leave room")).build();
+    let leave = adw::ButtonRow::builder().title(if room.peer.is_some() { tr("Delete chat") } else { tr("Leave room") }).build();
     leave.add_css_class("destructive-action");
     leave.set_widget_name("leave-room");
-    let (handler, sheet, room_id, name) = (chat.clone(), dialog.clone(), room.room_id.clone(), room_name(room));
-    leave.connect_activated(move |_| confirm_leave(&handler, &sheet, room_id.clone(), &name));
+    let (handler, sheet, room_id, name, direct) =
+        (chat.clone(), dialog.clone(), room.room_id.clone(), room_name(room), room.peer.is_some());
+    leave.connect_activated(move |_| confirm_leave(&handler, &sheet, room_id.clone(), &name, direct));
     group.add(&leave);
     group
 }
 
-fn confirm_leave(chat: &Rc<Chat>, sheet: &adw::PreferencesDialog, room_id: String, name: &str) {
-    let ask = adw::AlertDialog::new(
-        Some(&crate::i18n::tr_f("Leave {name}?", &[("name", name)])),
-        Some(&tr("Its messages and keys go from this computer, and the members see that you left. Coming back takes a new invitation.")),
-    );
-    ask.add_responses(&[("stay", &tr("Stay")), ("leave", &tr("Leave"))]);
+fn confirm_leave(chat: &Rc<Chat>, sheet: &adw::PreferencesDialog, room_id: String, name: &str, direct: bool) {
+    let ask = if direct {
+        let ask = adw::AlertDialog::new(
+            Some(&crate::i18n::tr_f("Delete the chat with {name}?", &[("name", name)])),
+            Some(&crate::i18n::tr_f(
+                "Its messages and keys go from this computer, and {name} sees that you left. Writing again starts a new chat.",
+                &[("name", name)],
+            )),
+        );
+        ask.add_responses(&[("stay", &tr("Cancel")), ("leave", &tr("Delete chat"))]);
+        ask
+    } else {
+        let ask = adw::AlertDialog::new(
+            Some(&crate::i18n::tr_f("Leave {name}?", &[("name", name)])),
+            Some(&tr(
+                "Its messages and keys go from this computer, and the members see that you left. Coming back takes a new invitation.",
+            )),
+        );
+        ask.add_responses(&[("stay", &tr("Stay")), ("leave", &tr("Leave"))]);
+        ask
+    };
     ask.set_response_appearance("leave", adw::ResponseAppearance::Destructive);
     ask.set_close_response("stay");
     let (handler, sheet) = (chat.clone(), sheet.clone());
@@ -194,7 +213,7 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
 }
 
 /// What only the person chooses: notifications, the lock and the look.
-fn for_you(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
+pub(super) fn for_you(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let group = adw::PreferencesGroup::builder().title(tr("For you")).build();
     let (names, at) = levels::choices(room);
     let level = rows::choice(&tr("Notifications"), &names, at);
@@ -214,7 +233,8 @@ fn for_you(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
         });
     });
     group.add(&level);
-    let locked = adw::SwitchRow::builder().title(tr("Lock")).subtitle(tr("Opens with your passcode")).active(room.locked).build();
+    let lock = if room.peer.is_some() { tr("Lock this chat") } else { tr("Lock") };
+    let locked = adw::SwitchRow::builder().title(lock).subtitle(tr("Opens with your passcode")).active(room.locked).build();
     let (handler, room_id, name, was) = (chat.clone(), room.room_id.clone(), room_name(room), room.locked);
     locked.connect_active_notify(move |_| lock::toggle_room(&handler, &room_id, &name, was));
     group.add(&locked);

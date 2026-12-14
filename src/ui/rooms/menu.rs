@@ -35,7 +35,13 @@ pub fn open(chat: &Rc<Chat>, anchor: &gtk::Widget, room: &RoomInfo, lists: &[Cha
     menu.append_submenu(Some(&tr("Lists")), &lists_menu(lists));
     let last = gio::Menu::new();
     last.append(Some(&tr("Wallpaper and colour…")), Some("room.look"));
-    last.append(Some(&if room.locked { tr("Unlock") } else { tr("Lock") }), Some("room.lock"));
+    let lock = match (room.locked, room.peer.is_some()) {
+        (true, true) => tr("Unlock this chat"),
+        (false, true) => tr("Lock this chat"),
+        (true, false) => tr("Unlock"),
+        (false, false) => tr("Lock"),
+    };
+    last.append(Some(&lock), Some("room.lock"));
     menu.append_section(None, &last);
     let popover = gtk::PopoverMenu::from_model(Some(&menu));
     popover.set_widget_name("room-menu");
