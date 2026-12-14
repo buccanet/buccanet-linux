@@ -22,7 +22,7 @@ use buccanet_sdk::{AttachmentDraft, ChatMessage, LinkPreview};
 use gtk::prelude::*;
 use gtk::{gdk, glib};
 
-use crate::i18n::tr;
+use crate::i18n::{tr, tr_f};
 use crate::ui::media::voice::recorder::Recorder;
 pub use context::Context;
 
@@ -52,12 +52,19 @@ pub enum Request {
     RoomsChanged,
     /// Something to tell the person.
     Problem(String),
+    /// Start a new direct chat with this person, the old one being left.
+    NewChat { person_id: String },
 }
 
 pub struct Composer {
     pub widget: gtk::Box,
     /// Takes the composer's place where only admins write.
     notice: gtk::Label,
+    /// Takes the composer's place in a direct chat the other person left, with New chat.
+    left: gtk::Box,
+    left_label: gtk::Label,
+    /// The person a New chat goes to.
+    left_person: Rc<RefCell<Option<String>>>,
     field: gtk::TextView,
     placeholder: gtk::Label,
     send: gtk::Button,
@@ -97,6 +104,9 @@ impl Composer {
         let composer = Rc::new(Self {
             widget: gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["composer"]).visible(false).build(),
             notice: gtk::Label::builder().wrap(true).visible(false).css_classes(["dim-label", "composer-notice"]).build(),
+            left: gtk::Box::builder().spacing(12).halign(gtk::Align::Center).visible(false).css_classes(["composer-notice"]).build(),
+            left_label: gtk::Label::builder().wrap(true).css_classes(["dim-label"]).build(),
+            left_person: Rc::default(),
             field,
             placeholder,
             send: widgets::send_button(),
@@ -142,6 +152,18 @@ impl Composer {
         self.widget.append(&self.banner.widget);
         self.widget.append(&self.line);
         self.widget.append(&self.notice);
+        self.left.append(&self.left_label);
+        let new_chat =
+            gtk::Button::builder().label(tr("New chat")).valign(gtk::Align::Center).css_classes(["pill", "suggested-action"]).build();
+        new_chat.set_widget_name("new-chat");
+        let (requests, person) = (self.requests.clone(), self.left_person.clone());
+        new_chat.connect_clicked(move |_| {
+            if let Some(person_id) = person.borrow().clone() {
+                let _ = requests.try_send(Request::NewChat { person_id });
+            }
+        });
+        self.left.append(&new_chat);
+        self.widget.append(&self.left);
     }
 
     fn wire(self: &Rc<Self>) {
@@ -321,11 +343,18 @@ impl Composer {
     }
 
     /// Where only admins write, a notice takes the field's place; reactions and votes still work.
-    pub fn set_may_write(&self, may_write: bool) {
-        self.line.set_visible(may_write);
-        self.banner.widget.set_visible(may_write);
+    /// In a direct chat the other person left, `left` names them and New chat takes its place.
+    pub fn set_may_write(&self, may_write: bool, left: Option<(&str, &str)>) {
+        let writes = may_write && left.is_none();
+        self.line.set_visible(writes);
+        self.banner.widget.set_visible(writes);
         self.notice.set_label(&tr("Only admins can send messages. To answer a post, choose Reply privately in its menu."));
-        self.notice.set_visible(!may_write);
+        self.notice.set_visible(!may_write && left.is_none());
+        self.left.set_visible(left.is_some());
+        *self.left_person.borrow_mut() = left.map(|(_, person)| person.to_string());
+        if let Some((name, _)) = left {
+            self.left_label.set_label(&tr_f("{name} left this chat. Messages here no longer reach them.", &[("name", name)]));
+        }
     }
 
     /// Whether the first link of a text gets a preview, as the person chose.

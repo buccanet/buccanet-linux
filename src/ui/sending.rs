@@ -30,6 +30,7 @@ pub fn follow(chat: &Rc<Chat>, requests: async_channel::Receiver<Request>) {
                 Request::Paste => super::media::picker::paste(&chat),
                 Request::RoomsChanged => chat.refresh_rooms().await,
                 Request::Problem(text) => chat.toasts.add_toast(plain_toast(&text)),
+                Request::NewChat { person_id } => super::contacts::open_direct(&chat, person_id),
             }
         }
     });

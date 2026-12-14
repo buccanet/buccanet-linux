@@ -226,7 +226,8 @@ impl Chat {
         self.title.set_title(&room_name(&room));
         self.composer.set_placeholder(&placeholder(&room));
         self.composer.set_mention_names(mention_names(&room));
-        self.composer.set_may_write(room.may_write);
+        let left = room.peer.as_deref().filter(|_| room.peer_left).map(|person| (room_name(&room), person.to_string()));
+        self.composer.set_may_write(room.may_write, left.as_ref().map(|(name, person)| (name.as_str(), person.as_str())));
         self.conversation.set_members(&room);
         self.pinned.show(&room);
         self.stranger.show(Some(&room));

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 03:15+0200\n"
+"POT-Creation-Date: 2026-12-14 03:31+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -251,7 +251,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/dialogs.rs:101 src/ui/room_info/details.rs:202
-#: src/ui/room_info/member.rs:68
+#: src/ui/room_info/member.rs:70
 msgid "Verified"
 msgstr ""
 
@@ -917,7 +917,7 @@ msgstr ""
 msgid "Search this room"
 msgstr ""
 
-#: src/ui/room_view.rs:236
+#: src/ui/room_view.rs:237
 #, rust-format
 msgid "Messages disappear after {duration}"
 msgstr ""
@@ -939,7 +939,7 @@ msgstr ""
 msgid "Add"
 msgstr ""
 
-#: src/ui/stranger.rs:33 src/ui/room_info/member.rs:162
+#: src/ui/stranger.rs:33 src/ui/room_info/member.rs:169
 #: src/ui/room_info/report.rs:28 src/ui/room_info/report.rs:131
 msgid "Block"
 msgstr ""
@@ -1316,10 +1316,19 @@ msgstr ""
 msgid "Attach"
 msgstr ""
 
-#: src/ui/composer/mod.rs:327
+#: src/ui/composer/mod.rs:157
+msgid "New chat"
+msgstr ""
+
+#: src/ui/composer/mod.rs:351
 msgid ""
 "Only admins can send messages. To answer a post, choose Reply privately in "
 "its menu."
+msgstr ""
+
+#: src/ui/composer/mod.rs:356
+#, rust-format
+msgid "{name} left this chat. Messages here no longer reach them."
 msgstr ""
 
 #: src/ui/composer/widgets.rs:33 src/ui/composer/widgets.rs:37
@@ -1410,7 +1419,7 @@ msgid "Message actions"
 msgstr ""
 
 #: src/ui/conversation/contact_card.rs:20 src/ui/new_group/people.rs:106
-#: src/ui/room_info/contact_info.rs:18 src/ui/room_info/member.rs:144
+#: src/ui/room_info/contact_info.rs:18 src/ui/room_info/member.rs:151
 msgid "Contact"
 msgstr ""
 
@@ -1893,7 +1902,7 @@ msgstr ""
 msgid "Agent, admin"
 msgstr ""
 
-#: src/ui/room_info/member.rs:53
+#: src/ui/room_info/member.rs:53 src/ui/room_info/member.rs:76
 msgid "Agent"
 msgstr ""
 
@@ -1901,42 +1910,42 @@ msgstr ""
 msgid "Person, admin"
 msgstr ""
 
-#: src/ui/room_info/member.rs:55
+#: src/ui/room_info/member.rs:55 src/ui/room_info/member.rs:77
 msgid "Person"
 msgstr ""
 
-#: src/ui/room_info/member.rs:72
+#: src/ui/room_info/member.rs:75
 msgid "One of your devices"
 msgstr ""
 
-#: src/ui/room_info/member.rs:94
+#: src/ui/room_info/member.rs:101
 msgid "Safety number"
 msgstr ""
 
-#: src/ui/room_info/member.rs:96
+#: src/ui/room_info/member.rs:103
 #, rust-format
 msgid ""
 "Compare these digits with the ones {name} sees for you, in person or on a "
 "call. When they match, nobody sits between you."
 msgstr ""
 
-#: src/ui/room_info/member.rs:105
+#: src/ui/room_info/member.rs:112
 msgid "Mark as verified"
 msgstr ""
 
-#: src/ui/room_info/member.rs:129
+#: src/ui/room_info/member.rs:136
 msgid "In this room"
 msgstr ""
 
-#: src/ui/room_info/member.rs:131
+#: src/ui/room_info/member.rs:138
 msgid "Silence"
 msgstr ""
 
-#: src/ui/room_info/member.rs:132
+#: src/ui/room_info/member.rs:139
 msgid "Their messages do not notify you in this room."
 msgstr ""
 
-#: src/ui/room_info/member.rs:168 src/ui/room_info/report.rs:91
+#: src/ui/room_info/member.rs:175 src/ui/room_info/report.rs:91
 msgid "Report"
 msgstr ""
 
@@ -2047,7 +2056,7 @@ msgstr ""
 msgid "Only admins"
 msgstr ""
 
-#: src/ui/room_info/rows.rs:33 src/ui/room_info/settings.rs:33
+#: src/ui/room_info/rows.rs:33
 msgid "Disappearing messages"
 msgstr ""
 
