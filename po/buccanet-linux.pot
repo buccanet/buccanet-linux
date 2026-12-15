@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 16:32+0200\n"
+"POT-Creation-Date: 2026-12-15 17:35+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -1996,7 +1996,7 @@ msgid ""
 msgstr ""
 
 #: src/ui/room_info/leaving.rs:44 src/ui/room_info/leaving.rs:50
-#: src/ui/room_info/successor.rs:54
+#: src/ui/room_info/successor.rs:38
 msgid "Stay"
 msgstr ""
 
@@ -2244,21 +2244,28 @@ msgstr ""
 msgid "Nothing shared yet"
 msgstr ""
 
-#: src/ui/room_info/successor.rs:47
+#: src/ui/room_info/successor.rs:30
+msgid "Choose another member, or try again later."
+msgstr ""
+
+#: src/ui/room_info/successor.rs:31
+#, rust-format
+msgid ""
+"You're the only admin of this group. {name} becomes group admin, then you "
+"leave."
+msgstr ""
+
+#: src/ui/room_info/successor.rs:32
 msgid ""
 "You're the only admin of this group. The member you choose becomes group "
 "admin, then you leave."
 msgstr ""
 
-#: src/ui/room_info/successor.rs:49
-msgid "Choose another member, or try again later."
-msgstr ""
-
-#: src/ui/room_info/successor.rs:52
+#: src/ui/room_info/successor.rs:34
 msgid "Choose a new group admin"
 msgstr ""
 
-#: src/ui/room_info/successor.rs:54
+#: src/ui/room_info/successor.rs:38
 msgid "Make admin and leave"
 msgstr ""
 

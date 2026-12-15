@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 16:32+0200\n"
+"POT-Creation-Date: 2026-12-15 17:35+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -2074,7 +2074,7 @@ msgstr ""
 "voient que vous êtes parti. Pour revenir, il faudra une nouvelle invitation."
 
 #: src/ui/room_info/leaving.rs:44 src/ui/room_info/leaving.rs:50
-#: src/ui/room_info/successor.rs:54
+#: src/ui/room_info/successor.rs:38
 msgid "Stay"
 msgstr "Rester"
 
@@ -2335,7 +2335,20 @@ msgstr "Sondages"
 msgid "Nothing shared yet"
 msgstr "Rien de partagé pour l’instant"
 
-#: src/ui/room_info/successor.rs:47
+#: src/ui/room_info/successor.rs:30
+msgid "Choose another member, or try again later."
+msgstr "Choisissez un autre membre, ou réessayez plus tard."
+
+#: src/ui/room_info/successor.rs:31
+#, rust-format
+msgid ""
+"You're the only admin of this group. {name} becomes group admin, then you "
+"leave."
+msgstr ""
+"Vous êtes le seul admin de ce groupe. {name} devient admin du groupe, puis "
+"vous quittez le groupe."
+
+#: src/ui/room_info/successor.rs:32
 msgid ""
 "You're the only admin of this group. The member you choose becomes group "
 "admin, then you leave."
@@ -2343,15 +2356,11 @@ msgstr ""
 "Vous êtes le seul admin de ce groupe. Le membre choisi devient admin du "
 "groupe, puis vous quittez le groupe."
 
-#: src/ui/room_info/successor.rs:49
-msgid "Choose another member, or try again later."
-msgstr "Choisissez un autre membre, ou réessayez plus tard."
-
-#: src/ui/room_info/successor.rs:52
+#: src/ui/room_info/successor.rs:34
 msgid "Choose a new group admin"
 msgstr "Choisir un nouvel admin du groupe"
 
-#: src/ui/room_info/successor.rs:54
+#: src/ui/room_info/successor.rs:38
 msgid "Make admin and leave"
 msgstr "Nommer admin et quitter"
 
