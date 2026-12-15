@@ -111,14 +111,18 @@ pub fn text(message: &ChatMessage, context: &Rc<RowContext>) -> Vec<gtk::Label> 
     labels
 }
 
-/// A label for a bubble's text, wrapping inside a long word when it must.
+/// A label for a bubble's text, wrapping inside a long word when it must, with no hyphen at
+/// the break, which would read as a character the writer never typed.
 pub fn text_label() -> gtk::Label {
+    let no_hyphens = gtk::pango::AttrList::new();
+    no_hyphens.insert(gtk::pango::AttrInt::new_insert_hyphens(false));
     gtk::Label::builder()
         .xalign(0.0)
         .wrap(true)
         .wrap_mode(gtk::pango::WrapMode::WordChar)
         .max_width_chars(LINE_MAX_CHARS)
         .selectable(true)
+        .attributes(&no_hyphens)
         .css_classes(["body"])
         .build()
 }

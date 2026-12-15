@@ -98,7 +98,7 @@ pub struct Composer {
 
 impl Composer {
     pub fn new(requests: async_channel::Sender<Request>) -> Rc<Self> {
-        let field = gtk::TextView::builder().wrap_mode(gtk::WrapMode::WordChar).accepts_tab(false).build();
+        let field = widgets::message_field();
         field.set_widget_name("composer");
         let placeholder = widgets::placeholder_label();
         let field_area = context::field_area(&field, &placeholder);
