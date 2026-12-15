@@ -76,13 +76,13 @@ pub fn people(chat: &Rc<Chat>) {
         return;
     };
     let list = gtk::ListBox::builder().css_classes(["boxed-list"]).build();
-    for request in chat.pending.borrow().iter().filter(|request| request.room_id == room_id) {
-        list.append(&pending_row(chat, &room_id, request));
-    }
     let dialog = adw::AlertDialog::new(
         Some(&tr("People")),
         Some(&tr("Messages and names are end to end encrypted with MLS. The relay stores sealed messages and knows no member list.")),
     );
+    for request in chat.pending.borrow().iter().filter(|request| request.room_id == room_id) {
+        list.append(&pending_row(chat, &dialog, &list, request));
+    }
     for member in &room.members {
         list.append(&member_row(chat, &dialog, member));
     }
@@ -101,10 +101,15 @@ fn member_row(chat: &Rc<Chat>, dialog: &adw::AlertDialog, member: &MemberInfo) -
         row.add_suffix(&gtk::Image::builder().icon_name("security-high-symbolic").tooltip_text(tr("Verified")).build());
     }
     row.set_activatable(true);
-    let (chat, dialog, device_id) = (chat.clone(), dialog.clone(), member.device_id.clone());
+    // This person's own row opens their profile: their photo and how it is shared.
+    let (chat, dialog, device_id, own) = (chat.clone(), dialog.clone(), member.device_id.clone(), member.own);
     row.connect_activated(move |_| {
         dialog.close();
-        super::room_info::member_sheet(&chat, &device_id);
+        if own {
+            super::preferences::open(&chat);
+        } else {
+            super::room_info::member_sheet(&chat, &device_id);
+        }
     });
     row
 }
@@ -112,29 +117,38 @@ fn member_row(chat: &Rc<Chat>, dialog: &adw::AlertDialog, member: &MemberInfo) -
 /// Names are chosen by the devices that join, so rows show them as plain text.
 fn member_line(member: &MemberInfo) -> adw::ActionRow {
     let role = match (member.kind == DeviceKind::Agent, member.admin) {
-        (true, true) => tr("agent, admin"),
+        (true, true) => tr("agent, group admin"),
         (true, false) => tr("agent"),
-        (false, true) => tr("person, admin"),
+        (false, true) => tr("person, group admin"),
         (false, false) => tr("person"),
     };
     adw::ActionRow::builder().title(&member.name).subtitle(role).use_markup(false).build()
 }
 
-fn pending_row(chat: &Rc<Chat>, room_id: &str, request: &PendingJoin) -> adw::ActionRow {
+/// A request to join with Let in; once let in, the row gives way to the new member's.
+fn pending_row(chat: &Rc<Chat>, dialog: &adw::AlertDialog, list: &gtk::ListBox, request: &PendingJoin) -> adw::ActionRow {
     let row = adw::ActionRow::builder().title(tr_f("{name} asks to join", &[("name", &request.name)])).use_markup(false).build();
     let approve = gtk::Button::builder().label(tr("Let in")).css_classes(["suggested-action"]).valign(gtk::Align::Center).build();
-    let (chat, room_id, request_id) = (chat.clone(), room_id.to_string(), request.request_id.clone());
+    let (chat, dialog, list, shown, request) = (chat.clone(), dialog.clone(), list.clone(), row.clone(), request.clone());
     approve.connect_clicked(move |button| {
         button.set_sensitive(false);
-        let (chat, room_id, request_id) = (chat.clone(), room_id.clone(), request_id.clone());
+        let (chat, dialog, list, shown, request) = (chat.clone(), dialog.clone(), list.clone(), shown.clone(), request.clone());
         glib::spawn_future_local(async move {
             let client = chat.client.clone();
-            let (room, request) = (room_id.clone(), request_id.clone());
-            match on_runtime(async move { client.approve(&room, &request).await }).await {
-                Ok(()) => chat.pending.borrow_mut().retain(|pending| pending.request_id != request_id),
-                Err(error) => toast(&chat, &super::failure_text(&error)),
+            let (room, asked) = (request.room_id.clone(), request.request_id.clone());
+            let approved = on_runtime(async move { client.approve(&room, &asked).await }).await;
+            if let Err(error) = &approved {
+                toast(&chat, &super::failure_text(error));
             }
+            chat.pending.borrow_mut().retain(|pending| approved.is_err() || pending.request_id != request.request_id);
             chat.refresh_rooms().await;
+            if approved.is_ok() {
+                list.remove(&shown);
+                let room = chat.rooms.borrow().iter().find(|room| room.room_id == request.room_id).cloned();
+                if let Some(member) = room.and_then(|room| room.members.into_iter().find(|member| member.device_id == request.device_id)) {
+                    list.append(&member_row(&chat, &dialog, &member));
+                }
+            }
         });
     });
     row.add_suffix(&approve);

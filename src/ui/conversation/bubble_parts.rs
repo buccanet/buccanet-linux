@@ -30,13 +30,6 @@ thread_local! {
     static PILLS_SHOWN: RefCell<HashMap<String, Vec<String>>> = RefCell::new(HashMap::new());
 }
 
-/// The author's name in a group, in the author's own color.
-pub fn author(message: &ChatMessage) -> gtk::Label {
-    let label = gtk::Label::builder().label(&message.author_name).xalign(0.0).css_classes(["caption-heading", "author"]).build();
-    label.add_css_class(&format!("author-{}", author_color(&message.sender_device_id)));
-    label
-}
-
 /// One of the eight author colors, from the device id, so it stays as members come and go.
 pub fn author_color(device_id: &str) -> u32 {
     // FNV-1a: small, stable across runs and platforms.

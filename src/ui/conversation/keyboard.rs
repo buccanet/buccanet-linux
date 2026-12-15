@@ -1,5 +1,6 @@
-//! The conversation from the keyboard: arrows move between messages, and Menu, Shift+F10 or
-//! Enter open the focused message's actions, as a right click does.
+//! The conversation from the keyboard: arrows move between messages, Tab reaches what the
+//! focused message holds, such as its author's photo and name, and Menu, Shift+F10 or Enter open
+//! the focused message's actions, as a right click does.
 
 use std::rc::Rc;
 

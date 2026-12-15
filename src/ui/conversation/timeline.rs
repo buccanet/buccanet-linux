@@ -25,6 +25,9 @@ pub struct Entry {
     /// The first message of a run by one author: more space above, and the name in a group.
     pub starts_group: bool,
     pub show_author: bool,
+    /// Someone else's message in a group: it keeps a lane for the author's photo, which the
+    /// first bubble of the run shows.
+    pub lane: bool,
     /// Shown briefly after a jump to the message.
     pub highlighted: bool,
     /// While messages are being selected: whether this one is.
@@ -70,6 +73,7 @@ pub fn rows(messages: &[ChatMessage], shape: &Shape) -> Vec<Row> {
             message: message.clone(),
             starts_group,
             show_author: starts_group && !message.own && !shape.direct,
+            lane: !message.own && !shape.direct,
             highlighted: shape.highlight == Some(message.id.as_str()),
             selected: shape.selection.map(|selection| selection.contains(&message.id)),
         })));

@@ -5,6 +5,7 @@
 //! `media_rows` follows transfers and lists media and voice, `widgets` builds the rows.
 
 mod attachments;
+mod author;
 mod bubble;
 mod bubble_body;
 mod bubble_parts;
@@ -93,6 +94,9 @@ impl Conversation {
         let view = gtk::ListView::builder()
             .model(&gtk::NoSelection::new(Some(rows.model().clone())))
             .factory(&widgets::factory(&context))
+            // Arrows move between messages; Tab reaches what a message holds, such as its
+            // author's photo and name.
+            .tab_behavior(gtk::ListTabBehavior::Item)
             .css_classes(["timeline"])
             .build();
         let scroller = gtk::ScrolledWindow::builder().vexpand(true).hscrollbar_policy(gtk::PolicyType::Never).child(&view).build();

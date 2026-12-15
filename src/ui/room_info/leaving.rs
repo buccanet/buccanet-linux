@@ -1,6 +1,6 @@
 //! Leaving a room from its details, behind a confirmation that says what goes: a group, the
-//! last member of a group, which closes it, or a direct chat, which is deleted. The core refuses
-//! the room's only admin while others remain, and its reason shows.
+//! last member of a group, which closes it, or a direct chat, which is deleted. The group's only
+//! admin names a new one first (in `successor`).
 
 use std::rc::Rc;
 
@@ -70,8 +70,14 @@ pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) 
     let leave = adw::ButtonRow::builder().title(if matches!(kind, Leaving::Chat) { tr("Delete chat") } else { tr("Leave room") }).build();
     leave.add_css_class("destructive-action");
     leave.set_widget_name("leave-room");
-    let (handler, sheet, room_id, name) = (chat.clone(), dialog.clone(), room.room_id.clone(), room_name(room));
-    leave.connect_activated(move |_| confirm(&handler, &sheet, room_id.clone(), &name, kind));
+    let (handler, sheet, shown, name) = (chat.clone(), dialog.clone(), room.clone(), room_name(room));
+    leave.connect_activated(move |_| {
+        if super::successor::needed(&shown) {
+            super::successor::ask(&handler, &sheet, &shown);
+        } else {
+            confirm(&handler, &sheet, shown.room_id.clone(), &name, kind);
+        }
+    });
     group.add(&leave);
     group
 }
@@ -98,8 +104,8 @@ fn confirm(chat: &Rc<Chat>, sheet: &adw::PreferencesDialog, room_id: String, nam
     ask.present(Some(&chat.toasts));
 }
 
-/// Why the core kept the person in the room, such as being its only admin.
-fn refused(sheet: &adw::PreferencesDialog, reason: &str) {
+/// Why the core kept the person in the room.
+pub(super) fn refused(sheet: &adw::PreferencesDialog, reason: &str) {
     let alert = adw::AlertDialog::new(Some(&tr("You're still in this room")), Some(reason));
     alert.add_response("close", &tr("Close"));
     alert.present(Some(sheet));

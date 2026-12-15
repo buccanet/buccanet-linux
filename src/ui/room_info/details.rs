@@ -1,7 +1,6 @@
 //! The room's details: its photo, title and description, its members with their role and
-//! whether they are verified, the notification level and the lock, the look, and for admins who
-//! may write, how long messages last, whether new members receive earlier messages and the invite
-//! links they made, with Revoke, then Leave room (in `leaving`). A second page gathers what the
+//! whether they are verified, the notification level and the lock, the look, Group settings (in
+//! `group_settings`), then Leave room (in `leaving`). A second page gathers what the
 //! room shared.
 
 use std::rc::Rc;
@@ -37,9 +36,8 @@ fn about_page(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo)
     page.add(&identity(chat, dialog, room));
     page.add(&members(chat, dialog, room));
     page.add(&for_you(chat, dialog, room));
-    if super::manages(room) {
-        page.add(&super::settings::group(chat, dialog, room));
-        page.add(&super::invite_links::group(chat, dialog, room));
+    if !room.devices {
+        page.add(&super::group_settings::entry(chat, dialog, room));
     }
     page.add(&super::leaving::group(chat, dialog, room));
     page
@@ -129,8 +127,8 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
     let group = adw::PreferencesGroup::builder().title(tr("Members")).build();
     for member in &room.members {
         let role = match (member.admin, member.own) {
-            (true, true) => tr("You, admin"),
-            (true, false) => tr("Admin"),
+            (true, true) => tr("You, group admin"),
+            (true, false) => tr("Group admin"),
             (false, true) => tr("You"),
             (false, false) => String::new(),
         };
@@ -143,10 +141,15 @@ fn members(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) ->
                 &gtk::Image::builder().icon_name("security-high-symbolic").tooltip_text(tr("Verified")).css_classes(["accent"]).build(),
             );
         }
-        let (handler, sheet, device_id) = (chat.clone(), dialog.clone(), member.device_id.clone());
+        // This person's own row opens their profile: their photo and how it is shared.
+        let (handler, sheet, device_id, own) = (chat.clone(), dialog.clone(), member.device_id.clone(), member.own);
         row.connect_activated(move |_| {
             sheet.close();
-            super::member_sheet(&handler, &device_id);
+            if own {
+                crate::ui::preferences::open(&handler);
+            } else {
+                super::member_sheet(&handler, &device_id);
+            }
         });
         group.add(&row);
     }

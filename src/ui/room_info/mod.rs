@@ -3,6 +3,7 @@
 
 mod contact_info;
 mod details;
+mod group_settings;
 mod invite_links;
 mod leaving;
 mod member;
@@ -10,6 +11,7 @@ pub mod report;
 pub mod rows;
 mod settings;
 mod shared;
+mod successor;
 
 use std::rc::Rc;
 
@@ -32,7 +34,8 @@ pub fn manages(room: &RoomInfo) -> bool {
 
 /// Make or stop being an admin, and remove from the room, for an admin looking at a member.
 pub fn admin_rows(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &MemberInfo) -> Vec<adw::ButtonRow> {
-    let role = adw::ButtonRow::builder().title(if member.admin { tr("Remove as admin") } else { tr("Make admin") }).build();
+    let role = adw::ButtonRow::builder().title(if member.admin { tr("Dismiss as admin") } else { tr("Make group admin") }).build();
+    role.set_widget_name("member-role");
     let (handler, sheet, room_id, device_id, admin) =
         (chat.clone(), dialog.clone(), room.room_id.clone(), member.device_id.clone(), !member.admin);
     role.connect_activated(move |_| {
@@ -45,7 +48,8 @@ pub fn admin_rows(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member
             chat.refresh_rooms().await;
         });
     });
-    let remove = adw::ButtonRow::builder().title(tr("Remove from room")).build();
+    let remove = adw::ButtonRow::builder().title(tr("Remove from group")).build();
+    remove.set_widget_name("member-remove");
     remove.add_css_class("destructive-action");
     let (handler, sheet, room_id, shown) = (chat.clone(), dialog.clone(), room.room_id.clone(), member.clone());
     remove.connect_activated(move |_| confirm_removal(&handler, &sheet, &room_id, &shown));
@@ -54,8 +58,8 @@ pub fn admin_rows(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member
 
 fn confirm_removal(chat: &Rc<Chat>, sheet: &adw::Dialog, room_id: &str, member: &MemberInfo) {
     let ask = adw::AlertDialog::new(
-        Some(&tr_f("Remove {name}?", &[("name", &member.name)])),
-        Some(&tr("They stop receiving this room's messages. They can ask to join again with an invite link.")),
+        Some(&tr_f("Remove {name} from the group?", &[("name", &member.name)])),
+        Some(&tr("They stop receiving this group's messages. They can ask to join again with an invite link.")),
     );
     ask.add_responses(&[("cancel", &tr("Cancel")), ("remove", &tr("Remove"))]);
     ask.set_response_appearance("remove", adw::ResponseAppearance::Destructive);

@@ -93,7 +93,7 @@ fn message_row(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
     }
     let column = gtk::Box::builder().orientation(gtk::Orientation::Vertical).css_classes(["message-column"]).build();
     if entry.show_author {
-        column.append(&parts::author(message));
+        column.append(&super::author::name(message, context));
     }
     let bubble = bubble(entry, context);
     column.append(&bubble);
@@ -107,6 +107,11 @@ fn message_row(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         toggles_on_click(&row, message, context);
     }
     let shifted = super::swipe::SwipeShift::new(&column);
+    if entry.lane {
+        let lane: gtk::Widget =
+            if entry.show_author { super::author::photo(message, context).upcast() } else { super::author::lane().upcast() };
+        row.append(&lane);
+    }
     if message.own {
         row.append(&more);
         row.append(&shifted);

@@ -1,6 +1,7 @@
-//! A member's sheet, opened from a mention or the room's details: name and role, the safety
-//! number shared by the two devices with Mark as verified, silencing in this room, the contact
-//! action, admin actions offered by role, and Block and Report, each confirmed first.
+//! A member's sheet, opened from their photo or name beside a message, a mention or the room's
+//! members: photo, name and role, Message and the contact action, the safety number shared by the
+//! two devices with Mark as verified, silencing in this group, admin actions offered by role, and
+//! Block and Report, each confirmed first.
 
 use std::rc::Rc;
 
@@ -33,6 +34,9 @@ pub fn member_sheet(chat: &Rc<Chat>, device_id: &str) {
     dialog.set_child(Some(&view));
     page.add(&identity(chat, &member, room.peer.is_some()));
     if !member.own {
+        if let Some(actions) = person_actions(chat, &dialog, &member) {
+            page.add(&actions);
+        }
         page.add(&safety(chat, &member));
         page.add(&in_room(chat, &dialog, &room, &member));
         page.add(&safety_actions(chat, &dialog, &room, &member));
@@ -49,9 +53,9 @@ pub fn grouped(number: &str) -> String {
 
 fn role(member: &MemberInfo) -> String {
     match (member.kind == DeviceKind::Agent, member.admin) {
-        (true, true) => tr("Agent, admin"),
+        (true, true) => tr("Agent, group admin"),
         (true, false) => tr("Agent"),
-        (false, true) => tr("Person, admin"),
+        (false, true) => tr("Person, group admin"),
         (false, false) => tr("Person"),
     }
 }
@@ -131,12 +135,52 @@ pub(super) fn safety(chat: &Rc<Chat>, member: &MemberInfo) -> adw::PreferencesGr
     group
 }
 
-/// Silencing, the contact action, and what an admin may do to the member.
+/// Message, and Add contact or Remove contact, for a member whose person is known and is not
+/// this person.
+fn person_actions(chat: &Rc<Chat>, dialog: &adw::Dialog, member: &MemberInfo) -> Option<adw::PreferencesGroup> {
+    let person = member.person_id.clone()?;
+    if contacts::is_own(chat, member) {
+        return None;
+    }
+    let group = adw::PreferencesGroup::new();
+    let message = adw::ButtonRow::builder().title(tr("Message")).build();
+    message.set_widget_name("member-message");
+    let (handler, sheet, shown) = (chat.clone(), dialog.clone(), person.clone());
+    message.connect_activated(move |_| {
+        sheet.close();
+        contacts::open_direct(&handler, shown.clone());
+    });
+    group.add(&message);
+    let contact = adw::ButtonRow::builder().build();
+    contact.set_widget_name("member-contact");
+    show_contact(&contact, contacts::is_contact(chat, &person));
+    let (handler, sheet, name) = (chat.clone(), dialog.clone(), member.name.clone());
+    contact.connect_activated(move |row| {
+        let shown = row.clone();
+        if contacts::is_contact(&handler, &person) {
+            contacts::confirm_removal(&handler, &sheet, person.clone(), &name, move || show_contact(&shown, false));
+        } else {
+            row.set_sensitive(false);
+            contacts::add_person(&handler, person.clone(), name.clone(), move |added| {
+                shown.set_sensitive(true);
+                show_contact(&shown, added);
+            });
+        }
+    });
+    group.add(&contact);
+    Some(group)
+}
+
+fn show_contact(row: &adw::ButtonRow, contact: bool) {
+    row.set_title(&if contact { tr("Remove contact") } else { tr("Add contact") });
+}
+
+/// Silencing, and what an admin may do to the member.
 fn in_room(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &MemberInfo) -> adw::PreferencesGroup {
-    let group = adw::PreferencesGroup::builder().title(tr("In this room")).build();
+    let group = adw::PreferencesGroup::builder().title(tr("In this group")).build();
     let silenced = adw::SwitchRow::builder()
         .title(tr("Silence"))
-        .subtitle(tr("Their messages do not notify you in this room."))
+        .subtitle(tr("Their messages do not notify you in this group."))
         .active(member.silenced)
         .build();
     let (handler, room_id, device_id) = (chat.clone(), room.room_id.clone(), member.device_id.clone());
@@ -147,16 +191,6 @@ fn in_room(chat: &Rc<Chat>, dialog: &adw::Dialog, room: &RoomInfo, member: &Memb
         });
     });
     group.add(&silenced);
-    if let Some(action) = contacts::member_action(chat, member) {
-        let row = adw::ActionRow::builder().title(tr("Contact")).build();
-        let dialog = dialog.clone();
-        action.connect_clicked(move |_| {
-            dialog.close();
-        });
-        action.set_valign(gtk::Align::Center);
-        row.add_suffix(&action);
-        group.add(&row);
-    }
     if super::manages(room) {
         super::admin_rows(chat, dialog, room, member).into_iter().for_each(|row| group.add(&row));
     }

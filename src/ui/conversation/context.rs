@@ -111,6 +111,8 @@ pub struct RowContext {
     /// What was measured of each message's text, by `sizes_key`, kept while the list builds
     /// rows again.
     pub text_sizes: RefCell<HashMap<String, Rc<RefCell<TextSizes>>>>,
+    /// Members' photos read so far, by photo id.
+    pub photos: RefCell<HashMap<String, gtk::gdk::Texture>>,
     pub client: Client,
     pub media: Rc<MediaCache>,
     pub voice: Rc<crate::ui::media::voice::VoiceState>,
@@ -125,6 +127,7 @@ impl RowContext {
             contacts: RefCell::default(),
             expanded: RefCell::default(),
             text_sizes: RefCell::default(),
+            photos: RefCell::default(),
             client,
             media: Rc::default(),
             voice: Rc::default(),

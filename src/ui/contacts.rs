@@ -112,13 +112,11 @@ fn flat_button(label: &str) -> gtk::Button {
 /// whose person is known. This person's own devices get none.
 pub fn member_action(chat: &Rc<Chat>, member: &MemberInfo) -> Option<gtk::Button> {
     let person = member.person_id.clone()?;
-    let own =
-        member.device_id == chat.client.device_id() || chat.devices.borrow().iter().any(|device| device.device_id == member.device_id);
-    if own {
+    if is_own(chat, member) {
         return None;
     }
     let handler = chat.clone();
-    if chat.contacts.borrow().iter().any(|contact| contact.person_id == person && !contact.blocked) {
+    if is_contact(chat, &person) {
         let message = flat_button(&tr("Message"));
         message.connect_clicked(move |button| {
             close_dialog_of(button);
@@ -128,26 +126,74 @@ pub fn member_action(chat: &Rc<Chat>, member: &MemberInfo) -> Option<gtk::Button
     }
     let add = flat_button(&tr("Add contact"));
     let name = member.name.clone();
-    add.connect_clicked(move |button| add_member(&handler, button, person.clone(), name.clone()));
+    add.connect_clicked(move |button| {
+        button.set_sensitive(false);
+        let button = button.clone();
+        add_person(&handler, person.clone(), name.clone(), move |added| {
+            if added {
+                button.set_label(&tr("In your contacts"));
+            } else {
+                button.set_sensitive(true);
+            }
+        });
+    });
     Some(add)
 }
 
-fn add_member(chat: &Rc<Chat>, button: &gtk::Button, person: String, name: String) {
-    button.set_sensitive(false);
-    let (chat, button) = (chat.clone(), button.clone());
+/// Whether a member is one of this person's own devices.
+pub fn is_own(chat: &Chat, member: &MemberInfo) -> bool {
+    member.device_id == chat.client.device_id() || chat.devices.borrow().iter().any(|device| device.device_id == member.device_id)
+}
+
+/// Whether a person is among the contacts, and not blocked.
+pub fn is_contact(chat: &Chat, person: &str) -> bool {
+    chat.contacts.borrow().iter().any(|contact| contact.person_id == person && !contact.blocked)
+}
+
+/// Adds a person to the contacts and says so; `done` hears whether it worked.
+pub fn add_person(chat: &Rc<Chat>, person: String, name: String, done: impl Fn(bool) + 'static) {
+    let chat = chat.clone();
     glib::spawn_future_local(async move {
         let client = chat.client.clone();
         match on_runtime(async move { client.add_contact(&person).await }).await {
-            Ok(_) => {
-                button.set_label(&tr("In your contacts"));
+            Ok(contacts) => {
+                updated(&chat, contacts);
                 toast(&chat, &tr_f("{name} is now a contact.", &[("name", &name)]));
+                done(true);
             }
             Err(error) => {
-                button.set_sensitive(true);
                 toast(&chat, &super::failure_text(&error));
+                done(false);
             }
         }
     });
+}
+
+/// Asks before taking a person out of the contacts; `done` runs once they are out.
+pub fn confirm_removal(chat: &Rc<Chat>, parent: &impl IsA<gtk::Widget>, person: String, name: &str, done: impl Fn() + 'static) {
+    let ask = adw::AlertDialog::new(
+        Some(&tr_f("Remove {name} from your contacts?", &[("name", name)])),
+        Some(&tr("Your chats stay as they are.")),
+    );
+    ask.add_responses(&[("cancel", &tr("Cancel")), ("remove", &tr("Remove"))]);
+    ask.set_response_appearance("remove", adw::ResponseAppearance::Destructive);
+    ask.set_close_response("cancel");
+    let chat = chat.clone();
+    let done = Rc::new(done);
+    ask.connect_response(Some("remove"), move |_, _| {
+        let (chat, person, done) = (chat.clone(), person.clone(), done.clone());
+        glib::spawn_future_local(async move {
+            let client = chat.client.clone();
+            match on_runtime(async move { client.remove_contact(&person).await }).await {
+                Ok(contacts) => {
+                    updated(&chat, contacts);
+                    done();
+                }
+                Err(error) => toast(&chat, &super::failure_text(&error)),
+            }
+        });
+    });
+    ask.present(Some(parent));
 }
 
 /// Opens the direct chat with a person, made on the spot when there is none yet, and shows it.

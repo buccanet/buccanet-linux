@@ -1,6 +1,7 @@
-//! The room's rules in its details, for admins: who may write, how long messages last, and
-//! whether new members receive earlier messages; a direct chat's contact info offers only how
-//! long messages last. A change the core refuses, such as one from a device whose admin role is
+//! The room's rules in its group settings: who may send messages, how long messages last, and
+//! whether new members see earlier messages. Admins change them; the other members read them,
+//! told that only admins can change them. A direct chat's contact info offers only how long
+//! messages last. A change the core refuses, such as one from a device whose admin role is
 //! still being set up, says why inside the dialog and puts the rows back as the room has them.
 
 use std::cell::{Cell, RefCell};
@@ -29,10 +30,11 @@ struct Rules {
 
 pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) -> adw::PreferencesGroup {
     let direct = room.peer.is_some();
-    let group = if direct {
-        adw::PreferencesGroup::builder().description(tr("You both see a change in the chat.")).build()
-    } else {
-        adw::PreferencesGroup::builder().title(tr("Settings")).description(tr("Every member sees a change in the conversation.")).build()
+    let editable = direct || super::manages(room);
+    let group = match (direct, editable) {
+        (true, _) => adw::PreferencesGroup::builder().description(tr("You both see a change in the chat.")).build(),
+        (false, true) => adw::PreferencesGroup::builder().description(tr("Every member sees a change in the conversation.")).build(),
+        (false, false) => adw::PreferencesGroup::builder().description(tr("Only admins can change this.")).build(),
     };
     let rules = Rc::new(Rules {
         chat: chat.clone(),
@@ -61,6 +63,9 @@ pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) 
             rules.edit(SettingsEdit { share_history: Some(row.is_active()), ..SettingsEdit::default() });
         }
     });
+    for row in [rules.writers.upcast_ref::<gtk::Widget>(), rules.disappearing.upcast_ref(), rules.history.upcast_ref()] {
+        row.set_sensitive(editable);
+    }
     // A direct chat has no one else to let write or to give earlier messages to.
     if !direct {
         group.add(&rules.writers);
