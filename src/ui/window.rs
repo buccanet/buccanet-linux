@@ -15,6 +15,7 @@ pub fn build(app: &adw::Application) {
     let window = adw::ApplicationWindow::builder().application(app).title("Buccanet").default_width(1100).default_height(720).build();
     let toasts = adw::ToastOverlay::new();
     window.set_content(Some(&toasts));
+    super::timings::watch_frames(&window);
     window.present();
     super::acting::menu::prepare();
     let (sender, receiver) = async_channel::unbounded::<ClientEvent>();

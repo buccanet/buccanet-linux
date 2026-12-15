@@ -13,6 +13,7 @@ pub mod context;
 mod gatherings;
 mod jumping;
 mod keyboard;
+mod long_text;
 mod media_rows;
 mod refresh;
 mod scrolling;

@@ -103,6 +103,8 @@ pub struct RowContext {
     pub arriving: RefCell<HashSet<String>>,
     /// The person ids of this person's contacts, for shared contact cards.
     pub contacts: RefCell<HashSet<String>>,
+    /// The long messages the person opened with Read more, by id.
+    pub expanded: RefCell<HashSet<String>>,
     pub client: Client,
     pub media: Rc<MediaCache>,
     pub voice: Rc<crate::ui::media::voice::VoiceState>,
@@ -115,6 +117,7 @@ impl RowContext {
             members: RefCell::new(Vec::new()),
             arriving: RefCell::default(),
             contacts: RefCell::default(),
+            expanded: RefCell::default(),
             client,
             media: Rc::default(),
             voice: Rc::default(),

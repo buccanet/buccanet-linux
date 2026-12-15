@@ -48,7 +48,7 @@ pub fn preview(room: &RoomInfo, voice_draft: Option<u64>, own_device: &str) -> P
         return Preview { prefix: Some(tr("Draft:")), text, draft: true, icon: Some(VOICE_ICON), system: false };
     }
     if let Some(draft) = &room.draft {
-        return Preview { prefix: Some(tr("Draft:")), text: one_line(draft), draft: true, ..Preview::default() };
+        return Preview { prefix: Some(tr("Draft:")), text: glimpse(draft), draft: true, ..Preview::default() };
     }
     let Some(message) = &room.last_message else {
         return Preview { text: tr("No messages yet"), ..Preview::default() };
@@ -67,10 +67,12 @@ pub fn preview(room: &RoomInfo, voice_draft: Option<u64>, own_device: &str) -> P
     if message.deleted {
         return Preview { prefix, text: tr("This message was deleted"), ..Preview::default() };
     }
-    Preview { prefix, text: described(message), icon: kind_icon(message), ..Preview::default() }
+    Preview { prefix, text: glimpse_of(message), icon: kind_icon(message), ..Preview::default() }
 }
 
 const VOICE_ICON: &str = "audio-input-microphone-symbolic";
+/// The most characters a room's preview line holds.
+const GLIMPSE_MAX_CHARS: usize = 100;
 
 /// The icon of what a message carries beyond text: a poll, an event, or its first attachment.
 pub fn kind_icon(message: &ChatMessage) -> Option<&'static str> {
@@ -91,18 +93,28 @@ pub fn kind_icon(message: &ChatMessage) -> Option<&'static str> {
     })
 }
 
-/// The text of a message, or what it carries when it has no text.
+/// The text of a message on one line, or what it carries when it has no text.
 pub fn described(message: &ChatMessage) -> String {
+    described_as(message, one_line)
+}
+
+/// The start of a message for places that show a single short line: the room list and
+/// notifications.
+pub fn glimpse_of(message: &ChatMessage) -> String {
+    described_as(message, glimpse)
+}
+
+fn described_as(message: &ChatMessage, line: fn(&str) -> String) -> String {
     if let Some(poll) = &message.poll {
-        return tr_f("Poll: {question}", &[("question", &one_line(&poll.question))]);
+        return tr_f("Poll: {question}", &[("question", &line(&poll.question))]);
     }
     if let Some(event) = &message.event {
-        return tr_f("Event: {title}", &[("title", &one_line(&event.info.title))]);
+        return tr_f("Event: {title}", &[("title", &line(&event.info.title))]);
     }
     if let Some(shared) = &message.contact {
-        return tr_f("Contact: {name}", &[("name", &one_line(&shared.name))]);
+        return tr_f("Contact: {name}", &[("name", &line(&shared.name))]);
     }
-    let text = one_line(&message.text);
+    let text = line(&message.text);
     if !text.is_empty() || message.attachments.is_empty() {
         return text;
     }
@@ -123,6 +135,19 @@ pub fn described(message: &ChatMessage) -> String {
 
 fn one_line(text: &str) -> String {
     crate::ui::rich_text::plain(text).split_whitespace().collect::<Vec<_>>().join(" ")
+}
+
+/// The start of a text on one line, cut at `GLIMPSE_MAX_CHARS` with an ellipsis, so the label
+/// and what a screen reader says hold the start of a long message only.
+fn glimpse(text: &str) -> String {
+    // Style markers and spaces drop out of the line, so a little more than the glimpse is read.
+    let read = text.char_indices().nth(GLIMPSE_MAX_CHARS * 2).map_or(text, |(at, _)| &text[..at]);
+    let line = one_line(read);
+    match line.char_indices().nth(GLIMPSE_MAX_CHARS) {
+        Some((at, _)) => format!("{}…", line[..at].trim_end()),
+        None if read.len() < text.len() => format!("{line}…"),
+        None => line,
+    }
 }
 
 /// What a screen reader says for a room: its name, its preview, and how much waits unread.
@@ -313,6 +338,16 @@ mod tests {
     fn a_draft_takes_the_place_of_the_newest_message() {
         let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None, "me");
         assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true, ..Preview::default() });
+    }
+
+    #[test]
+    fn a_long_message_previews_as_one_line_cut_short() {
+        let unbroken = glimpse(&"e".repeat(16_000));
+        assert_eq!((unbroken.chars().count(), unbroken.ends_with('…')), (GLIMPSE_MAX_CHARS + 1, true));
+        assert_eq!(glimpse("\n  \nfirst *line*\nsecond"), "first line second");
+        let accents = glimpse(&"é".repeat(150));
+        assert_eq!(accents.chars().count(), GLIMPSE_MAX_CHARS + 1);
+        assert_eq!(glimpse("short"), "short");
     }
 
     #[test]

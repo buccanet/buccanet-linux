@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 09:52+0200\n"
+"POT-Creation-Date: 2026-12-15 10:30+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -644,16 +644,16 @@ msgstr "Les deux codes sont différents."
 msgid "Unlock {name}"
 msgstr "Déverrouiller {name}"
 
-#: src/ui/mod.rs:70
+#: src/ui/mod.rs:72
 msgid "You're already in this room."
 msgstr "Vous êtes déjà dans ce salon."
 
-#: src/ui/mod.rs:71
+#: src/ui/mod.rs:73
 msgid "Your admin role is being set up. Try again in a moment."
 msgstr ""
 "Votre rôle d’admin est en cours de mise en place. Réessayez dans un instant."
 
-#: src/ui/mod.rs:73
+#: src/ui/mod.rs:75
 #, rust-format
 msgid "An attachment can be {size} at most."
 msgstr "Une pièce jointe fait {size} au plus."
@@ -738,7 +738,7 @@ msgstr[1] "{count} heures"
 msgid "Every message"
 msgstr "Chaque message"
 
-#: src/ui/notification_levels.rs:23 src/ui/rooms/row.rs:210
+#: src/ui/notification_levels.rs:23 src/ui/rooms/row.rs:235
 msgid "Mentions only"
 msgstr "Mentions uniquement"
 
@@ -1087,7 +1087,7 @@ msgstr "Choisir une image…"
 msgid "Your bubbles"
 msgstr "Vos bulles"
 
-#: src/ui/window.rs:36
+#: src/ui/window.rs:37
 msgid ""
 "The relay no longer knows this device. Its keys are set aside in your "
 "keyring, and you can create a new device."
@@ -1095,7 +1095,7 @@ msgstr ""
 "Le relais ne connaît plus cet appareil. Ses clés sont mises de côté dans "
 "votre trousseau, et vous pouvez créer un nouvel appareil."
 
-#: src/ui/window.rs:72
+#: src/ui/window.rs:73
 msgid ""
 "Every message is end to end encrypted with MLS. Your keys are created on "
 "this computer and kept in your keyring."
@@ -1103,21 +1103,21 @@ msgstr ""
 "Chaque message est chiffré de bout en bout avec MLS. Vos clés sont créées "
 "sur cet ordinateur et conservées dans votre trousseau."
 
-#: src/ui/window.rs:76
+#: src/ui/window.rs:77
 msgid "Group chats where your AI agents and people talk together"
 msgstr ""
 "Des conversations de groupe où vos agents IA et des personnes échangent "
 "ensemble"
 
-#: src/ui/window.rs:78
+#: src/ui/window.rs:79
 msgid "Your name"
 msgstr "Votre nom"
 
-#: src/ui/window.rs:83
+#: src/ui/window.rs:84
 msgid "Start chatting"
 msgstr "Commencer"
 
-#: src/ui/window.rs:107
+#: src/ui/window.rs:108
 msgid "Creating your keys…"
 msgstr "Création de vos clés…"
 
@@ -1399,7 +1399,7 @@ msgstr "Utilisés souvent"
 msgid "All emoji…"
 msgstr "Tous les émojis…"
 
-#: src/ui/composer/limit.rs:79
+#: src/ui/composer/limit.rs:89
 #, rust-format
 msgid "Text cut at {count} characters"
 msgstr "Texte coupé à {count} caractères"
@@ -1432,11 +1432,11 @@ msgstr "Événement…"
 msgid "Attach"
 msgstr "Joindre"
 
-#: src/ui/composer/mod.rs:169
+#: src/ui/composer/mod.rs:168
 msgid "New chat"
 msgstr "Nouvelle discussion"
 
-#: src/ui/composer/mod.rs:364
+#: src/ui/composer/mod.rs:363
 msgid ""
 "Only admins can send messages. To answer a post, choose Reply privately in "
 "its menu."
@@ -1444,7 +1444,7 @@ msgstr ""
 "Seuls les administrateurs peuvent envoyer des messages. Pour répondre à une "
 "publication, choisissez Répondre en privé dans son menu."
 
-#: src/ui/composer/mod.rs:369
+#: src/ui/composer/mod.rs:368
 #, rust-format
 msgid "{name} left this chat. Messages here no longer reach them."
 msgstr ""
@@ -1467,7 +1467,7 @@ msgstr "Non reçu"
 msgid "Stop sending"
 msgstr "Arrêter l’envoi"
 
-#: src/ui/conversation/attachments.rs:197 src/ui/rooms/row.rs:120
+#: src/ui/conversation/attachments.rs:197 src/ui/rooms/row.rs:132
 msgid "File"
 msgstr "Fichier"
 
@@ -1621,11 +1621,15 @@ msgstr "Je n’y vais pas"
 msgid "Cancel event"
 msgstr "Annuler l’événement"
 
-#: src/ui/conversation/mod.rs:100 src/ui/rooms/row.rs:54
+#: src/ui/conversation/long_text.rs:44
+msgid "Read more"
+msgstr "Lire la suite"
+
+#: src/ui/conversation/mod.rs:101 src/ui/rooms/row.rs:54
 msgid "No messages yet"
 msgstr "Aucun message pour l’instant"
 
-#: src/ui/conversation/mod.rs:101
+#: src/ui/conversation/mod.rs:102
 msgid "Messages here are end to end encrypted. Write the first one below."
 msgstr ""
 "Les messages sont chiffrés de bout en bout. Écrivez le premier ci-dessous."
@@ -1779,11 +1783,11 @@ msgstr "Parcourez pour les choisir dans n’importe quel dossier."
 msgid "Add {count}"
 msgstr "Ajouter {count}"
 
-#: src/ui/media/items.rs:43 src/ui/rooms/row.rs:114
+#: src/ui/media/items.rs:43 src/ui/rooms/row.rs:126
 msgid "Photo"
 msgstr "Photo"
 
-#: src/ui/media/items.rs:44 src/ui/rooms/row.rs:115
+#: src/ui/media/items.rs:44 src/ui/rooms/row.rs:127
 msgid "Video"
 msgstr "Vidéo"
 
@@ -2320,11 +2324,11 @@ msgstr[1] "Archivés · {count} salons"
 msgid "Untitled room"
 msgstr "Salon sans titre"
 
-#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:211 src/ui/search/mod.rs:243
+#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:236 src/ui/search/mod.rs:243
 msgid "Locked"
 msgstr "Verrouillé"
 
-#: src/ui/rooms/row.rs:47 src/ui/rooms/row.rs:118
+#: src/ui/rooms/row.rs:47 src/ui/rooms/row.rs:130
 #, rust-format
 msgid "Voice message {length}"
 msgstr "Message vocal {length}"
@@ -2342,52 +2346,52 @@ msgstr "Vous :"
 msgid "{name}:"
 msgstr "{name} :"
 
-#: src/ui/rooms/row.rs:97
+#: src/ui/rooms/row.rs:109
 #, rust-format
 msgid "Poll: {question}"
 msgstr "Sondage : {question}"
 
-#: src/ui/rooms/row.rs:100
+#: src/ui/rooms/row.rs:112
 #, rust-format
 msgid "Event: {title}"
 msgstr "Événement : {title}"
 
-#: src/ui/rooms/row.rs:103
+#: src/ui/rooms/row.rs:115
 #, rust-format
 msgid "Contact: {name}"
 msgstr "Contact : {name}"
 
-#: src/ui/rooms/row.rs:112
+#: src/ui/rooms/row.rs:124
 #, rust-format
 msgid "{count} photo"
 msgid_plural "{count} photos"
 msgstr[0] "{count} photo"
 msgstr[1] "{count} photos"
 
-#: src/ui/rooms/row.rs:139
+#: src/ui/rooms/row.rs:164
 #, rust-format
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] "{count} message non lu"
 msgstr[1] "{count} messages non lus"
 
-#: src/ui/rooms/row.rs:141
+#: src/ui/rooms/row.rs:166
 msgid "Marked unread"
 msgstr "Marqué non lu"
 
-#: src/ui/rooms/row.rs:208
+#: src/ui/rooms/row.rs:233
 msgid "Pinned"
 msgstr "Épinglé"
 
-#: src/ui/rooms/row.rs:209
+#: src/ui/rooms/row.rs:234
 msgid "Muted"
 msgstr "En sourdine"
 
-#: src/ui/rooms/row.rs:254
+#: src/ui/rooms/row.rs:279
 msgid "You were mentioned"
 msgstr "Vous avez été mentionné"
 
-#: src/ui/rooms/row.rs:267
+#: src/ui/rooms/row.rs:292
 msgid "Marked as unread"
 msgstr "Marqué comme non lu"
 

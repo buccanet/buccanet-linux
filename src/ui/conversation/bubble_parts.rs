@@ -105,7 +105,7 @@ pub fn text(message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Label {
         label.set_selectable(false);
         label.add_css_class("dim-label");
     } else {
-        label.set_markup(&rich_text::markup(&message.text, &mentions(message, context)));
+        super::long_text::fill(&label, message, context, mentions(message, context));
         follow_links(&label, context);
         if (1..=3).contains(&message.large_emoji) {
             label.add_css_class(&format!("large-emoji-{}", message.large_emoji));
