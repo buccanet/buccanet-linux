@@ -2,6 +2,8 @@
 //! the field, or an edit, shown as a banner with Cancel. Each room keeps its own. The field's
 //! own area is built here too.
 
+use std::cell::Cell;
+
 use buccanet_sdk::{ChatMessage, Quote};
 use gtk::prelude::*;
 
@@ -124,6 +126,28 @@ impl Banner {
     }
 }
 
+/// Keeps the cursor in view while the field grows or shrinks with its text. A paste scrolls to
+/// the cursor at once, while the field is still a line tall, and the text view leaves its
+/// adjustment alone while that scroll runs: the field grew with a page one line tall, showing
+/// two lines over blank space. Once the scroll ends, the field is laid out again to take its
+/// real height, and a new height scrolls to the cursor again.
+fn follow_growth(scroller: &gtk::ScrolledWindow, field: &gtk::TextView) {
+    let weak = field.downgrade();
+    scroller.vadjustment().connect_value_changed(move |adjustment| {
+        let Some(field) = weak.upgrade() else { return };
+        if (adjustment.page_size() - f64::from(field.height())).abs() >= 1.0 {
+            field.queue_allocate();
+        }
+    });
+    let (weak, page) = (field.downgrade(), Cell::new(0.0));
+    scroller.vadjustment().connect_changed(move |adjustment| {
+        let Some(field) = weak.upgrade() else { return };
+        if adjustment.page_size() != page.replace(adjustment.page_size()) && field.has_focus() {
+            field.scroll_mark_onscreen(&field.buffer().get_insert());
+        }
+    });
+}
+
 /// The tallest the field grows, in pixels, before its text scrolls.
 const FIELD_MAX_HEIGHT: i32 = 160;
 
@@ -138,6 +162,7 @@ pub fn field_area(field: &gtk::TextView, placeholder: &gtk::Label) -> gtk::Overl
         .child(field)
         .build();
     let area = gtk::Overlay::builder().hexpand(true).child(&scroller).css_classes(["composer-field"]).build();
+    follow_growth(&scroller, field);
     area.add_overlay(placeholder);
     area
 }
