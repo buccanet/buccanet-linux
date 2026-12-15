@@ -36,6 +36,13 @@ impl<T: Clone + PartialEq + 'static> ListMirror<T> {
         self.store.splice(start as u32, removed as u32, &objects);
     }
 
+    /// Binds the row at `position` again, for a row whose widgets change with no change in its
+    /// value.
+    pub fn rebind(&self, position: usize) {
+        let Some(item) = self.items.borrow().get(position).cloned() else { return };
+        self.store.splice(position as u32, 1, &[glib::BoxedAnyObject::new(item)]);
+    }
+
     /// Binds every row again, for labels that change with the clock, such as "Today".
     pub fn refresh_all(&self) {
         let items = self.items.borrow().clone();

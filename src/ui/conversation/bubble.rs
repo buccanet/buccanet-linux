@@ -41,7 +41,7 @@ pub fn spoken_row(row: &Row, context: &RowContext) -> String {
         Row::Day(day) => format::day_label(*day, Day::of(&format::now())),
         Row::Unread => tr("Unread messages"),
         Row::System(message) => system_text(message, context),
-        Row::Message(entry) => super::spoken::spoken(&entry.message),
+        Row::Message(entry) => super::spoken::spoken(&entry.message, super::long_text::folded(&entry.message, context)),
     }
 }
 
@@ -149,7 +149,7 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         meta.set_halign(gtk::Align::End);
         bubble.append(&meta);
     } else {
-        bubble.append(&BubbleBody::new(&parts::text(message, context), &parts::meta(message)));
+        bubble.append(&BubbleBody::new(parts::text(message, context), &parts::meta(message)));
     }
     if message.unsupported {
         bubble.append(&parts::unsupported_note());

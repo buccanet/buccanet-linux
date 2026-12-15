@@ -85,33 +85,42 @@ pub fn quote(quoted: &Quote, context: &Rc<RowContext>) -> gtk::Button {
     button
 }
 
-/// The text with its styles, mentions and links. Text this device could not decrypt, a
-/// deleted message and a type this version does not know read as notices.
-pub fn text(message: &ChatMessage, context: &Rc<RowContext>) -> gtk::Label {
-    let label = gtk::Label::builder()
+/// The text with its styles, mentions and links, in one label or, once a long message is
+/// opened, in consecutive blocks. Text this device could not decrypt, a deleted message and a
+/// type this version does not know read as notices.
+pub fn text(message: &ChatMessage, context: &Rc<RowContext>) -> Vec<gtk::Label> {
+    if message.deleted || message.unreadable {
+        let label = text_label();
+        label.set_selectable(false);
+        if message.deleted {
+            label.set_label(&tr("This message was deleted"));
+            label.add_css_class("deleted-note");
+        } else {
+            label.set_label(&message.text);
+            label.add_css_class("dim-label");
+        }
+        return vec![label];
+    }
+    let labels = super::long_text::labels(message, context, &mentions(message, context));
+    for label in &labels {
+        follow_links(label, context);
+        if (1..=3).contains(&message.large_emoji) {
+            label.add_css_class(&format!("large-emoji-{}", message.large_emoji));
+        }
+    }
+    labels
+}
+
+/// A label for a bubble's text, wrapping inside a long word when it must.
+pub fn text_label() -> gtk::Label {
+    gtk::Label::builder()
         .xalign(0.0)
         .wrap(true)
         .wrap_mode(gtk::pango::WrapMode::WordChar)
         .max_width_chars(LINE_MAX_CHARS)
         .selectable(true)
         .css_classes(["body"])
-        .build();
-    if message.deleted {
-        label.set_label(&tr("This message was deleted"));
-        label.set_selectable(false);
-        label.add_css_class("deleted-note");
-    } else if message.unreadable {
-        label.set_label(&message.text);
-        label.set_selectable(false);
-        label.add_css_class("dim-label");
-    } else {
-        super::long_text::fill(&label, message, context, mentions(message, context));
-        follow_links(&label, context);
-        if (1..=3).contains(&message.large_emoji) {
-            label.add_css_class(&format!("large-emoji-{}", message.large_emoji));
-        }
-    }
-    label
+        .build()
 }
 
 fn mentions(message: &ChatMessage, context: &RowContext) -> Vec<Mention> {

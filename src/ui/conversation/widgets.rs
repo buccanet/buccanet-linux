@@ -30,7 +30,7 @@ pub fn factory(context: &Rc<RowContext>) -> gtk::SignalListItemFactory {
         match &row {
             Row::Message(entry) => {
                 item.set_focusable(true);
-                item.set_accessible_label(&super::spoken::spoken(&entry.message));
+                item.set_accessible_label(&super::spoken::spoken(&entry.message, super::long_text::folded(&entry.message, &context)));
                 slot.set_widget_name(&entry.message.id);
             }
             other => {

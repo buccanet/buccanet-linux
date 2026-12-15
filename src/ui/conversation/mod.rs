@@ -66,6 +66,8 @@ struct State {
     highlight: Option<String>,
     /// The messages selected, while the person selects.
     selection: Option<BTreeSet<String>>,
+    /// Where the view stays while an opened long message grows below its top.
+    hold: Option<f64>,
 }
 
 pub struct Conversation {

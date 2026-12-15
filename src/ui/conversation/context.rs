@@ -91,6 +91,8 @@ pub enum RowEvent {
     },
     /// Open the direct chat with a person, by person id.
     MessagePerson(String),
+    /// Read more on a folded long message, by id: its row shows the whole text.
+    Unfold(String),
 }
 
 pub type Sink = Rc<dyn Fn(RowEvent)>;

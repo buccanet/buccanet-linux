@@ -81,6 +81,7 @@ pub fn on_row_event(chat: &Rc<Chat>, event: RowEvent) {
         RowEvent::Everyone => dialogs::people(chat),
         RowEvent::AddSharedContact { message, button } => super::share_contact::add(chat, &message, &button),
         RowEvent::MessagePerson(person) => super::contacts::open_direct(chat, person),
+        RowEvent::Unfold(id) => chat.conversation.unfold(&id),
         RowEvent::Vote { .. }
         | RowEvent::ClosePoll(_)
         | RowEvent::PollVoters(_)

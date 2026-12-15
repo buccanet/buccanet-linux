@@ -137,15 +137,19 @@ fn one_line(text: &str) -> String {
     crate::ui::rich_text::plain(text).split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// The start of a text on one line, cut at `GLIMPSE_MAX_CHARS` with an ellipsis, so the label
-/// and what a screen reader says hold the start of a long message only.
+/// The first line of a text that has words, cut at `GLIMPSE_MAX_CHARS`, with an ellipsis when
+/// more follows, in that line or in the next ones. The label and what a screen reader says then
+/// hold the start of a long message only.
 fn glimpse(text: &str) -> String {
+    let mut lines = text.lines().skip_while(|line| line.trim().is_empty());
+    let first = lines.next().unwrap_or_default();
+    let more_lines = lines.any(|line| !line.trim().is_empty());
     // Style markers and spaces drop out of the line, so a little more than the glimpse is read.
-    let read = text.char_indices().nth(GLIMPSE_MAX_CHARS * 2).map_or(text, |(at, _)| &text[..at]);
+    let read = first.char_indices().nth(GLIMPSE_MAX_CHARS * 2).map_or(first, |(at, _)| &first[..at]);
     let line = one_line(read);
     match line.char_indices().nth(GLIMPSE_MAX_CHARS) {
         Some((at, _)) => format!("{}…", line[..at].trim_end()),
-        None if read.len() < text.len() => format!("{line}…"),
+        None if more_lines || read.len() < first.len() => format!("{line}…"),
         None => line,
     }
 }
@@ -325,7 +329,7 @@ mod tests {
     #[test]
     fn a_group_names_the_author_by_first_name() {
         let shown = preview(&room(None, Some(("Ada Lovelace", false)), None), None, "me");
-        assert_eq!((shown.prefix.as_deref(), shown.text.as_str()), (Some("Ada:"), "Hello there"));
+        assert_eq!((shown.prefix.as_deref(), shown.text.as_str()), (Some("Ada:"), "Hello…"));
     }
 
     #[test]
@@ -337,14 +341,15 @@ mod tests {
     #[test]
     fn a_draft_takes_the_place_of_the_newest_message() {
         let shown = preview(&room(None, Some(("Ada", false)), Some("half\nwritten")), None, "me");
-        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half written".into(), draft: true, ..Preview::default() });
+        assert_eq!(shown, Preview { prefix: Some("Draft:".into()), text: "half…".into(), draft: true, ..Preview::default() });
     }
 
     #[test]
-    fn a_long_message_previews_as_one_line_cut_short() {
+    fn a_long_message_previews_as_its_first_line_cut_short() {
         let unbroken = glimpse(&"e".repeat(16_000));
         assert_eq!((unbroken.chars().count(), unbroken.ends_with('…')), (GLIMPSE_MAX_CHARS + 1, true));
-        assert_eq!(glimpse("\n  \nfirst *line*\nsecond"), "first line second");
+        assert_eq!(glimpse("\n  \nfirst *line*\nsecond"), "first line…");
+        assert_eq!(glimpse("only line\n\n"), "only line");
         let accents = glimpse(&"é".repeat(150));
         assert_eq!(accents.chars().count(), GLIMPSE_MAX_CHARS + 1);
         assert_eq!(glimpse("short"), "short");

@@ -2,11 +2,18 @@
 //! bottom while a jump left newer messages out, reading at the bottom, and the button back to the
 //! newest message with the count of those below.
 
+use std::cell::Cell;
 use std::rc::Rc;
 
+use gtk::glib;
 use gtk::prelude::*;
 
+use super::timeline::Row;
 use super::{Conversation, NEAR_EDGE};
+
+/// How many frames the view holds its place after a long message opens: the frame that lays
+/// the row out, and the one after, where the list settles.
+const HOLD_FRAMES: u32 = 3;
 
 impl Conversation {
     pub(super) fn follow_scrolling(self: &Rc<Self>, jump_button: &gtk::Button) {
@@ -16,16 +23,19 @@ impl Conversation {
                 conversation.scrolled();
             }
         });
-        // A reader at the bottom stays there while rows come in or settle to their real height.
+        // A reader at the bottom stays there while rows come in or settle to their real height,
+        // and an opened long message grows downward from where its top was.
         let weak = Rc::downgrade(self);
         self.scroller.vadjustment().connect_changed(move |adjustment| {
             let Some(conversation) = weak.upgrade() else { return };
-            let pinned = {
+            let (hold, pinned) = {
                 let state = conversation.state.borrow();
-                state.settled && state.at_bottom
+                (state.hold, state.settled && state.at_bottom)
             };
-            if pinned {
-                adjustment.set_value(adjustment.upper() - adjustment.page_size());
+            match hold {
+                Some(value) => adjustment.set_value(value),
+                None if pinned => adjustment.set_value(adjustment.upper() - adjustment.page_size()),
+                None => {}
             }
         });
         let weak = Rc::downgrade(self);
@@ -33,6 +43,30 @@ impl Conversation {
             if let Some(conversation) = weak.upgrade() {
                 conversation.go_to_latest();
             }
+        });
+    }
+
+    /// Shows the whole text of a folded message in its row. The view keeps its place through the
+    /// next frames, so the message grows below the top the person was reading from.
+    pub fn unfold(self: &Rc<Self>, id: &str) {
+        let position = self.rows.items().iter().position(|row| matches!(row, Row::Message(entry) if entry.message.id == id));
+        let Some(position) = position else { return };
+        {
+            let mut state = self.state.borrow_mut();
+            state.hold = Some(self.scroller.vadjustment().value());
+            state.at_bottom = false;
+        }
+        self.rows.rebind(position);
+        let (weak, frames) = (Rc::downgrade(self), Cell::new(0));
+        self.scroller.add_tick_callback(move |_, _| {
+            frames.set(frames.get() + 1);
+            if frames.get() < HOLD_FRAMES {
+                return glib::ControlFlow::Continue;
+            }
+            if let Some(conversation) = weak.upgrade() {
+                conversation.state.borrow_mut().hold = None;
+            }
+            glib::ControlFlow::Break
         });
     }
 

@@ -1,4 +1,5 @@
-//! The inside of a bubble: the text, and the time with the ticks at its bottom end. The
+//! The inside of a bubble: the text, in one label or in the blocks of an opened long message
+//! stacked with no gap, and the time with the ticks at its bottom end. The
 //! metadata shares the last line of text when the rendered line leaves room for it, and takes a
 //! line of its own otherwise, so it never covers the text and never changes the bubble's width.
 //!
@@ -18,7 +19,7 @@ mod imp {
 
     #[derive(Default)]
     pub struct BubbleBody {
-        pub text: OnceCell<gtk::Label>,
+        pub text: OnceCell<Vec<gtk::Label>>,
         pub meta: OnceCell<gtk::Widget>,
         /// The text's layouts measured last, so a resize lays the text out once more, not at
         /// every measure.
@@ -68,7 +69,7 @@ mod imp {
                 // The text wraps between any two characters, so a bubble could go as narrow as
                 // its metadata; it stops at a few words' width, where a long text still lays
                 // out in a few lines' time.
-                let narrowest = natural.min(chars_width(self.text.get().expect("text set"), LINE_MIN_CHARS));
+                let narrowest = natural.min(chars_width(self.first_text(), LINE_MIN_CHARS));
                 return (meta_min.max(narrowest), natural, -1, -1);
             }
             // A bubble is never laid out wider than its natural width, whatever its row offers.
@@ -82,11 +83,15 @@ mod imp {
         }
 
         fn size_allocate(&self, width: i32, height: i32, _baseline: i32) {
-            let (text, meta) = (self.text.get().expect("text set"), self.meta.get().expect("meta set"));
-            let text_height = self.wrapped_at(width).height;
+            let (texts, meta) = (self.text.get().expect("text set"), self.meta.get().expect("meta set"));
+            let wrapped = self.wrapped_at(width);
             let (meta_width, meta_height) =
                 (meta.measure(gtk::Orientation::Horizontal, -1).1, meta.measure(gtk::Orientation::Vertical, -1).1);
-            text.size_allocate(&gtk::Allocation::new(0, 0, width, text_height), -1);
+            let mut top = 0;
+            for (text, block_height) in texts.iter().zip(wrapped.heights.iter()) {
+                text.size_allocate(&gtk::Allocation::new(0, top, width, *block_height), -1);
+                top += block_height;
+            }
             let meta_box = gtk::Allocation::new(width - meta_width, height - meta_height, meta_width, meta_height);
             meta.size_allocate(&meta_box, -1);
         }
@@ -96,30 +101,36 @@ mod imp {
         /// The width the bubble asks for: one line of text keeps the metadata beside it, longer
         /// text wraps at the label's own width.
         fn natural_width(&self) -> i32 {
-            let text = self.text.get().expect("text set");
-            let wrapped = self.with_sizes(|sizes| *sizes.natural.get_or_insert_with(|| Wrapped::at(text, line_max_width(text))));
+            let texts = self.text.get().expect("text set");
+            let max = line_max_width(self.first_text());
+            let wrapped = self.with_sizes(|sizes| sizes.natural.get_or_insert_with(|| Wrapped::at(texts, max)).clone());
             let meta_nat = self.meta.get().expect("meta set").measure(gtk::Orientation::Horizontal, -1).1;
             let natural = if wrapped.lines == 1 { wrapped.last + meta_nat } else { wrapped.width };
             natural.max(wrapped.width).max(meta_nat)
         }
 
         fn wrapped_at(&self, width: i32) -> Wrapped {
-            let text = self.text.get().expect("text set");
+            let texts = self.text.get().expect("text set");
             self.with_sizes(|sizes| {
                 if let Some((_, wrapped)) = sizes.at.iter().find(|(at, _)| *at == width) {
-                    return *wrapped;
+                    return wrapped.clone();
                 }
-                let wrapped = Wrapped::at(text, width);
+                let wrapped = Wrapped::at(texts, width);
                 if sizes.at.len() == WIDTHS_KEPT {
                     sizes.at.remove(0);
                 }
-                sizes.at.push((width, wrapped));
+                sizes.at.push((width, wrapped.clone()));
                 wrapped
             })
         }
 
+        /// The first label, whose font every block shares.
+        fn first_text(&self) -> &gtk::Label {
+            self.text.get().and_then(|texts| texts.first()).expect("text set")
+        }
+
         fn with_sizes<T>(&self, measure: impl FnOnce(&mut Sizes) -> T) -> T {
-            let font = self.text.get().expect("text set").pango_context().serial();
+            let font = self.first_text().pango_context().serial();
             let mut sizes = self.sizes.borrow_mut();
             if sizes.font != font {
                 *sizes = Sizes { font, ..Sizes::default() };
@@ -139,26 +150,35 @@ mod imp {
         pixels_ceil(metrics.approximate_char_width().max(metrics.approximate_digit_width()) * count)
     }
 
-    /// The text laid out at a width.
-    #[derive(Clone, Copy)]
+    /// The text laid out at a width, all its blocks together.
+    #[derive(Clone)]
     struct Wrapped {
         width: i32,
         height: i32,
         lines: i32,
         /// The width of the last line, where the metadata may sit.
         last: i32,
+        /// The height of each block, in order.
+        heights: Vec<i32>,
     }
 
     impl Wrapped {
-        fn at(text: &gtk::Label, width: i32) -> Self {
-            // A copy of the label's own layout, with its styles: bold and code text run wider.
-            let layout = text.layout().copy();
-            layout.set_wrap(text.wrap_mode());
-            layout.set_width(width * pango::SCALE);
-            let (layout_width, layout_height) = layout.size();
-            let lines = layout.line_count();
-            let last = layout.line_readonly(lines - 1).map_or(0, |line| line.pixel_extents().1.width());
-            Self { width: pixels_ceil(layout_width), height: pixels_ceil(layout_height), lines, last }
+        fn at(texts: &[gtk::Label], width: i32) -> Self {
+            let mut wrapped = Self { width: 0, height: 0, lines: 0, last: 0, heights: Vec::with_capacity(texts.len()) };
+            for text in texts {
+                // A copy of the label's own layout, with its styles: bold and code text run wider.
+                let layout = text.layout().copy();
+                layout.set_wrap(text.wrap_mode());
+                layout.set_width(width * pango::SCALE);
+                let (layout_width, layout_height) = layout.size();
+                let lines = layout.line_count();
+                wrapped.width = wrapped.width.max(pixels_ceil(layout_width));
+                wrapped.heights.push(pixels_ceil(layout_height));
+                wrapped.height += pixels_ceil(layout_height);
+                wrapped.lines += lines;
+                wrapped.last = layout.line_readonly(lines - 1).map_or(0, |line| line.pixel_extents().1.width());
+            }
+            wrapped
         }
     }
 
@@ -172,19 +192,21 @@ glib::wrapper! {
 }
 
 impl BubbleBody {
-    pub fn new(text: &gtk::Label, meta: &impl IsA<gtk::Widget>) -> Self {
+    pub fn new(texts: Vec<gtk::Label>, meta: &impl IsA<gtk::Widget>) -> Self {
         let body: Self = glib::Object::new();
-        text.set_parent(&body);
+        for text in &texts {
+            text.set_parent(&body);
+            // New words are measured again.
+            let weak = body.downgrade();
+            text.connect_label_notify(move |_| {
+                if let Some(body) = weak.upgrade() {
+                    body.imp().sizes.take();
+                }
+            });
+        }
         meta.set_parent(&body);
-        body.imp().text.set(text.clone()).expect("text set once");
+        body.imp().text.set(texts).expect("text set once");
         body.imp().meta.set(meta.clone().upcast()).expect("meta set once");
-        // New words, as when Read more opens the whole text, are measured again.
-        let weak = body.downgrade();
-        text.connect_label_notify(move |_| {
-            if let Some(body) = weak.upgrade() {
-                body.imp().sizes.take();
-            }
-        });
         body
     }
 }

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 10:30+0200\n"
+"POT-Creation-Date: 2026-12-15 11:12+0200\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -709,7 +709,7 @@ msgstr[1] ""
 msgid "Every message"
 msgstr ""
 
-#: src/ui/notification_levels.rs:23 src/ui/rooms/row.rs:235
+#: src/ui/notification_levels.rs:23 src/ui/rooms/row.rs:239
 msgid "Mentions only"
 msgstr ""
 
@@ -1180,11 +1180,11 @@ msgstr ""
 msgid "More reactions"
 msgstr ""
 
-#: src/ui/acting/mod.rs:122
+#: src/ui/acting/mod.rs:123
 msgid "Open the attachment once so this computer holds it, then forward it."
 msgstr ""
 
-#: src/ui/acting/mod.rs:157 src/ui/media/viewer.rs:336
+#: src/ui/acting/mod.rs:158 src/ui/media/viewer.rs:336
 msgid "Copied"
 msgstr ""
 
@@ -1219,7 +1219,7 @@ msgstr ""
 
 #: src/ui/acting/reactions_sheet.rs:107 src/ui/composer/context.rs:25
 #: src/ui/composer/context.rs:46 src/ui/conversation/bubble_parts.rs:57
-#: src/ui/conversation/spoken.rs:11 src/ui/room_info/details.rs:134
+#: src/ui/conversation/spoken.rs:13 src/ui/room_info/details.rs:134
 msgid "You"
 msgstr ""
 
@@ -1256,7 +1256,7 @@ msgstr ""
 msgid "Read {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:227
+#: src/ui/acting/sheets.rs:95 src/ui/conversation/bubble_parts.rs:236
 msgid "Read"
 msgstr ""
 
@@ -1265,7 +1265,7 @@ msgstr ""
 msgid "Delivered {when}"
 msgstr ""
 
-#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:226
+#: src/ui/acting/sheets.rs:101 src/ui/conversation/bubble_parts.rs:235
 msgid "Delivered"
 msgstr ""
 
@@ -1415,52 +1415,52 @@ msgid "{name} · {room}"
 msgstr ""
 
 #: src/ui/conversation/bubble_parts.rs:64
-#: src/ui/conversation/bubble_parts.rs:100 src/ui/conversation/spoken.rs:13
+#: src/ui/conversation/bubble_parts.rs:96 src/ui/conversation/spoken.rs:16
 #: src/ui/rooms/row.rs:68
 msgid "This message was deleted"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:189
+#: src/ui/conversation/bubble_parts.rs:198
 msgid "Update Buccanet to see this message"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:200
+#: src/ui/conversation/bubble_parts.rs:209
 msgid "Starred"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:203
+#: src/ui/conversation/bubble_parts.rs:212
 msgid "Disappears"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:206 src/ui/conversation/spoken.rs:16
+#: src/ui/conversation/bubble_parts.rs:215 src/ui/conversation/spoken.rs:22
 msgid "Edited"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:224
+#: src/ui/conversation/bubble_parts.rs:233
 msgid "Sending"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:225
+#: src/ui/conversation/bubble_parts.rs:234
 msgid "Sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:228
-#: src/ui/conversation/bubble_parts.rs:286
+#: src/ui/conversation/bubble_parts.rs:237
+#: src/ui/conversation/bubble_parts.rs:295
 msgid "Not sent"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:254
+#: src/ui/conversation/bubble_parts.rs:263
 #, rust-format
 msgid "{count} more reaction"
 msgid_plural "{count} more reactions"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/conversation/bubble_parts.rs:290
+#: src/ui/conversation/bubble_parts.rs:299
 msgid "Retry"
 msgstr ""
 
-#: src/ui/conversation/bubble_parts.rs:290
+#: src/ui/conversation/bubble_parts.rs:299
 msgid "Discard"
 msgstr ""
 
@@ -1555,24 +1555,24 @@ msgstr ""
 msgid "Cancel event"
 msgstr ""
 
-#: src/ui/conversation/long_text.rs:44
+#: src/ui/conversation/long_text.rs:96 src/ui/conversation/long_text.rs:113
 msgid "Read more"
 msgstr ""
 
-#: src/ui/conversation/mod.rs:101 src/ui/rooms/row.rs:54
+#: src/ui/conversation/mod.rs:103 src/ui/rooms/row.rs:54
 msgid "No messages yet"
 msgstr ""
 
-#: src/ui/conversation/mod.rs:102
+#: src/ui/conversation/mod.rs:104
 msgid "Messages here are end to end encrypted. Write the first one below."
 msgstr ""
 
-#: src/ui/conversation/spoken.rs:14
+#: src/ui/conversation/spoken.rs:20
 #, rust-format
 msgid "{author} at {time}: {said}"
 msgstr ""
 
-#: src/ui/conversation/spoken.rs:20
+#: src/ui/conversation/spoken.rs:26
 #, rust-format
 msgid "Reactions: {list}"
 msgstr ""
@@ -2239,7 +2239,7 @@ msgstr[1] ""
 msgid "Untitled room"
 msgstr ""
 
-#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:236 src/ui/search/mod.rs:243
+#: src/ui/rooms/row.rs:44 src/ui/rooms/row.rs:240 src/ui/search/mod.rs:243
 msgid "Locked"
 msgstr ""
 
@@ -2283,30 +2283,30 @@ msgid_plural "{count} photos"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:164
+#: src/ui/rooms/row.rs:168
 #, rust-format
 msgid "{count} unread message"
 msgid_plural "{count} unread messages"
 msgstr[0] ""
 msgstr[1] ""
 
-#: src/ui/rooms/row.rs:166
+#: src/ui/rooms/row.rs:170
 msgid "Marked unread"
 msgstr ""
 
-#: src/ui/rooms/row.rs:233
+#: src/ui/rooms/row.rs:237
 msgid "Pinned"
 msgstr ""
 
-#: src/ui/rooms/row.rs:234
+#: src/ui/rooms/row.rs:238
 msgid "Muted"
 msgstr ""
 
-#: src/ui/rooms/row.rs:279
+#: src/ui/rooms/row.rs:283
 msgid "You were mentioned"
 msgstr ""
 
-#: src/ui/rooms/row.rs:292
+#: src/ui/rooms/row.rs:296
 msgid "Marked as unread"
 msgstr ""
 
