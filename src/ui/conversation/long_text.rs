@@ -1,8 +1,8 @@
 //! A long message folds to its first stretch, as WhatsApp does: about 30 lines or 2,000
 //! characters, whichever comes first, then a Read more link that opens it in place. An opened
-//! message lays out in consecutive blocks of up to 1,000 characters, one label each, as Pango
-//! shapes the rest of a paragraph again for every line it breaks: a paragraph of 16,000
-//! characters with no space took half a second at each resize.
+//! message lays out in consecutive blocks, one label each, cut at its own line breaks and inside
+//! runs with no line break opportunity: Pango shapes the rest of such a run again for every
+//! line it breaks, and 16,000 characters with no space took half a second at each resize.
 
 use std::rc::Rc;
 
@@ -20,9 +20,9 @@ const PREVIEW_MAX_CHARS: usize = 2000;
 const PREVIEW_MAX_LINES: usize = 30;
 /// How far back from the cut a space is looked for, so the last word shows whole.
 const WORD_BACKOFF_CHARS: usize = 80;
-/// The most characters one block of an opened message holds.
+/// The most characters the lines joined in one block of an opened message hold.
 const BLOCK_MAX_CHARS: usize = 1000;
-/// The most characters a block holds when its text runs with no space.
+/// The longest run with no line break opportunity a block holds.
 const RUN_MAX_CHARS: usize = 500;
 const READ_MORE_HREF: &str = "buccanet-read-more:";
 
@@ -46,41 +46,55 @@ fn outside_links(text: &str, cut: usize) -> usize {
     links::find(text).into_iter().find(|link| link.start < cut && cut < link.end).map_or(cut, |link| link.start)
 }
 
-/// The text in consecutive blocks that read as the whole text once stacked.
+/// The text in consecutive blocks that read as the whole text once stacked. Lines join into
+/// blocks of up to `BLOCK_MAX_CHARS`, which end only at the text's own line breaks, the next
+/// block's start standing for the break; a longer line is a block of its own. A run with no
+/// line break opportunity longer than `RUN_MAX_CHARS`, where Pango works hardest, is cut between
+/// two graphemes every `RUN_MAX_CHARS`.
 pub fn blocks(text: &str) -> Vec<&str> {
-    let mut blocks = Vec::new();
-    let mut rest = text;
-    while let Some((end, next)) = block_end(rest) {
-        blocks.push(&rest[..end]);
-        rest = &rest[next..];
+    if text.chars().nth(RUN_MAX_CHARS).is_none() {
+        return vec![text];
     }
-    blocks.push(rest);
+    let mut blocks = Vec::new();
+    let (mut start, mut held) = (0, 0);
+    let mut line_start = 0;
+    for line in text.split('\n') {
+        let length = line.chars().count();
+        if held > 0 && held + length > BLOCK_MAX_CHARS {
+            blocks.push(&text[start..line_start - 1]);
+            (start, held) = (line_start, 0);
+        }
+        held += length + 1;
+        for cut in run_cuts(line) {
+            blocks.push(&text[start..line_start + cut]);
+            (start, held) = (line_start + cut, line[cut..].chars().count() + 1);
+        }
+        line_start += line.len() + 1;
+    }
+    blocks.push(&text[start..]);
     blocks
 }
 
-/// Where the first block of `rest` ends and the next one starts, or `None` when `rest` is one
-/// block. A block of words holds up to `BLOCK_MAX_CHARS` and ends at a line break, which the
-/// next block's start stands for, else after a space outside a link. A run with no space, the
-/// hardest for Pango, ends between two graphemes after `RUN_MAX_CHARS`.
-fn block_end(rest: &str) -> Option<(usize, usize)> {
-    let words_limit = rest.char_indices().nth(BLOCK_MAX_CHARS).map(|(at, _)| at);
-    let window = &rest[..words_limit.unwrap_or(rest.len())];
-    if words_limit.is_some() {
-        if let Some(line_end) = window.rfind('\n').filter(|at| *at > 0) {
-            return Some((line_end, line_end + 1));
+/// Where a line is cut inside its runs with no line break opportunity, by byte offset.
+fn run_cuts(line: &str) -> Vec<usize> {
+    let mut cuts = Vec::new();
+    let mut run_start = 0;
+    for (at, _) in unicode_linebreak::linebreaks(line) {
+        let run = &line[run_start..at];
+        if run.chars().nth(RUN_MAX_CHARS).is_some() {
+            let mut since = 0;
+            for (offset, grapheme) in run.grapheme_indices(true) {
+                let count = grapheme.chars().count();
+                if since > 0 && since + count > RUN_MAX_CHARS {
+                    cuts.push(run_start + offset);
+                    since = 0;
+                }
+                since += count;
+            }
         }
-        let after_space = window.rfind(char::is_whitespace).map(|at| at + 1).filter(|at| outside_links(rest, *at) == *at);
-        if let Some(cut) = after_space {
-            return Some((cut, cut));
-        }
-    } else if window.contains(char::is_whitespace) {
-        return None;
+        run_start = at;
     }
-    let run_limit = rest.char_indices().nth(RUN_MAX_CHARS)?.0;
-    // The last grapheme boundary within the run's limit, which may be the limit itself.
-    let starts = rest.grapheme_indices(true).map(|(at, _)| at).chain([rest.len()]);
-    let cut = starts.take_while(|at| *at <= run_limit).filter(|at| *at > 0).last().unwrap_or(run_limit);
-    Some((cut, cut))
+    cuts
 }
 
 /// What a folded bubble shows of its message, or `None` when the bubble shows it whole.
@@ -152,31 +166,50 @@ mod tests {
         assert_eq!(preview(&text), Some("a".repeat(1_990).as_str()));
     }
 
+    /// The blocks put back together: each follows the one before directly, after a cut in a
+    /// run, or after a line break of the text.
+    fn rebuilt(text: &str, pieces: &[&str]) -> String {
+        let mut out = String::new();
+        let mut end = 0;
+        for piece in pieces {
+            let at = piece.as_ptr() as usize - text.as_ptr() as usize;
+            out.push_str(&text[end..at]);
+            assert!(text[end..at].is_empty() || &text[end..at] == "\n", "only a line break between blocks");
+            out.push_str(piece);
+            end = at + piece.len();
+        }
+        out
+    }
+
     #[test]
     fn blocks_stack_back_into_the_whole_text() {
         let unbroken = "e".repeat(16_000);
         let pieces = blocks(&unbroken);
         assert_eq!(pieces.len(), 32);
-        assert!(pieces.iter().all(|piece| piece.chars().count() <= RUN_MAX_CHARS));
-        assert_eq!(pieces.concat(), unbroken);
+        assert_eq!(rebuilt(&unbroken, &pieces), unbroken);
         let words = "lorem ipsum ".repeat(1_400);
-        let pieces = blocks(&words);
-        assert!(pieces.iter().all(|piece| piece.chars().count() <= BLOCK_MAX_CHARS && piece.ends_with(' ')));
-        assert_eq!(pieces.concat(), words);
+        assert_eq!(blocks(&words), vec![words.as_str()]);
         let lines = "a line of text\n".repeat(200);
-        assert_eq!(blocks(&lines).join("\n"), lines);
+        let pieces = blocks(&lines);
+        assert!(pieces.len() > 1 && pieces.iter().all(|piece| piece.chars().count() <= BLOCK_MAX_CHARS));
+        assert_eq!(rebuilt(&lines, &pieces), lines);
         assert_eq!(blocks("short"), vec!["short"]);
-        let spaced = format!("{} end", "w".repeat(900));
-        assert_eq!(blocks(&spaced), vec![spaced.as_str()]);
+        let mixed = format!("see {} then words", "f".repeat(1_200));
+        let pieces = blocks(&mixed);
+        assert_eq!(pieces.len(), 3);
+        assert_eq!(rebuilt(&mixed, &pieces), mixed);
     }
 
     #[test]
     fn a_block_keeps_a_grapheme_whole() {
-        // A family emoji is one grapheme of seven characters.
-        let family = "👨‍👩‍👧‍👦";
-        let text = family.repeat(400);
+        // A letter with a combining accent is one grapheme of two characters, with no line
+        // break opportunity between two of them.
+        let accented = "e\u{301}";
+        let text = accented.repeat(1_400);
         let pieces = blocks(&text);
-        assert!(pieces.iter().all(|piece| piece.chars().count() % family.chars().count() == 0));
-        assert_eq!(pieces.concat(), text);
+        assert!(pieces.len() > 1 && pieces.iter().all(|piece| piece.chars().count().is_multiple_of(2)));
+        assert_eq!(rebuilt(&text, &pieces), text);
+        // Emoji may break between any two, so they need no cut.
+        assert_eq!(blocks(&"👨‍👩‍👧‍👦".repeat(400)).len(), 1);
     }
 }

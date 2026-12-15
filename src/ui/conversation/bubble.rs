@@ -149,7 +149,8 @@ fn bubble(entry: &Entry, context: &Rc<RowContext>) -> gtk::Box {
         meta.set_halign(gtk::Align::End);
         bubble.append(&meta);
     } else {
-        bubble.append(&BubbleBody::new(parts::text(message, context), &parts::meta(message)));
+        let sizes = context.text_sizes(message, super::long_text::folded(message, context).is_some());
+        bubble.append(&BubbleBody::new(parts::text(message, context), &parts::meta(message), sizes));
     }
     if message.unsupported {
         bubble.append(&parts::unsupported_note());

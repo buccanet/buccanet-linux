@@ -7,6 +7,9 @@
 //! wrapping label works out its minimum width by breaking after every character, and Pango
 //! shapes what is left of a paragraph again for each line, so a long message took seconds.
 
+use std::cell::RefCell;
+use std::rc::Rc;
+
 use gtk::glib;
 use gtk::pango;
 use gtk::prelude::*;
@@ -14,6 +17,7 @@ use gtk::subclass::prelude::*;
 
 mod imp {
     use std::cell::{OnceCell, RefCell};
+    use std::rc::Rc;
 
     use super::*;
 
@@ -22,22 +26,24 @@ mod imp {
         pub text: OnceCell<Vec<gtk::Label>>,
         pub meta: OnceCell<gtk::Widget>,
         /// The text's layouts measured last, so a resize lays the text out once more, not at
-        /// every measure.
-        pub sizes: RefCell<Sizes>,
+        /// every measure. They outlive the widget: the list builds a row again as it scrolls.
+        pub sizes: OnceCell<Rc<RefCell<Sizes>>>,
     }
 
-    /// Measures of the text, valid while its words and its font stay the same.
+    /// Measures of a message's text, valid while its words and its font stay the same.
     #[derive(Default)]
     pub struct Sizes {
-        /// The serial of the label's Pango context, which changes with the font.
-        font: u32,
+        /// The label's font as Pango describes it, with the screen's resolution: a new text size
+        /// measures again.
+        font: String,
         natural: Option<Wrapped>,
         /// The last few widths, newest last: a resize measures at more than one.
         at: Vec<(i32, Wrapped)>,
     }
 
-    /// How many widths a bubble keeps its text's layout for.
-    const WIDTHS_KEPT: usize = 4;
+    /// How many widths a bubble keeps its text's layout for: a resize measures at the new width,
+    /// the narrowest and a few in between, and going back and forth reuses them.
+    const WIDTHS_KEPT: usize = 8;
     /// The fewest characters a line of a bubble holds, however narrow the window.
     const LINE_MIN_CHARS: i32 = 20;
 
@@ -130,13 +136,19 @@ mod imp {
         }
 
         fn with_sizes<T>(&self, measure: impl FnOnce(&mut Sizes) -> T) -> T {
-            let font = self.first_text().pango_context().serial();
-            let mut sizes = self.sizes.borrow_mut();
+            let font = font_key(self.first_text());
+            let mut sizes = self.sizes.get().expect("sizes set").borrow_mut();
             if sizes.font != font {
                 *sizes = Sizes { font, ..Sizes::default() };
             }
             measure(&mut sizes)
         }
+    }
+
+    fn font_key(text: &gtk::Label) -> String {
+        let font = text.pango_context().font_description().map(|font| font.to_string()).unwrap_or_default();
+        let dpi = gtk::Settings::default().map_or(0, |settings| settings.gtk_xft_dpi());
+        format!("{font} at {dpi}")
     }
 
     /// The widest a line runs: the label's longest line in characters, at its font's width.
@@ -191,21 +203,25 @@ glib::wrapper! {
     pub struct BubbleBody(ObjectSubclass<imp::BubbleBody>) @extends gtk::Widget, @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
+pub use imp::Sizes as TextSizes;
+
 impl BubbleBody {
-    pub fn new(texts: Vec<gtk::Label>, meta: &impl IsA<gtk::Widget>) -> Self {
+    /// `sizes` holds what was measured of the same text before, by another widget of its row.
+    pub fn new(texts: Vec<gtk::Label>, meta: &impl IsA<gtk::Widget>, sizes: Rc<RefCell<TextSizes>>) -> Self {
         let body: Self = glib::Object::new();
         for text in &texts {
             text.set_parent(&body);
             // New words are measured again.
             let weak = body.downgrade();
             text.connect_label_notify(move |_| {
-                if let Some(body) = weak.upgrade() {
-                    body.imp().sizes.take();
+                if let Some(sizes) = weak.upgrade().and_then(|body| body.imp().sizes.get().cloned()) {
+                    sizes.take();
                 }
             });
         }
         meta.set_parent(&body);
         body.imp().text.set(texts).expect("text set once");
+        body.imp().sizes.get_or_init(|| sizes);
         body.imp().meta.set(meta.clone().upcast()).expect("meta set once");
         body
     }

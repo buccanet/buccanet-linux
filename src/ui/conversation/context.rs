@@ -3,11 +3,12 @@
 //! they report what the person did as a `RowEvent` and the chat acts on it.
 
 use std::cell::RefCell;
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::rc::Rc;
 
 use buccanet_sdk::{ChatMessage, Client, MemberInfo, RsvpAnswer};
 
+use super::bubble_body::TextSizes;
 use crate::ui::media::cache::MediaCache;
 
 /// What the person did on a row.
@@ -107,6 +108,9 @@ pub struct RowContext {
     pub contacts: RefCell<HashSet<String>>,
     /// The long messages the person opened with Read more, by id.
     pub expanded: RefCell<HashSet<String>>,
+    /// What was measured of each message's text, by `sizes_key`, kept while the list builds
+    /// rows again.
+    pub text_sizes: RefCell<HashMap<String, Rc<RefCell<TextSizes>>>>,
     pub client: Client,
     pub media: Rc<MediaCache>,
     pub voice: Rc<crate::ui::media::voice::VoiceState>,
@@ -120,6 +124,7 @@ impl RowContext {
             arriving: RefCell::default(),
             contacts: RefCell::default(),
             expanded: RefCell::default(),
+            text_sizes: RefCell::default(),
             client,
             media: Rc::default(),
             voice: Rc::default(),
@@ -136,6 +141,14 @@ impl RowContext {
         if let Some(sink) = sink {
             sink(event);
         }
+    }
+
+    /// The measures of a message's text as shown now: a new text, a deletion or an unfolding
+    /// starts afresh.
+    pub fn text_sizes(&self, message: &ChatMessage, folded: bool) -> Rc<RefCell<TextSizes>> {
+        let edited = message.edited_at.as_deref().unwrap_or_default();
+        let key = format!("{}/{edited}/{}/{folded}", message.id, message.deleted);
+        self.text_sizes.borrow_mut().entry(key).or_default().clone()
     }
 
     pub fn member_name(&self, device_id: &str) -> Option<String> {

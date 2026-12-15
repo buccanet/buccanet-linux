@@ -136,6 +136,7 @@ impl Conversation {
         *self.state.borrow_mut() =
             State { room: Some(room.room_id.clone()), direct: room.peer.is_some(), unread_after, ..State::default() };
         self.set_members(room);
+        self.context.text_sizes.borrow_mut().clear();
         self.rows.apply(Vec::new());
         self.empty.set_visible(false);
         self.jump.set_reveal_child(false);
