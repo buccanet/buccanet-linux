@@ -1,7 +1,7 @@
 //! What happened to a room, in the person's language: the quiet lines among the messages and
 //! the room list's preview when the newest thing in a room is one of them.
 
-use buccanet_sdk::SystemEvent;
+use buccanet_sdk::{NO_AGENT_BURST, SystemEvent};
 
 use crate::i18n::{ntr_f, tr, tr_f};
 
@@ -25,6 +25,18 @@ pub fn note(event: &SystemEvent, own_device: &str) -> String {
         SystemEvent::Disappearing { secs } => tr_f("Messages now disappear after {duration}", &[("duration", &duration(*secs))]),
         SystemEvent::HistorySharing { on: true } => tr("New members now receive earlier messages"),
         SystemEvent::HistorySharing { on: false } => tr("New members no longer receive earlier messages"),
+        SystemEvent::Approval { on: true } => tr("New members now wait for an admin"),
+        SystemEvent::Approval { on: false } => tr("New members now join without an admin"),
+        SystemEvent::MemberLimit { max } => {
+            ntr_f("The group now holds up to {count} member", "The group now holds up to {count} members", *max, &[])
+        }
+        SystemEvent::AgentBurst { burst } if *burst == NO_AGENT_BURST => tr("Agents now write without waiting for a person"),
+        SystemEvent::AgentBurst { burst } => ntr_f(
+            "Agents now write {count} message in a row before a person writes",
+            "Agents now write {count} messages in a row before a person writes",
+            *burst,
+            &[],
+        ),
     }
 }
 

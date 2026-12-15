@@ -40,7 +40,7 @@ mod waiting;
 mod wallpaper;
 pub mod window;
 
-use buccanet_sdk::{ADMIN_PENDING_CODE, ALREADY_MEMBER_CODE, ATTACHMENT_TOO_LARGE_CODE, SdkError};
+use buccanet_sdk::{ADMIN_PENDING_CODE, ALREADY_MEMBER_CODE, ATTACHMENT_TOO_LARGE_CODE, SUCCESSOR_NOT_READY_CODE, SdkError};
 use gtk::glib;
 use gtk::prelude::*;
 
@@ -71,6 +71,9 @@ pub fn failure_text(error: &SdkError) -> String {
     match (error.code(), error) {
         (Some(ALREADY_MEMBER_CODE), _) => tr("You're already in this room."),
         (Some(ADMIN_PENDING_CODE), _) => tr("Your admin role is being set up. Try again in a moment."),
+        (Some(SUCCESSOR_NOT_READY_CODE), SdkError::SuccessorNotReady(name)) => {
+            tr_f("{name} can't take the admin role over yet.", &[("name", name)])
+        }
         (Some(ATTACHMENT_TOO_LARGE_CODE), SdkError::AttachmentTooLarge { max_bytes }) => {
             tr_f("An attachment can be {size} at most.", &[("size", &glib::format_size(*max_bytes))])
         }
@@ -97,5 +100,17 @@ pub fn clear_box(container: &gtk::Box) {
 pub fn clear(list: &gtk::ListBox) {
     while let Some(row) = list.row_at_index(0) {
         list.remove(&row);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_member_who_cannot_take_the_role_over_yet_is_named_plainly() {
+        let refused = SdkError::SuccessorNotReady("Ivan".into());
+        assert_eq!(refused.code(), Some(SUCCESSOR_NOT_READY_CODE));
+        assert_eq!(failure_text(&refused), "Ivan can't take the admin role over yet.");
     }
 }

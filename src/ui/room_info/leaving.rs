@@ -73,7 +73,7 @@ pub fn group(chat: &Rc<Chat>, dialog: &adw::PreferencesDialog, room: &RoomInfo) 
     let (handler, sheet, shown, name) = (chat.clone(), dialog.clone(), room.clone(), room_name(room));
     leave.connect_activated(move |_| {
         if super::successor::needed(&shown) {
-            super::successor::ask(&handler, &sheet, &shown);
+            super::successor::ask(&handler, &sheet, &shown, None);
         } else {
             confirm(&handler, &sheet, shown.room_id.clone(), &name, kind);
         }

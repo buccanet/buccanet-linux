@@ -4,7 +4,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: buccanet-linux\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 13:24+0200\n"
+"POT-Creation-Date: 2026-12-15 16:32+0200\n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
@@ -437,14 +437,14 @@ msgstr "Accepter"
 msgid "Decline"
 msgstr "Refuser"
 
-#: src/ui/invitations.rs:88
+#: src/ui/invitations.rs:96
 #, rust-format
 msgid "Asked to join. The room opens once {name}'s device lets you in."
 msgstr ""
 "Demande envoyée. Le salon s’ouvre quand l’appareil de {name} vous fait "
 "entrer."
 
-#: src/ui/invitations.rs:101
+#: src/ui/invitations.rs:109
 msgid "This chat no longer exists."
 msgstr "Cette discussion n’existe plus."
 
@@ -671,6 +671,11 @@ msgstr ""
 
 #: src/ui/mod.rs:75
 #, rust-format
+msgid "{name} can't take the admin role over yet."
+msgstr "{name} ne peut pas encore reprendre le rôle d'admin."
+
+#: src/ui/mod.rs:78
+#, rust-format
 msgid "An attachment can be {size} at most."
 msgstr "Une pièce jointe fait {size} au plus."
 
@@ -736,14 +741,45 @@ msgstr "Les nouveaux membres reçoivent maintenant les messages précédents"
 msgid "New members no longer receive earlier messages"
 msgstr "Les nouveaux membres ne reçoivent plus les messages précédents"
 
+#: src/ui/notes.rs:28
+msgid "New members now wait for an admin"
+msgstr "Les nouveaux membres attendent désormais un admin"
+
+#: src/ui/notes.rs:29
+msgid "New members now join without an admin"
+msgstr "Les nouveaux membres rejoignent désormais sans admin"
+
+#: src/ui/notes.rs:31
+#, rust-format
+msgid "The group now holds up to {count} member"
+msgid_plural "The group now holds up to {count} members"
+msgstr[0] "Le groupe accueille désormais jusqu'à {count} membre"
+msgstr[1] "Le groupe accueille désormais jusqu'à {count} membres"
+
+#: src/ui/notes.rs:33
+msgid "Agents now write without waiting for a person"
+msgstr "Les agents écrivent désormais sans attendre une personne"
+
 #: src/ui/notes.rs:35
+#, rust-format
+msgid "Agents now write {count} message in a row before a person writes"
+msgid_plural ""
+"Agents now write {count} messages in a row before a person writes"
+msgstr[0] ""
+"Les agents écrivent désormais {count} message d'affilée avant qu'une "
+"personne écrive"
+msgstr[1] ""
+"Les agents écrivent désormais {count} messages d'affilée avant qu'une "
+"personne écrive"
+
+#: src/ui/notes.rs:47
 #, rust-format
 msgid "{count} day"
 msgid_plural "{count} days"
 msgstr[0] "{count} jour"
 msgstr[1] "{count} jours"
 
-#: src/ui/notes.rs:37
+#: src/ui/notes.rs:49
 #, rust-format
 msgid "{count} hour"
 msgid_plural "{count} hours"
@@ -766,8 +802,7 @@ msgstr "Au plus toutes les 10 minutes"
 msgid "At most every hour"
 msgstr "Au plus toutes les heures"
 
-#: src/ui/notification_levels.rs:26 src/ui/room_info/group_settings.rs:45
-#: src/ui/room_info/rows.rs:31
+#: src/ui/notification_levels.rs:26 src/ui/room_info/rows.rs:31
 msgid "Off"
 msgstr "Désactivées"
 
@@ -1911,7 +1946,7 @@ msgid "Name the group"
 msgstr "Nommer le groupe"
 
 #: src/ui/new_group/mod.rs:86 src/ui/room_info/group_settings.rs:17
-#: src/ui/room_info/group_settings.rs:36
+#: src/ui/room_info/group_settings.rs:35
 msgid "Group settings"
 msgstr "Réglages du groupe"
 
@@ -1936,19 +1971,15 @@ msgstr "Pas encore joignable"
 msgid "In a room with you"
 msgstr "Dans un salon avec vous"
 
-#: src/ui/new_group/rules.rs:27 src/ui/room_info/group_settings.rs:47
+#: src/ui/new_group/rules.rs:27 src/ui/room_info/settings.rs:81
 msgid "Approve who joins"
 msgstr "Approuver les arrivées"
 
-#: src/ui/new_group/rules.rs:28 src/ui/room_info/group_settings.rs:43
+#: src/ui/new_group/rules.rs:28
 msgid "Someone joining with a link waits for an admin."
 msgstr "Une personne qui rejoint avec un lien attend un admin."
 
 #: src/ui/new_group/rules.rs:36
-msgid "Chosen once, when the group is created."
-msgstr "Choisi une fois, à la création du groupe."
-
-#: src/ui/new_group/rules.rs:39
 msgid "Admins can change these later in Group settings."
 msgstr "Les admins peuvent les modifier plus tard dans Paramètres du groupe."
 
@@ -1997,18 +2028,6 @@ msgstr "S’ouvre avec votre code"
 msgid "Wallpaper and colour…"
 msgstr "Fond et couleur…"
 
-#: src/ui/room_info/group_settings.rs:41
-msgid "Chosen when the group was created."
-msgstr "Choisi à la création du groupe."
-
-#: src/ui/room_info/group_settings.rs:43
-msgid "On"
-msgstr "Activé"
-
-#: src/ui/room_info/group_settings.rs:45
-msgid "Whoever opens an invite link joins."
-msgstr "Toute personne qui ouvre un lien d'invitation rejoint le groupe."
-
 #: src/ui/room_info/invite_links.rs:18
 msgid "Invite links"
 msgstr "Liens d’invitation"
@@ -2055,7 +2074,7 @@ msgstr ""
 "voient que vous êtes parti. Pour revenir, il faudra une nouvelle invitation."
 
 #: src/ui/room_info/leaving.rs:44 src/ui/room_info/leaving.rs:50
-#: src/ui/room_info/successor.rs:49
+#: src/ui/room_info/successor.rs:54
 msgid "Stay"
 msgstr "Rester"
 
@@ -2276,17 +2295,25 @@ msgstr "Les nouveaux membres reçoivent les messages précédents"
 msgid "Choose a photo"
 msgstr "Choisir une photo"
 
-#: src/ui/room_info/settings.rs:35
+#: src/ui/room_info/settings.rs:36
 msgid "You both see a change in the chat."
 msgstr "Vous voyez tous les deux un changement dans la discussion."
 
-#: src/ui/room_info/settings.rs:36
+#: src/ui/room_info/settings.rs:37
 msgid "Every member sees a change in the conversation."
 msgstr "Chaque membre voit un changement dans la conversation."
 
-#: src/ui/room_info/settings.rs:37
+#: src/ui/room_info/settings.rs:38
 msgid "Only admins can change this."
 msgstr "Seuls les admins peuvent modifier ceci."
+
+#: src/ui/room_info/settings.rs:82
+msgid ""
+"Someone joining with a link waits for an admin. Turning this off lets in "
+"whoever waits."
+msgstr ""
+"Une personne qui rejoint avec un lien attend un admin. Désactiver ceci fait "
+"entrer toutes les personnes qui attendent."
 
 #: src/ui/room_info/shared.rs:21
 msgid "Shared"
@@ -2308,11 +2335,7 @@ msgstr "Sondages"
 msgid "Nothing shared yet"
 msgstr "Rien de partagé pour l’instant"
 
-#: src/ui/room_info/successor.rs:45
-msgid "Choose a new group admin"
-msgstr "Choisir un nouvel admin du groupe"
-
-#: src/ui/room_info/successor.rs:46
+#: src/ui/room_info/successor.rs:47
 msgid ""
 "You're the only admin of this group. The member you choose becomes group "
 "admin, then you leave."
@@ -2321,6 +2344,14 @@ msgstr ""
 "groupe, puis vous quittez le groupe."
 
 #: src/ui/room_info/successor.rs:49
+msgid "Choose another member, or try again later."
+msgstr "Choisissez un autre membre, ou réessayez plus tard."
+
+#: src/ui/room_info/successor.rs:52
+msgid "Choose a new group admin"
+msgstr "Choisir un nouvel admin du groupe"
+
+#: src/ui/room_info/successor.rs:54
 msgid "Make admin and leave"
 msgstr "Nommer admin et quitter"
 
@@ -2531,6 +2562,18 @@ msgstr "Écouter"
 #: src/ui/media/voice/recorder.rs:286
 msgid "Hold the microphone to record."
 msgstr "Maintenez le micro pour enregistrer."
+
+#~ msgid "Chosen once, when the group is created."
+#~ msgstr "Choisi une fois, à la création du groupe."
+
+#~ msgid "Chosen when the group was created."
+#~ msgstr "Choisi à la création du groupe."
+
+#~ msgid "On"
+#~ msgstr "Activé"
+
+#~ msgid "Whoever opens an invite link joins."
+#~ msgstr "Toute personne qui ouvre un lien d'invitation rejoint le groupe."
 
 #~ msgid "agent, admin"
 #~ msgstr "agent, administrateur"

@@ -1,6 +1,6 @@
-//! Step 3: how the group runs. Whether joins wait for an admin's approval, chosen once here; then
-//! who may write, whether messages disappear, and whether new members receive earlier messages,
-//! which admins change later in Group settings.
+//! Step 3: how the group runs. Joins wait for an admin's approval, only admins may write,
+//! messages disappear, and new members receive earlier messages, each as admins change them
+//! later in Group settings.
 
 use adw::prelude::*;
 use buccanet_sdk::{RoomPolicy, SettingsEdit};
@@ -33,10 +33,8 @@ impl RulesStep {
             history: rows::history_row(FRESH.2),
         };
         step.approval.set_widget_name("group-approval");
-        let once = adw::PreferencesGroup::builder().description(tr("Chosen once, when the group is created.")).build();
-        once.add(&step.approval);
-        step.widget.add(&once);
         let group = adw::PreferencesGroup::builder().description(tr("Admins can change these later in Group settings.")).build();
+        group.add(&step.approval);
         group.add(&step.writers);
         group.add(&step.disappearing);
         group.add(&step.history);
@@ -59,7 +57,7 @@ fn settings_of((admins_only, disappearing_secs, share_history): (bool, u32, bool
         admins_only: (admins_only != FRESH.0).then_some(admins_only),
         disappearing_secs: (disappearing_secs != FRESH.1).then_some(disappearing_secs),
         share_history: (share_history != FRESH.2).then_some(share_history),
-        listed: None,
+        ..SettingsEdit::default()
     }
 }
 

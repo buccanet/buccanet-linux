@@ -63,16 +63,24 @@ fn invitation_row(chat: &Rc<Chat>, invitation: &Invitation) -> adw::ActionRow {
     accept.set_widget_name("accept");
     let decline =
         gtk::Button::builder().label(tr("Decline")).css_classes(["flat", "destructive-action"]).valign(gtk::Align::Center).build();
-    let (handler, letter, name) = (chat.clone(), invitation.letter_id.clone(), invitation.name.clone());
-    accept.connect_clicked(move |_| answer(&handler, letter.clone(), Some(name.clone())));
-    let (handler, letter) = (chat.clone(), invitation.letter_id.clone());
-    decline.connect_clicked(move |_| answer(&handler, letter.clone(), None));
+    let (handler, letter, name, answering) = (chat.clone(), invitation.letter_id.clone(), invitation.name.clone(), row.clone());
+    accept.connect_clicked(move |_| {
+        answering.set_sensitive(false);
+        answer(&handler, letter.clone(), Some(name.clone()));
+    });
+    let (handler, letter, answering) = (chat.clone(), invitation.letter_id.clone(), row.clone());
+    decline.connect_clicked(move |_| {
+        answering.set_sensitive(false);
+        answer(&handler, letter.clone(), None);
+    });
     row.add_suffix(&accept);
     row.add_suffix(&decline);
     row
 }
 
-/// Accepts with the sender's name, declines without: either way the invitation leaves the list.
+/// Accepts with the sender's name, declines without. The list is read again after: an answer
+/// that went through takes the invitation away, and one that failed for a reason that may pass,
+/// such as the network, leaves it to answer again.
 fn answer(chat: &Rc<Chat>, letter: String, accepted_from: Option<String>) {
     let chat = chat.clone();
     glib::spawn_future_local(async move {
