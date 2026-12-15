@@ -58,6 +58,8 @@ pub fn toast_text(text: &str) -> gtk::Label {
         .label(text)
         .wrap(true)
         .wrap_mode(gtk::pango::WrapMode::WordChar)
+        // Its natural width is the whole line, so a short toast wraps only when the window is narrow.
+        .natural_wrap_mode(gtk::NaturalWrapMode::None)
         .justify(gtk::Justification::Center)
         .css_classes(["heading"])
         .build()

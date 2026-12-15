@@ -8,6 +8,7 @@ mod context;
 mod drafting;
 mod emoji;
 pub mod emoji_use;
+mod limit;
 mod link_card;
 mod media;
 mod mentions;
@@ -68,6 +69,8 @@ pub struct Composer {
     field: gtk::TextView,
     placeholder: gtk::Label,
     send: gtk::Button,
+    /// How much of the text limit is used, near the limit only.
+    counter: gtk::Label,
     /// The microphone or the send button, in one place, crossfading as the field fills.
     action: gtk::Stack,
     /// The attach button, the field, and the microphone or the send button.
@@ -116,6 +119,7 @@ impl Composer {
             field,
             placeholder,
             send: widgets::send_button(),
+            counter: Self::counter(),
             action: gtk::Stack::builder()
                 .transition_type(gtk::StackTransitionType::Crossfade)
                 .transition_duration(ACTION_CROSSFADE_MS)
@@ -139,12 +143,13 @@ impl Composer {
         });
         composer.layout();
         composer.wire();
+        composer.wire_limit();
         composer.wire_media(&recorder);
         composer.show_mic(true);
         composer
     }
 
-    /// The line holds attach, the field, the recorder and send; above it the link card and the
+    /// The line holds attach, the field, the recorder, and send with the counter above it; above it the link card and the
     /// reply or edit banner, below it the notice for rooms where only admins write.
     fn layout(&self) {
         self.line.append(&self.attach);
@@ -153,7 +158,7 @@ impl Composer {
         self.line.append(&self.recorder.bar);
         self.action.add_child(&self.recorder.mic);
         self.action.add_child(&self.send);
-        self.line.append(&self.action);
+        self.line.append(&self.send_column());
         self.widget.append(&self.link_card.widget);
         self.widget.append(&self.banner.widget);
         self.widget.append(&self.line);
@@ -254,6 +259,7 @@ impl Composer {
 
     fn changed(self: &Rc<Self>) {
         let text = self.text();
+        self.follow_limit(text.chars().count());
         self.send.set_sensitive(!text.trim().is_empty());
         self.show_mic(text.is_empty());
         self.follow_mention();
