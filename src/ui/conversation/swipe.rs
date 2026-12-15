@@ -1,8 +1,9 @@
 //! Replying by dragging a bubble to the right. The bubble follows the finger or the pointer up
-//! to the threshold, then with resistance, and slides back on release; past the threshold on
-//! release it answers the message. With a mouse, a drag that starts on the text selects it.
+//! to the threshold, then with resistance, and springs back to its place as the finger lifts or
+//! the gesture is cancelled, as WhatsApp does; past the threshold on release it answers the
+//! message. With a mouse, a drag that starts on the text selects it.
 
-use std::cell::{Cell, OnceCell};
+use std::cell::{Cell, OnceCell, RefCell};
 use std::rc::Rc;
 
 use buccanet_sdk::ChatMessage;
@@ -17,8 +18,10 @@ pub const SWIPE_TO_REPLY: f64 = 64.0;
 /// Past the threshold the bubble moves this share of the drag, and no further than the cap.
 const RESISTANCE: f64 = 0.3;
 const SHIFT_MAX: f64 = 96.0;
-/// How long the bubble takes to slide back, in milliseconds.
-const SETTLE_MS: u32 = 180;
+/// The spring that brings the bubble back: settled in about 250 ms, with a hint of overshoot.
+const SPRING_DAMPING: f64 = 0.8;
+const SPRING_MASS: f64 = 1.0;
+const SPRING_STIFFNESS: f64 = 400.0;
 
 mod imp {
     use super::*;
@@ -27,6 +30,8 @@ mod imp {
     pub struct SwipeShift {
         pub child: OnceCell<gtk::Widget>,
         pub offset: Cell<f64>,
+        /// The spring bringing the bubble back, which a new drag stops.
+        pub settling: RefCell<Option<adw::SpringAnimation>>,
     }
 
     #[glib::object_subclass]
@@ -78,6 +83,31 @@ impl SwipeShift {
         self.imp().offset.set(offset);
         self.queue_allocate();
     }
+
+    /// Springs the bubble back to its place.
+    fn settle(&self) {
+        let from = self.imp().offset.get();
+        if from == 0.0 {
+            return;
+        }
+        let moving = self.downgrade();
+        let target = adw::CallbackAnimationTarget::new(move |value| {
+            if let Some(moving) = moving.upgrade() {
+                moving.set_offset(value);
+            }
+        });
+        let spring = adw::SpringParams::new(SPRING_DAMPING, SPRING_MASS, SPRING_STIFFNESS);
+        let animation = adw::SpringAnimation::new(self, from, 0.0, spring, target);
+        adw::prelude::AnimationExt::play(&animation);
+        self.imp().settling.replace(Some(animation));
+    }
+
+    /// Stops a spring still running, so a new drag moves the bubble from where it is.
+    fn hold(&self) {
+        if let Some(animation) = self.imp().settling.take() {
+            adw::prelude::AnimationExt::pause(&animation);
+        }
+    }
 }
 
 /// How far the bubble shows for a drag of `x` pixels to the right.
@@ -94,6 +124,7 @@ pub fn follow(bubble: &gtk::Box, shift: &SwipeShift, message: &ChatMessage, cont
     let drag = gtk::GestureDrag::builder().propagation_phase(gtk::PropagationPhase::Capture).build();
     let (area, target) = (shift.clone(), bubble.clone());
     drag.connect_drag_begin(move |gesture, x, y| {
+        area.hold();
         let picked = area.pick(x, y, gtk::PickFlags::DEFAULT);
         let on_bubble = picked.as_ref().is_some_and(|widget| widget == target.upcast_ref::<gtk::Widget>() || widget.is_ancestor(&target));
         // With a mouse, text keeps its own drag, which selects it.
@@ -112,24 +143,20 @@ pub fn follow(bubble: &gtk::Box, shift: &SwipeShift, message: &ChatMessage, cont
     });
     let (settling, sink, shown) = (shift.clone(), context.clone(), message.clone());
     drag.connect_drag_end(move |_, x, y| {
+        // Back first, so the bubble is on its way home before the reply opens.
+        settling.settle();
         if x > SWIPE_TO_REPLY && y.abs() < x / 2.0 {
             sink.emit(RowEvent::Reply(shown.clone()));
         }
-        settle(&settling);
+    });
+    let settling = shift.clone();
+    drag.connect_cancel(move |_, _| settling.settle());
+    // A row the list takes away or hides mid drag comes back in place.
+    shift.connect_unmap(|shift| {
+        shift.hold();
+        shift.set_offset(0.0);
     });
     shift.add_controller(drag);
-}
-
-/// Slides the bubble back to its place.
-fn settle(shift: &SwipeShift) {
-    let from = shift.imp().offset.get();
-    if from == 0.0 {
-        return;
-    }
-    let moving = shift.clone();
-    let target = adw::CallbackAnimationTarget::new(move |value| moving.set_offset(value));
-    let animation = adw::TimedAnimation::new(shift, from, 0.0, SETTLE_MS, target);
-    adw::prelude::AnimationExt::play(&animation);
 }
 
 #[cfg(test)]
